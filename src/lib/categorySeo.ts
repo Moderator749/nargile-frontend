@@ -30,6 +30,181 @@ export interface CategorySeo {
   h1?: string;
 }
 
+/**
+ * Turhan's subcategories of /komurler (2026-11-30), in all three languages:
+ * the brand ones ("one nation kömür", "bucoco nargile kömürü") and the cube
+ * sizes, which shoppers search as "27 er nargile kömürü" / "27er kömür"
+ * (Search Console, 90 days). No free-shipping line: the coal rule.
+ */
+const KOMUR_ALT: Record<Locale, Record<string, CategorySeo>> = {
+  tr: {
+    "black-cocos-nargile-komuru": {
+      title: "Black Coco's Nargile Kömürü Fiyatları | 26'er ve 27'er",
+      description:
+        "Orijinal Black Coco's hindistan cevizi nargile kömürü: 26'er ve 27'er küp, 1 kg kutu ve 20 kg koli. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "Black Coco's Nargile Kömürü",
+    },
+    "venookah-nargile-komuru": {
+      title: "Venookah Nargile Kömürü Fiyatları | 26'er, 27'er, 28'er",
+      description:
+        "Orijinal Venookah hindistan cevizi nargile kömürü: 26'er, 27'er, 28'er küp ve 27'er Circles; 500 gr'dan 20 kg koliye. Havale %5 indirim, aynı gün kargo.",
+      h1: "Venookah Nargile Kömürü",
+    },
+    "one-nation-nargile-komuru": {
+      title: "One Nation Nargile Kömürü Fiyatları | 26'er, 27'er, 28'er",
+      description:
+        "Orijinal One Nation hindistan cevizi nargile kömürü: 26'er, 27'er ve 28'er küp, 1 kg kutu ve 20 kg koli. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "One Nation Nargile Kömürü",
+    },
+    "coco-pearls-nargile-komuru": {
+      title: "Coco Pearls Nargile Kömürü Fiyatları | 26'er, 27'er, 28'er",
+      description:
+        "Orijinal Coco Pearls hindistan cevizi nargile kömürü: 26'er, 27'er ve 28'er küp, 1 kg kutu ve 20 kg koli. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "Coco Pearls Nargile Kömürü",
+    },
+    "bucoco-nargile-komuru": {
+      title: "BuCoco Nargile Kömürü Fiyatları | 26'er ve 27'er Küp",
+      description:
+        "Orijinal BuCoco hindistan cevizi nargile kömürü: 26'er ve 27'er küp, 1 kg kutu ve 20 kg koli. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "BuCoco Nargile Kömürü",
+    },
+    "25-er-nargile-komuru": {
+      title: "25'er Nargile Kömürü Fiyatları (25 mm Küp) | 1 Kg, 20 Kg",
+      description:
+        "25 mm küp nargile kömürü: Coco Nero ve MYT, 1 kg kutu ve 20 kg koli. Orijinal ürün güvencesi, havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "25'er Nargile Kömürü (25 mm Küp)",
+    },
+    "26-er-nargile-komuru": {
+      title: "26'er Nargile Kömürü Fiyatları (26 mm Küp) | 1 Kg, 20 Kg",
+      description:
+        "26 mm küp hindistan cevizi nargile kömürü: One Nation, Black Coco's, Venookah, Coco Pearls, BuCoco, SultanCoco; 1 kg ve 20 kg. Havale %5 indirim.",
+      h1: "26'er Nargile Kömürü (26 mm Küp)",
+    },
+    "27-er-nargile-komuru": {
+      title: "27'er Nargile Kömürü Fiyatları (27 mm Küp) | 500 Gr–20 Kg",
+      description:
+        "27 mm küp hindistan cevizi nargile kömürü: One Nation, Venookah, Black Coco's, BuCoco, Coco Pearls, Adya Coco's; 500 gr'dan 20 kg'a. Havale %5 indirim.",
+      h1: "27'er Nargile Kömürü (27 mm Küp)",
+    },
+    "28-er-nargile-komuru": {
+      title: "28'er Nargile Kömürü Fiyatları (28 mm Küp) | 1 Kg, 20 Kg",
+      description:
+        "28 mm küp hindistan cevizi nargile kömürü: One Nation, Venookah ve Coco Pearls; 1 kg kutu ve 20 kg koli. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "28'er Nargile Kömürü (28 mm Küp)",
+    },
+    "yarim-ay-nargile-komuru": {
+      title: "Yarım Ay Nargile Kömürü Fiyatları | Hilal Kesim Kömür",
+      description:
+        "Yarım ay (hilal) kesim hindistan cevizi nargile kömürü. Orijinal ürün güvencesi, havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "Yarım Ay Nargile Kömürü",
+    },
+  },
+  en: {
+    "black-cocos-nargile-komuru": {
+      title: "Black Coco's Hookah Charcoal Prices | 26 mm & 27 mm Cubes",
+      description:
+        "Original Black Coco's coconut hookah charcoal in 26 and 27 mm cubes, 1 kg boxes and 20 kg cases. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "venookah-nargile-komuru": {
+      title: "Venookah Hookah Charcoal Prices | 26, 27 & 28 mm Cubes",
+      description:
+        "Original Venookah coconut hookah charcoal: 26, 27 and 28 mm cubes plus 27 mm Circles, from 500 g packs to 20 kg cases. 5% off by bank transfer.",
+    },
+    "one-nation-nargile-komuru": {
+      title: "One Nation Hookah Charcoal Prices | 26, 27 & 28 mm Cubes",
+      description:
+        "Original One Nation coconut hookah charcoal in 26, 27 and 28 mm cubes, 1 kg boxes and 20 kg cases. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "coco-pearls-nargile-komuru": {
+      title: "Coco Pearls Hookah Charcoal Prices | 26, 27 & 28 mm Cubes",
+      description:
+        "Original Coco Pearls coconut hookah charcoal in 26, 27 and 28 mm cubes, 1 kg boxes and 20 kg cases. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "bucoco-nargile-komuru": {
+      title: "BuCoco Hookah Charcoal Prices | 26 mm & 27 mm Cubes",
+      description:
+        "Original BuCoco coconut hookah charcoal in 26 and 27 mm cubes, 1 kg boxes and 20 kg cases. 5% off by bank transfer, same-day dispatch by 16:00 (Mon–Fri).",
+    },
+    "25-er-nargile-komuru": {
+      title: "25 mm Hookah Charcoal Cubes: Prices | 1 kg & 20 kg",
+      description:
+        "25 mm hookah charcoal cubes from Coco Nero and MYT, in 1 kg boxes and 20 kg cases. Original products, 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "26-er-nargile-komuru": {
+      title: "26 mm Hookah Charcoal Cubes: Prices | 1 kg & 20 kg",
+      description:
+        "26 mm coconut hookah charcoal cubes: One Nation, Black Coco's, Venookah, Coco Pearls, BuCoco, SultanCoco; 1 kg boxes and 20 kg cases. 5% off by transfer.",
+    },
+    "27-er-nargile-komuru": {
+      title: "27 mm Hookah Charcoal Cubes: Prices | 500 g to 20 kg",
+      description:
+        "27 mm coconut hookah charcoal cubes: One Nation, Venookah, Black Coco's, BuCoco, Coco Pearls, Adya Coco's; from 500 g packs to 20 kg cases. 5% off by transfer.",
+    },
+    "28-er-nargile-komuru": {
+      title: "28 mm Hookah Charcoal Cubes: Prices | 1 kg & 20 kg",
+      description:
+        "28 mm coconut hookah charcoal cubes from One Nation, Venookah and Coco Pearls, in 1 kg boxes and 20 kg cases. 5% off by bank transfer, same-day dispatch.",
+    },
+    "yarim-ay-nargile-komuru": {
+      title: "Half Moon Hookah Charcoal: Prices | Coconut Shisha Coal",
+      description:
+        "Half-moon cut coconut hookah charcoal. Original products, 5% off by bank transfer, same-day dispatch on orders placed by 16:00 (Mon–Fri).",
+    },
+  },
+  ar: {
+    "black-cocos-nargile-komuru": {
+      title: "فحم أركيلة Black Coco's | مكعبات 26 و27 ملم والأسعار",
+      description:
+        "فحم أركيلة Black Coco's الأصلي من جوز الهند بمكعبات 26 و27 ملم، علبة 1 كغ وكرتونة 20 كغ. خصم 5% للتحويل البنكي، وشحن في نفس اليوم للطلبات قبل 16:00.",
+    },
+    "venookah-nargile-komuru": {
+      title: "فحم أركيلة Venookah | مكعبات 26 و27 و28 ملم والأسعار",
+      description:
+        "فحم أركيلة Venookah الأصلي من جوز الهند: مكعبات 26 و27 و28 ملم وCircles مقاس 27، من 500 غ إلى كرتونة 20 كغ. خصم 5% للتحويل البنكي.",
+    },
+    "one-nation-nargile-komuru": {
+      title: "فحم أركيلة One Nation | مكعبات 26 و27 و28 ملم والأسعار",
+      description:
+        "فحم أركيلة One Nation الأصلي من جوز الهند بمكعبات 26 و27 و28 ملم، علبة 1 كغ وكرتونة 20 كغ. خصم 5% للتحويل البنكي، وشحن في نفس اليوم قبل 16:00.",
+    },
+    "coco-pearls-nargile-komuru": {
+      title: "فحم أركيلة Coco Pearls | مكعبات 26 و27 و28 ملم والأسعار",
+      description:
+        "فحم أركيلة Coco Pearls الأصلي من جوز الهند بمكعبات 26 و27 و28 ملم، علبة 1 كغ وكرتونة 20 كغ. خصم 5% للتحويل البنكي، وشحن في نفس اليوم قبل 16:00.",
+    },
+    "bucoco-nargile-komuru": {
+      title: "فحم أركيلة BuCoco | مكعبات 26 و27 ملم والأسعار",
+      description:
+        "فحم أركيلة BuCoco الأصلي من جوز الهند بمكعبات 26 و27 ملم، علبة 1 كغ وكرتونة 20 كغ. خصم 5% للتحويل البنكي، وشحن في نفس اليوم للطلبات قبل 16:00.",
+    },
+    "25-er-nargile-komuru": {
+      title: "فحم أركيلة مكعبات 25 ملم | 1 كغ و20 كغ والأسعار",
+      description:
+        "فحم أركيلة بمكعبات 25 ملم من Coco Nero وMYT، علبة 1 كغ وكرتونة 20 كغ. منتجات أصلية، خصم 5% للتحويل البنكي، وشحن في نفس اليوم للطلبات قبل 16:00.",
+    },
+    "26-er-nargile-komuru": {
+      title: "فحم أركيلة مكعبات 26 ملم | 1 كغ و20 كغ والأسعار",
+      description:
+        "فحم أركيلة من جوز الهند بمكعبات 26 ملم: One Nation وBlack Coco's وVenookah وCoco Pearls وBuCoco وSultanCoco، علبة 1 كغ وكرتونة 20 كغ.",
+    },
+    "27-er-nargile-komuru": {
+      title: "فحم أركيلة مكعبات 27 ملم | من 500 غ إلى 20 كغ والأسعار",
+      description:
+        "فحم أركيلة من جوز الهند بمكعبات 27 ملم: One Nation وVenookah وBlack Coco's وBuCoco وCoco Pearls وAdya Coco's، من 500 غ إلى كرتونة 20 كغ.",
+    },
+    "28-er-nargile-komuru": {
+      title: "فحم أركيلة مكعبات 28 ملم | 1 كغ و20 كغ والأسعار",
+      description:
+        "فحم أركيلة من جوز الهند بمكعبات 28 ملم من One Nation وVenookah وCoco Pearls، علبة 1 كغ وكرتونة 20 كغ. خصم 5% للتحويل البنكي، وشحن في نفس اليوم.",
+    },
+    "yarim-ay-nargile-komuru": {
+      title: "فحم أركيلة نصف قمر (هلال) من جوز الهند | الأسعار",
+      description:
+        "فحم أركيلة من جوز الهند بقطع نصف قمر (هلال). منتجات أصلية، خصم 5% للتحويل البنكي، وشحن في نفس اليوم للطلبات قبل 16:00.",
+    },
+  },
+};
+
 // 2026-11-19 rollback test: celik-takimlar, kozlukler, klasik-takimlar and
 // bitkisel-urunler are back on the generated title and intro description they
 // had before 2026-11-11 (their impressions fell 40–75% the day after their own
@@ -176,6 +351,7 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
     description:
       "Kırılan takımınıza uygun orijinal nargile şişesi ve yedek cam modelleri: geçme (contalı), kilitli ve vidalı şişeler; Oduman, Legend, Mr.Wood, Steamulation.",
   },
+  ...KOMUR_ALT.tr,
 };
 
 /**
@@ -185,6 +361,7 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
  */
 export const CATEGORY_SEO_INTL: Partial<Record<Locale, Record<string, CategorySeo>>> = {
   en: {
+    ...KOMUR_ALT.en,
     // "panada hookah", "panada nargile", "panada shisha": ~130 impressions in 28 days at position 7, CTR 2.4%.
     panada: {
       title: "Panada Hookah Sets & Prices | Original Panada Shisha",
@@ -194,6 +371,7 @@ export const CATEGORY_SEO_INTL: Partial<Record<Locale, Record<string, CategorySe
     },
   },
   ar: {
+    ...KOMUR_ALT.ar,
     // "راس اركيلة" and its spellings, position 4–7, no clicks.
     luleler: {
       title: "راس أركيلة ورؤوس شيشة: Killer وPhunnel وفخار | الأسعار",

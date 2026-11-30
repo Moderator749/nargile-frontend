@@ -34,3 +34,20 @@ test("a language's page takes only its own entry", () => {
 test("no title or description claims Oduman is the Turkish distributor", () => {
   for (const [, , seo] of all) assert.doesNotMatch(`${seo.title} ${seo.description}`, /distribüt/i);
 });
+
+test("Turhan's 10 /komurler subcategories have their own page text in every language, with no free-shipping promise", () => {
+  const slugs = [
+    "black-cocos-nargile-komuru", "venookah-nargile-komuru", "one-nation-nargile-komuru", "coco-pearls-nargile-komuru",
+    "bucoco-nargile-komuru", "25-er-nargile-komuru", "26-er-nargile-komuru", "27-er-nargile-komuru",
+    "28-er-nargile-komuru", "yarim-ay-nargile-komuru",
+  ];
+  for (const slug of [...slugs, "komurler"]) {
+    for (const locale of ["tr", "en", "ar"]) {
+      const seo = categorySeo(slug, locale);
+      if (slug === "komurler" && locale === "en") continue; // the parent's English page keeps its generated title
+      assert.ok(seo, `${locale}/${slug}`);
+      assert.doesNotMatch(`${seo.title} ${seo.description}`, /ücretsiz kargo|kargo bedava|free shipping|شحن مجاني/i, `${locale}/${slug}`);
+    }
+    if (slug !== "komurler") assert.ok(categorySeo(slug, "tr").h1, `tr/${slug} h1`);
+  }
+});
