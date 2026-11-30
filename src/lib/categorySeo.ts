@@ -2,7 +2,13 @@
  * A category's own <title> and meta description on its Turkish page, written
  * for the searches it is found by (Search Console, 2026-11): the generated
  * "<Ad> Modelleri ve Fiyatları" title and the intro's first paragraph serve
- * every other category, and the English and Arabic pages of these.
+ * every other category, and the English and Arabic pages of these — except
+ * the few in CATEGORY_SEO_INTL, which have their own for that language.
+ *
+ * The shop's promises used here are the ones it stands behind (2026-11-30):
+ * peşin fiyatına 3 taksit (the shop pays the card's interest), same-day
+ * dispatch for orders by 16:00 on weekdays (Saturday 12:00), orijinal ürün,
+ * havale %5. Never "Türkiye distribütörü" for Oduman.
  *
  * `absolute`: the title already names the shop, so " | Nargile Malzemesi" is
  * not added; otherwise lib/seo adds it where it fits in 60 characters.
@@ -10,6 +16,9 @@
  * The free-shipping figure is the panel's threshold today (3.000 TL): change
  * it here too if the panel's changes.
  */
+// Type only (erased), so `npm test` reads this module without the "@/" alias.
+import type { Locale } from "@/lib/i18n/config";
+
 export interface CategorySeo {
   title: string;
   description: string;
@@ -41,10 +50,12 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
   // impressions in two weeks): the query first, and what sets the shop apart.
   // 2026-11-19: "oduman nargile" + "o duman nargile" 1.2k impressions in 28
   // days, CTR under 0.9%: both spellings in the title, the models by name.
+  // 2026-11-30: "oduman nargile" 360 impressions in 28 days, CTR 0.4%, position 10:
+  // the exact query leads, both spellings and the models searched by name follow.
   oduman: {
-    title: "Oduman (O Duman) Nargile Takımları ve Fiyatları",
+    title: "Oduman Nargile Fiyatları | O Duman Infinity, Cosmo, N2",
     description:
-      "Oduman nargile takımları Türkiye distribütöründen: Cosmo, Infinity, N2 Travel çantalı modeller, yedek şişe, lüle, aksesuar. 3.000 TL üzeri ücretsiz kargo.",
+      "Oduman (O Duman) nargile takımları: Infinity, Cosmo, N2 Travel çantalı modeller, yedek şişe ve lüle. Orijinal ürün, peşin fiyatına 3 taksit, aynı gün kargo.",
     absolute: true,
   },
   // "sultan nargile" (~500 impressions in two weeks, position ~8) lands on
@@ -66,12 +77,25 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
   // since 2026-11-17 (it was /plastik-ve-slikon-sipsiler, which now leads here).
   // 2026-11-19: still CTR 0.3–1.9% at position 7.5–10 (~2k impressions in 28
   // days): "nargile sipsisi" and "fiyatları" in the title; the H1 stays.
+  // 2026-11-30: "sipsi" 580 impressions in 28 days at position 11, shared with
+  // /ozel-sipsiler (then titled "Sipsiler Modelleri…"): this page keeps the
+  // plain word and the plastic/silicone kind; the special models go there.
   sipsiler: {
-    title: "Nargile Sipsisi Çeşitleri ve Fiyatları | Plastik, Silikon",
+    title: "Nargile Sipsi Fiyatları | Plastik ve Silikon Sipsi Çeşitleri",
     description:
-      "Nargile sipsisi çeşitleri: hijyenik plastik ve silikon sipsiler, askılı, kehribar ve çelik modeller. Perakende ve toptan sipsi fiyatları, hızlı kargo.",
+      "Hijyenik plastik ve silikon nargile sipsisi çeşitleri; perakende ve toptan sipsi fiyatları. Havale %5 indirim, hafta içi 16:00'ya kadar aynı gün kargo.",
     absolute: true,
     h1: "Sipsi Çeşitleri: Plastik ve Silikon Nargile Sipsileri",
+  },
+  // The special mouthpieces' shelf (its name is "Sipsiler", which made its
+  // generated title compete with /sipsiler for "sipsi", 2026-11-30): its own
+  // words lead — "kehribar sipsi" (position 3.6), "özel sipsi" (7.8).
+  "ozel-sipsiler": {
+    title: "Özel Sipsi Modelleri ve Fiyatları: Kehribar, Askılı, Çelik",
+    description:
+      "Kehribar, askılı ve çelik özel sipsi modelleri: Werkbund, Oduman, Liger. Orijinal ürün güvencesi, havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+    absolute: true,
+    h1: "Özel Sipsiler: Kehribar, Askılı ve Çelik Sipsi Modelleri",
   },
   // "marpuç" (865 impressions, CTR 0.6%), "nargile marpucu", "nargile marpuç", "marpuc".
   // 2026-11-19: "marpuç" CTR 0.5% at position 8.5: the old title ran past 60
@@ -92,10 +116,13 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
   // 2026-11-17: "phunnel lüle" (1.1k impressions in 90 days), "toprak lüle" (630, pos 1.7, CTR 1.6%),
   // "seramik lüle" (551), "erkek lüle" / "dişi lüle" (423 each) — the types lead; the closing
   // passage has a section and product links for each.
+  // 2026-11-30: 1.5k impressions in 28 days at position 9, CTR 2.5%: "fiyatları"
+  // in the title (the H1 keeps "Çeşitleri"), phunnel first among the types.
   "luleler": {
-    title: "Nargile Lülesi Çeşitleri: Toprak, Seramik, Phunnel, Killer",
+    title: "Nargile Lülesi Fiyatları: Phunnel, Killer, Toprak, Seramik",
+    absolute: true,
     description:
-      "Toprak, seramik, phunnel, killer ve cam nargile lüleleri; erkek ve dişi modeller. Oduman, Alpha Hookah, Kong, Cosmo Bowl ve daha fazlası, hızlı kargo.",
+      "Toprak, seramik, phunnel, killer ve cam nargile lüleleri; erkek ve dişi modeller. Orijinal ürün güvencesi, havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
     h1: "Nargile Lülesi Çeşitleri",
   },
   // "nargile kömürü" (1.6k impr, pos 10.3, CTR 2%), "nargile kömürü fiyat", "nargile kömür". No free-shipping line: the coal rule.
@@ -107,10 +134,20 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
   },
   // "hookah" (1.7k impr, pos 6.4, CTR 0.9%), "hookah nargile" (421, CTR 1.2%).
   // 2026-11-19: "hookah" 1.7k impressions at position 6.8, CTR 0.8%: the word on its own.
+  // 2026-11-30: "hookah" 1.1k impressions in 28 days, CTR 0.4%, position 8.4.
   "legend": {
-    title: "Legend Hookah: Hookah Nargile Takımları ve Aksesuarları",
+    title: "Legend Hookah Nargile Takımı Fiyatları | Orijinal Hookah",
     description:
-      "Orijinal Legend Hookah nargile takımları: masaüstü, yer tipi, çelik ve çantalı hookah modelleri, yedek şişe, lüle ve közlükler. 3.000 TL üzeri ücretsiz kargo.",
+      "Orijinal Legend Hookah nargile takımları: masaüstü, çelik ve çantalı hookah modelleri. Peşin fiyatına 3 taksit, 16:00'ya kadar aynı gün kargo.",
+    absolute: true,
+  },
+  // "panada nargile" (560 impressions in 28 days, position 10.5, CTR 1.4%) and
+  // "panada nargile takımı": the generated title said "Panada Hookah Modelleri".
+  panada: {
+    title: "Panada Nargile Takımı Fiyatları | Orijinal Panada Hookah",
+    description:
+      "Orijinal Panada Hookah nargile takımları: Bobby robot ve modern modeller. Peşin fiyatına 3 taksit, havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+    absolute: true,
   },
   // "masa üstü nargile" (250 impr, pos 13.1, down 93%), "masa üstü nargile takımı" (117, pos 4.6). No LED: none of its products is.
   "masaustu-takimlar": {
@@ -140,3 +177,41 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
       "Kırılan takımınıza uygun orijinal nargile şişesi ve yedek cam modelleri: geçme (contalı), kilitli ve vidalı şişeler; Oduman, Legend, Mr.Wood, Steamulation.",
   },
 };
+
+/**
+ * The English and Arabic pages with their own title and description, for the
+ * searches they are found by in that language (Search Console, 2026-11-30).
+ * The H1 stays the category's translated name.
+ */
+export const CATEGORY_SEO_INTL: Partial<Record<Locale, Record<string, CategorySeo>>> = {
+  en: {
+    // "panada hookah", "panada nargile", "panada shisha": ~130 impressions in 28 days at position 7, CTR 2.4%.
+    panada: {
+      title: "Panada Hookah Sets & Prices | Original Panada Shisha",
+      description:
+        "Original Panada Hookah sets, including the Bobby robot hookah and modern models. Genuine products, same-day dispatch on orders placed by 16:00 (Mon–Fri).",
+      absolute: true,
+    },
+  },
+  ar: {
+    // "راس اركيلة" and its spellings, position 4–7, no clicks.
+    luleler: {
+      title: "راس أركيلة ورؤوس شيشة: Killer وPhunnel وفخار | الأسعار",
+      description:
+        "رؤوس أركيلة وشيشة أصلية: Killer وPhunnel وفخار وسيراميك وزجاج من Kong وOblako وSolaris وArt Bowl. أسعار جملة للمقاهي، وشحن في نفس اليوم للطلبات قبل 16:00.",
+      absolute: true,
+    },
+    // "فحم اركيلة تركي" (position 6.3, no clicks). No free-shipping line: the coal rule.
+    komurler: {
+      title: "فحم أركيلة تركي من جوز الهند | الأسعار والأنواع",
+      description:
+        "فحم أركيلة وشيشة تركي طبيعي من جوز الهند: One Nation وSultanCoco وBucoco وBlack Coco، من 1 كغ إلى كرتونة 20 كغ. شحن في نفس اليوم للطلبات قبل 16:00.",
+      absolute: true,
+    },
+  },
+};
+
+/** A category's own title and description on its page in `locale`, if it has them. */
+export function categorySeo(slug: string, locale: Locale): CategorySeo | undefined {
+  return locale === "tr" ? CATEGORY_SEO[slug] : CATEGORY_SEO_INTL[locale]?.[slug];
+}

@@ -257,9 +257,10 @@ export function returnPolicyJsonLd(locale: Locale = DEFAULT_LOCALE) {
     merchantReturnDays: 14,
     returnMethod: "https://schema.org/ReturnByMail",
     returnFees: "https://schema.org/FreeReturn",
-    // The path, not lib/bilgi: that module carries every document's text, and
-    // this one is in the product cards' bundle.
-    merchantReturnLink: absolute("/bilgi/mesafeli-satis-sozlesmesi", locale),
+    // The return page Merchant Center is given (lib/content/iade, RETURNS_HREF
+    // in lib/legalPages) — as a path, not an import: those modules carry every
+    // document's text, and this one is in the product cards' bundle.
+    merchantReturnLink: absolute("/bilgi/iptal-ve-iade-kosullari", locale),
   };
 }
 
