@@ -19,9 +19,21 @@
 export const TITLE_MAX = 60;
 export const DESCRIPTION_MAX = 158;
 
+/**
+ * A part or accessory by what its name calls it. The brands' own shelves
+ * (Legend, Oduman, Mr.Wood, Sultan, Quasar, Steamulation…) sit under
+ * "nargile-takimlari" with their bottles, közlüks, lüles, hoses and bags, and
+ * those are not sets: "Legend Hookah LH012 Nargile Şişesi Nargile Takımı" was
+ * the title of 146 of them until 2026-11-30. "(Marpuç Dahil)" names a set by
+ * what comes with it, so a name that says "dahil" is still a set.
+ */
+const PART = /[şs]i[şs]e|k[öo]zl[üu][kğ]|l[üu]le|marpu[çc]|hortum|sipsi|r[üu]zgarl[ıi]k|[çc]anta|ma[şs]a|tepsi|conta|adapt[öo]r|aparat|yedek|ba[şs]l[ıi][ğg]|ser seti|kapa[ğk]|dif[üu]z[öo]r|ayak|\bbase\b|\bhmd\b|tahliye|bilye/i;
+const SAYS_SET = /tak[ıi]m/i;
+
 /** What a product is, by the shelf it sits under (the root category), when its name does not already say it. */
-const TYPES: Record<string, { label: string; said: RegExp }> = {
-  "nargile-takimlari": { label: "Nargile Takımı", said: /tak[ıi]m/i },
+const TYPES: Record<string, { label: string; said: { test(name: string): boolean } }> = {
+  // A set's own name rarely says "takımı"; a part's always says what it is.
+  "nargile-takimlari": { label: "Nargile Takımı", said: { test: (name) => SAYS_SET.test(name) || (PART.test(name) && !/dahil/i.test(name)) } },
   luleler: { label: "Nargile Lülesi", said: /l[üu]le|bowl|hazne/i },
   marpuclar: { label: "Nargile Marpucu", said: /marpu[çc]|hortum/i },
   siseler: { label: "Nargile Şişesi", said: /[şs]i[şs]e/i },

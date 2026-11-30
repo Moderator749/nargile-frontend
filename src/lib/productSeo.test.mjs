@@ -32,6 +32,47 @@ test("the type is added only where the name does not say it", () => {
   assert.equal(productType("malzemeler", "Köz Maşası"), null);
 });
 
+test("a part on a brand's shelf under the sets is never called a Nargile Takımı", () => {
+  // 2026-11-30: 155 bottles, közlüks, lüles, hoses, bags… under "nargile-takimlari" had it.
+  for (const name of [
+    "Çelik Nargile Közlüğü", // LA90-3
+    "Legend Hookah LH012 Nargile Şişesi",
+    "Legend Hookah LH015 Yedek Şişe",
+    "Oduman Gusto XS Yedek ŞİŞE",
+    "Mr.Wood Siyah Kesme Nargile Şişesi",
+    "Oduman Basic Mat Seramik lüle",
+    "Oduman Silikon Hortum 9 x 12 mm",
+    "Oduman Marpuç Başlığı",
+    "Oduman Nargile Çantası",
+    "Oduman Monster Nargile Tepsisi",
+    "Oduman Monster Ser Seti",
+    "Oduman N Serisi Tahliye Kapağı",
+    "Oduman Susturucu Difüzör",
+    "Steamulation HMS Közlük",
+    "Quasar Led Base",
+    "Quasar Tripod Ayak",
+  ]) {
+    assert.equal(productType("nargile-takimlari", name), null, name);
+  }
+});
+
+test("a set under the sets keeps its type, even when its name lists a part it comes with", () => {
+  for (const name of [
+    "Meduse Experience Royal Queen Black",
+    "Quasar Arguile",
+    "Alpha Hookah Model X",
+    "MattPear Mini Slim",
+    "Mr.Wood Classic Artemis Kristal Şişe (Marpuç Dahil)",
+  ]) {
+    assert.equal(productType("nargile-takimlari", name), "Nargile Takımı", name);
+  }
+  assert.equal(productType("nargile-takimlari", "Oduman N2 Nargile Takımı"), null); // says it already
+  assert.equal(
+    productTitle({ name: "Çelik Nargile Közlüğü", code: "LA90-3", brand: "LEGEND HOOKAH", type: productType("nargile-takimlari", "Çelik Nargile Közlüğü") }),
+    "Çelik Nargile Közlüğü (LA90-3) — Legend Hookah",
+  );
+});
+
 test("titles fit in 60, dropping the code, then the brand, then the type", () => {
   const cases = [
     { name: "Toprak Lüle - Büyük Erkek", code: "LL105", brand: null, type: null },
