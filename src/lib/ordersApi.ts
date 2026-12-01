@@ -115,6 +115,17 @@ export async function fetchOrder(id: string, signal?: AbortSignal): Promise<Orde
   return data;
 }
 
+/**
+ * "Havale/EFT ile tamamla" on a failed card payment's page: the same order as
+ * a bank transfer at the havale rate (POST /orders/{id}/pay-by-transfer). The
+ * server checks it is the caller's, retail, failed within 72 hours, and still
+ * in stock; it answers the order as it now stands.
+ */
+export async function payOrderByTransfer(id: string): Promise<Order> {
+  const { data } = await api.post<Order>(`/orders/${id}/pay-by-transfer`);
+  return data;
+}
+
 export async function fetchBankAccounts(signal?: AbortSignal): Promise<BankAccount[]> {
   const { data } = await api.get<BankAccount[]>("/bank-accounts", { signal });
   return data;

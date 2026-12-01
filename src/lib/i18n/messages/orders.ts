@@ -43,6 +43,12 @@ export const ordersMessages = defineMessages({
       cardFailed: "Kart ödemesi tamamlanamadı.",
       refunded: "Kartınızdan çekim yapılmadı; ayrılan stok ve kullandığınız puanlar iade edildi.",
       retry: "Sepete dön ve tekrar dene",
+      // "Havale/EFT ile tamamla" on a failed card payment (lib/transferOffer).
+      transferOfferTitle: "Aynı siparişi havale/EFT ile tamamlayın",
+      transferOfferBody: (percent: string, before: string, after: string) =>
+        `Ürünleri sepete yeniden eklemenize gerek yok. Havale/EFT ile öderseniz ${percent} indirimle tutarınız ${before} yerine ${after} olur; IBAN bilgileri hemen burada gösterilir.`,
+      transferOfferCta: (after: string) => `Havale/EFT ile ${after} öde`,
+      transferOfferBusy: "Siparişiniz havaleye çevriliyor…",
       transferHeading: "Havale / EFT ile ödeme",
       // Around the amount, which is printed in bold between the two.
       transferBefore: "",
@@ -154,6 +160,11 @@ export const ordersMessages = defineMessages({
       cardFailed: "The card payment could not be completed.",
       refunded: "Your card was not charged; the reserved stock and the points you used have been returned.",
       retry: "Back to cart to try again",
+      transferOfferTitle: "Complete the same order by bank transfer",
+      transferOfferBody: (percent: string, before: string, after: string) =>
+        `No need to add the items to your cart again. Pay by bank transfer and get ${percent} off: ${after} instead of ${before}. The IBAN details appear right here.`,
+      transferOfferCta: (after: string) => `Pay ${after} by bank transfer`,
+      transferOfferBusy: "Switching your order to bank transfer…",
       transferHeading: "Pay by bank transfer",
       transferBefore: "Send ",
       transferAfter: (hours: number) =>
@@ -263,6 +274,11 @@ export const ordersMessages = defineMessages({
       cardFailed: "تعذّر إتمام الدفع بالبطاقة.",
       refunded: "لم يُخصم أي مبلغ من بطاقتك؛ وأُعيد المخزون المحجوز والنقاط التي استخدمتها.",
       retry: "العودة إلى السلة والمحاولة مجددًا",
+      transferOfferTitle: "أكمل الطلب نفسه بالتحويل البنكي",
+      transferOfferBody: (percent: string, before: string, after: string) =>
+        `لا داعي لإضافة المنتجات إلى السلة من جديد. ادفع بالتحويل البنكي واحصل على خصم ${percent}: ${after} بدلًا من ${before}. تظهر بيانات IBAN هنا فورًا.`,
+      transferOfferCta: (after: string) => `ادفع ${after} بالتحويل البنكي`,
+      transferOfferBusy: "جارٍ تحويل طلبك إلى التحويل البنكي…",
       transferHeading: "الدفع بالتحويل البنكي",
       transferBefore: "أرسل مبلغ ",
       transferAfter: (hours: number) =>

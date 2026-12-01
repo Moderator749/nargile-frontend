@@ -13,6 +13,9 @@ test("a shouted name in title case, units and abbreviations kept sensible", () =
   assert.equal(tidyBrand("Mr.Wood"), "Mr.Wood");
   assert.equal(tidyBrand("PANADA HOOKAH"), "Panada Hookah");
   assert.equal(tidyBrand("ADYA COCO'S"), "Adya Coco's");
+  // The dotted capital İ: "i", never "i" plus a combining dot (U+0307).
+  assert.equal(tidyBrand("SULTAN NARGİLE"), "Sultan Nargile");
+  assert.ok(!tidyBrand("SULTAN NARGİLE").includes("\u0307"));
   assert.equal(tidyBrand("QUASAR ARGUILE"), "Quasar Arguile");
 });
 
@@ -165,4 +168,10 @@ test("a long text fills 150–158 characters; the closing line shortens before t
     // About BODY_MIN (70) characters of the product's own text kept (cut back to a whole word) before the closing line.
     assert.ok(d.indexOf(" Orijinal") >= 60, d);
   }
+});
+
+test("a Sultan Nargile product's title carries the brand without a combining dot", () => {
+  const title = productTitle({ name: "Delrin Susturucu (difüzör) 18 mm", code: null, brand: "SULTAN NARGİLE", type: null });
+  assert.ok(title.includes("Sultan Nargile"), title);
+  assert.ok(!title.includes("\u0307"), title);
 });

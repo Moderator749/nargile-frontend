@@ -34,6 +34,9 @@ export const productMessages = defineMessages({
     trustLabel: "Alışveriş güvenceleri",
     trustOriginal: "Orijinal Ürün Güvencesi",
     trustFast: "Hızlı Teslimat",
+    // The dispatch day (DispatchNote, lib/cartRecovery dispatchCutoff): 16:00'ya, 12:00'ye.
+    dispatchToday: (hour: number) => `${hour}:00'${hour === 12 ? "ye" : "ya"} kadar verilen sipariş bugün kargoda`,
+    dispatchNext: "İlk sevkiyatta kargoda",
     trustReturn: "14 Gün İade Hakkı",
     whatsappAsk: "WhatsApp ile Bilgi Al / Sipariş Ver",
     whatsappMessage: (name: string, sku: string, url: string) =>
@@ -120,6 +123,8 @@ export const productMessages = defineMessages({
     trustLabel: "Shopping guarantees",
     trustOriginal: "Genuine Products",
     trustFast: "Fast Delivery",
+    dispatchToday: (hour: number) => `Order by ${hour}:00, ships today`,
+    dispatchNext: "Ships with the next dispatch",
     trustReturn: "14-Day Right of Return",
     whatsappAsk: "Ask or Order on WhatsApp",
     whatsappMessage: (name: string, sku: string, url: string) =>
@@ -199,6 +204,8 @@ export const productMessages = defineMessages({
     trustLabel: "ضمانات التسوق",
     trustOriginal: "منتجات أصلية مضمونة",
     trustFast: "توصيل سريع",
+    dispatchToday: (hour: number) => `اطلب قبل الساعة ${hour}:00 ليُشحن اليوم`,
+    dispatchNext: "يُشحن مع أول دفعة شحن تالية",
     trustReturn: "حق الإرجاع خلال 14 يومًا",
     whatsappAsk: "استفسر أو اطلب عبر واتساب",
     whatsappMessage: (name: string, sku: string, url: string) =>

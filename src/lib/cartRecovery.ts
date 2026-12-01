@@ -33,16 +33,27 @@ const ISTANBUL_DAY_HOUR = new Intl.DateTimeFormat("en-GB", {
 });
 
 /**
+ * The shop's dispatch day on İstanbul's clock — shared by this message, the
+ * product page and the cart (DispatchNote): today's cutoff hour while it is
+ * still ahead (16 Monday–Friday, 12 on Saturday), so an order placed now
+ * ships today; null later, and all Sunday — it goes with the next dispatch.
+ */
+export function dispatchCutoff(now: Date = new Date()): number | null {
+  const parts = ISTANBUL_DAY_HOUR.formatToParts(now);
+  const weekday = parts.find((p) => p.type === "weekday")?.value;
+  const hour = Number(parts.find((p) => p.type === "hour")?.value);
+  if (weekday === "Sun") return null;
+  const cutoff = weekday === "Sat" ? SATURDAY_CUTOFF_HOUR : SHIPPING_CUTOFF_HOUR;
+  return hour < cutoff ? cutoff : null;
+}
+
+/**
  * Whether an order paid now still ships today, on İstanbul's clock: Monday–
  * Friday before 16:00, Saturday before 12:00. Later, and all Sunday, the
  * message says "ilk sevkiyatta" instead.
  */
 export function shipsToday(now: Date = new Date()): boolean {
-  const parts = ISTANBUL_DAY_HOUR.formatToParts(now);
-  const weekday = parts.find((p) => p.type === "weekday")?.value;
-  const hour = Number(parts.find((p) => p.type === "hour")?.value);
-  if (weekday === "Sun") return false;
-  return hour < (weekday === "Sat" ? SATURDAY_CUTOFF_HOUR : SHIPPING_CUTOFF_HOUR);
+  return dispatchCutoff(now) !== null;
 }
 
 /**

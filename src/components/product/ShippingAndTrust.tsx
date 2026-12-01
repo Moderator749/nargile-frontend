@@ -3,6 +3,7 @@
 import { Check, MessageCircle, RotateCcw, ShieldCheck, Truck, Zap } from "lucide-react";
 
 import Link from "@/components/i18n/Link";
+import { DispatchNote } from "@/components/product/DispatchNote";
 import { useMessages } from "@/components/i18n/LocaleProvider";
 import { formatMoney, formatMoneyCompact } from "@/lib/format";
 import { track } from "@/lib/gaEvents";
@@ -116,7 +117,7 @@ export function ShippingAndTrust({
         </li>
         <li className="inline-flex items-center gap-1">
           <Zap className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden />
-          {t.trustFast}
+          <DispatchNote />
         </li>
         <li>
           {/* The right itself is article 6 of the distance sales agreement. */}

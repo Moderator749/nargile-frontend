@@ -5,7 +5,7 @@ import { canOptimiseImage } from "@/lib/home";
 import { homeMessages } from "@/lib/i18n/messages/home";
 import { getMessages } from "@/lib/i18n/server";
 import { brandHref } from "@/lib/seo";
-import type { Brand } from "@/types";
+import type { TickerBrand } from "@/lib/brandTicker";
 
 const SECONDS_PER_BRAND = 3;
 /**
@@ -17,17 +17,8 @@ const SECONDS_PER_BRAND = 3;
  */
 const BAND_MIN_ITEMS = 18;
 
-/** A brand on the ticker: its logo where "Markalar" has one, else its name; a link to its page where it has one. */
-export type TickerBrand = Pick<Brand, "name"> & Partial<Pick<Brand, "slug" | "logo_url">>;
-
-/**
- * What the ticker shows: the active brands of "Markalar", in its order. The
- * homepage's own list of names stands in only when that list cannot be read.
- */
-export function tickerBrands(brands: Brand[] | null | undefined, fallback: string[]): TickerBrand[] {
-  if (brands) return brands.filter((b) => b.is_active);
-  return fallback.map((name) => ({ name }));
-}
+// What it shows (which brands, and where each links) is lib/brandTicker's, tested on its own.
+export { tickerBrands } from "@/lib/brandTicker";
 
 /**
  * The brand ticker: a single line of brands ("Markalar") — logos, or names
@@ -118,7 +109,7 @@ export async function BrandTicker({
           >
             {brand.slug ? (
               <Link
-                href={brandHref(brand.slug)}
+                href={brand.href ?? brandHref(brand.slug)}
                 // Not fetched ahead: the track slides every brand past the
                 // screen, and each would be a page prefetched on a phone's data.
                 prefetch={false}

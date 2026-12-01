@@ -1,20 +1,21 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Building2, Check, Lock, Send, Ship, ShieldCheck, TrendingUp, Truck } from "lucide-react";
+import { Building2, Check, Lock, Send, Ship, ShieldCheck, TrendingUp, Truck, Zap } from "lucide-react";
 
 import { LegalConsent, MarketingConsent, type Agreements } from "@/components/cart/LegalConsent";
 import { useLocale, useMessages } from "@/components/i18n/LocaleProvider";
 import { LoyaltyPointsInput } from "@/components/cart/LoyaltyPointsInput";
 import { invoiceView } from "@/lib/cartInvoice";
 import { PaymentMethodPicker } from "@/components/cart/PaymentMethodPicker";
+import { DispatchNote } from "@/components/product/DispatchNote";
 import { ShippingConsent } from "@/components/cart/ShippingConsent";
 import { SultanPuanMark } from "@/components/icons/LoyaltyIcons";
 import { TransferDetails } from "@/components/payment/TransferDetails";
 import { PaymentBadges } from "@/components/payment/PaymentBadges";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { estimateCart } from "@/lib/cartEstimate";
+import { coalInCart, estimateCart } from "@/lib/cartEstimate";
 import { lineShipsFree } from "@/lib/freeShippingBadge";
 import { useCartStore } from "@/store/useCartStore";
 import { formatMoney } from "@/lib/format";
@@ -313,7 +314,10 @@ function GuestEstimate({ subtotal, params }: { subtotal: number; params: StorePa
   const locale = useLocale();
   // A line whose product ships free ("Kargo Bedava") frees the whole cart, as checkout has it.
   const shipsFree = useCartStore((s) => s.items.some(lineShipsFree));
-  const e = estimateCart(subtotal, params, { shipsFree });
+  const items = useCartStore((s) => s.items);
+  // The "%50 Kuralı" too, so a coal-heavy cart is never shown free when checkout would not make it so.
+  const e = estimateCart(subtotal, params, { shipsFree, coal: coalInCart(items) });
+  const held = e.coalHeld;
   // Within reach only, as for a signed-in cart (VolumeNudge).
   const nudge = e.nextTier && e.nextTier.remaining <= e.nextTier.threshold / 3 ? e.nextTier : null;
   return (
@@ -330,7 +334,19 @@ function GuestEstimate({ subtotal, params }: { subtotal: number; params: StorePa
         </dd>
       </div>
       <div className="space-y-2 pt-1">
-        <FreeShippingProgress subtotal={e.subtotal} threshold={e.shippingThreshold} done={e.freeShipping} />
+        {held ? (
+          <p className="flex gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30">
+            <Truck className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span>
+              {held.basis === "quantity"
+                ? t.coalQuantity(held.minimum, held.have)
+                : t.coalKg(kg(String(held.minimum), locale), kg(String(held.have), locale))}
+              {held.basis === "kg" && held.weightUnknown && <span className="block opacity-80">{t.coalUnknown}</span>}
+            </span>
+          </p>
+        ) : (
+          <FreeShippingProgress subtotal={e.subtotal} threshold={e.shippingThreshold} done={e.freeShipping} />
+        )}
         {nudge && (
           <p className="flex gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs leading-5 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
             <TrendingUp className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -403,6 +419,12 @@ export function OrderSummary(props: OrderSummaryProps) {
                tier price whichever way it pays — except on the products that
                give its list the discount. */
             transferDiscount={props.perks ? transferHint : b2bHavale && transferHint ? t.markedProducts(transferHint) : null}
+            transferTotal={
+              // A firm's line havale has no single rate: it keeps the hint below.
+              quote?.transfer_net_total && Number(quote.transfer_discount_rate) > 0
+                ? m.payment.transferTotal(formatMoney(quote.transfer_net_total), rate(quote.transfer_discount_rate ?? 0))
+                : null
+            }
             cardAvailable={props.cardAvailable}
             saveCard={props.saveCard}
             onSaveCardChange={props.guest ? undefined : props.onSaveCardChange}
@@ -651,6 +673,13 @@ export function OrderSummary(props: OrderSummaryProps) {
             </>
           )}
         </Button>
+        {/* When it leaves: same day before the cutoff (16:00, Saturday 12:00), else the next dispatch. */}
+        {!props.quoteOnly && (
+          <p className="flex items-center justify-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+            <Zap className="h-3.5 w-3.5" aria-hidden />
+            <DispatchNote />
+          </p>
+        )}
         {/* Next to the pay button, where a large order is decided: how the card is
             kept safe. Only what holds: TLS on every page, 3D Secure on every
             PayTR payment, and the card form is PayTR's, never stored here. */}

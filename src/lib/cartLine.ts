@@ -28,5 +28,7 @@ export function cartLineFor(
     coal: product.is_cart_rule_applied !== false,
     // The product's own "Kargo Bedava", for the visitor's shipping estimate.
     ships_free_from: freeShippingFrom(product, opts.saleLive),
+    // Its weight, for the coal rule's minimum in the visitor's estimate.
+    weight_kg: variant.weight_kg ?? null,
   };
 }

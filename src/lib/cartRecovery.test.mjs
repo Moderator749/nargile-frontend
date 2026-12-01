@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { recoveryAmounts, recoveryMessage, shipsToday, whatsappSendHref } from "./cartRecovery.ts";
+import { dispatchCutoff, recoveryAmounts, recoveryMessage, shipsToday, whatsappSendHref } from "./cartRecovery.ts";
 import { formatMoney } from "./format.ts";
 
 test("five percent off, to the kuruş", () => {
@@ -176,4 +176,16 @@ test("the link: api.whatsapp.com/send, emoji intact as UTF-8", () => {
       "https://api.whatsapp.com/send?phone=905321112233&text=Merhaba%20Ahmet%2C%20Nargile%20Malzemesi'nden%20ula%C5%9F%C4%B1yorum.%20%F0%9F%91%8B%0A%0A",
     ),
   );
+});
+
+
+// The product page's and cart's line (DispatchNote): İstanbul is UTC+3 all year.
+test("dispatchCutoff: 16:00 on weekdays, 12:00 on Saturday, none on Sunday or after the hour", () => {
+  assert.equal(dispatchCutoff(new Date("2026-12-01T12:59:00Z")), 16); // Tuesday 15:59
+  assert.equal(dispatchCutoff(new Date("2026-12-01T13:00:00Z")), null); // Tuesday 16:00
+  assert.equal(dispatchCutoff(new Date("2026-12-05T08:59:00Z")), 12); // Saturday 11:59
+  assert.equal(dispatchCutoff(new Date("2026-12-05T09:00:00Z")), null); // Saturday 12:00
+  assert.equal(dispatchCutoff(new Date("2026-12-06T06:00:00Z")), null); // Sunday 09:00
+  assert.equal(dispatchCutoff(new Date("2026-11-30T21:30:00Z")), 16); // Tuesday 00:30 (Monday in UTC)
+  assert.equal(shipsToday(new Date("2026-12-01T12:59:00Z")), true);
 });

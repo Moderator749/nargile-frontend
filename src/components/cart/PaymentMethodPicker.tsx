@@ -17,6 +17,12 @@ interface PaymentMethodPickerProps {
    * either way.
    */
   transferDiscount: string | null;
+  /**
+   * The cart's own havale total with its rate ("Havale ile 1.473,94 TL (%5
+   * indirimli)"), from the quote, shown on the havale card before it is
+   * picked; null until the quote has one. Wins over `transferDiscount`.
+   */
+  transferTotal?: string | null;
   /** Whether card payment (PayTR) is open; false greys the card option out. */
   cardAvailable: boolean;
   /** "Kart bilgilerimi sonraki alışverişlerim için güvenle kaydet". */
@@ -29,6 +35,7 @@ export function PaymentMethodPicker({
   value,
   onChange,
   transferDiscount,
+  transferTotal,
   cardAvailable,
   saveCard,
   onSaveCardChange,
@@ -45,7 +52,7 @@ export function PaymentMethodPicker({
     {
       value: "BANK_TRANSFER",
       title: t.transfer,
-      hint: transferDiscount ?? t.transferHint,
+      hint: transferTotal ?? transferDiscount ?? t.transferHint,
       Icon: Landmark,
     },
   ];

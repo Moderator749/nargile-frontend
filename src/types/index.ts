@@ -283,6 +283,8 @@ export interface Brand {
   description?: string | null;
   is_active: boolean;
   sort_order: number;
+  /** How many of its products the viewer can buy (its page's list); absent where not counted (the admin's views). */
+  product_count?: number | null;
 }
 
 /** One product of a category page, as the order editor ("Ürün Sıralaması") lists it. */
@@ -446,6 +448,8 @@ export interface CatalogVariant {
   /** The "Renk" this variant is; null/absent on a product with no colour axis. */
   color_name?: string | null;
   attributes: Record<string, unknown> | null;
+  /** Its weight in kg, for the coal rule's minimum in a visitor's cart estimate; null when none is on record. */
+  weight_kg?: DecimalString | null;
   /**
    * Price for the caller's segment, always in TRY (what the cart charges); null
    * if not sold to that segment, or if a foreign price could not be converted.
@@ -570,6 +574,8 @@ export interface CartLineItem extends CartItem {
    * the server quote has the last word.
    */
   ships_free_from?: number | null;
+  /** The colour's weight (kg) for the coal rule's minimum; null/absent when none is on record (counts 0 kg, as on the server). */
+  weight_kg?: DecimalString | null;
 }
 
 /**
@@ -751,6 +757,10 @@ export interface Cart {
   vat_total?: DecimalString;
   vat_rates?: DecimalString[];
   loyalty_points_to_earn: number;
+  /** The same cart paid by havale/EFT, whichever method is picked; null when havale takes nothing off. */
+  transfer_net_total?: DecimalString | null;
+  transfer_discount_rate?: DecimalString | null;
+  transfer_discount_amount?: DecimalString | null;
   payment_method: PaymentMethod;
   items: CartItemBreakdown[];
 }
@@ -828,6 +838,8 @@ export interface Order {
   recovered_at?: ISODateTime | null;
   /** "WhatsApp ile Kurtar": the 5% "Kurtarma İndirimi" a failed card order took; already in `discount_amount`. */
   recovery_discount?: DecimalString;
+  /** The price list it was placed on: a retail (or guest, null) order's failed card payment can be finished by havale. */
+  segment_code?: "RETAIL" | "CAFE" | "WHOLESALE" | "DEALER" | null;
   delivered_at?: ISODateTime | null;
   returned_at?: ISODateTime | null;
   return_reason?: string | null;

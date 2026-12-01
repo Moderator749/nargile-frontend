@@ -76,9 +76,13 @@ export function tidyBrand(brand: string | null | undefined): string | null {
   const b = brand?.replace(/\s+/g, " ").trim();
   if (!b) return null;
   if (b !== b.toLocaleLowerCase("tr") && b !== b.toLocaleUpperCase("tr")) return b;
-  // Brands are foreign names: "I" is "i", never the Turkish dotless "ı".
+  // Brands are foreign names: "I" is "i", never the Turkish dotless "ı". The
+  // dotted "İ" is "i" too: plain toLowerCase() turns it into "i" plus a
+  // combining dot (U+0307), "SULTAN NARGİLE" → "Sultan Nargi̇le".
   return b
+    .replace(/İ/g, "i")
     .toLowerCase()
+    .normalize("NFC")
     .replace(/(^|[\s-])(\p{Ll})/gu, (_, lead: string, letter: string) => lead + letter.toLocaleUpperCase("tr"));
 }
 

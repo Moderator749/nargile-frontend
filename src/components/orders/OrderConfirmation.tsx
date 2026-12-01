@@ -14,7 +14,11 @@ import { getApiErrorMessage } from "@/lib/errors";
 import { formatMoney } from "@/lib/format";
 import { trackPurchase } from "@/lib/gaEvents";
 import { ordersMessages } from "@/lib/i18n/messages/orders";
-import { fetchBankAccounts, fetchOrder, orderNetTotal } from "@/lib/ordersApi";
+import { fetchBankAccounts, fetchOrder, orderNetTotal, payOrderByTransfer } from "@/lib/ordersApi";
+import { formatPercent } from "@/lib/i18n/messages/product";
+import { transferRateFor } from "@/lib/storeParameters";
+import { transferOffer } from "@/lib/transferOffer";
+import { useStoreParameters } from "@/hooks/useStoreParameters";
 import { shippingOption } from "@/lib/shipping";
 import { useAuthHydrated } from "@/store/useHasHydrated";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -53,6 +57,11 @@ export function OrderConfirmation({ orderId }: { orderId: string }) {
   const [accounts, setAccounts] = useState<BankAccount[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [polls, setPolls] = useState(0);
+  const [switching, setSwitching] = useState(false);
+  const [switchError, setSwitchError] = useState<string | null>(null);
+  const params = useStoreParameters();
+  // The clock for the offer's window, read once on mount (never during render).
+  const [openedAt] = useState(() => Date.now());
   // Browser facts, false while rendering on the server.
   const framed = useSyncExternalStore(noSubscription, isFramed, () => false);
   const fromPaytr = useSyncExternalStore(noSubscription, backFromPaytr, () => false);
@@ -105,6 +114,25 @@ export function OrderConfirmation({ orderId }: { orderId: string }) {
     if (order && !framed && !internalAccount) trackPurchase(order, fromPaytr);
   }, [order, framed, fromPaytr, internalAccount]);
 
+  // "Havale/EFT ile tamamla": the same order as a transfer, its stock taken
+  // again on the server; the page then shows the IBANs like any havale order.
+  const switchToTransfer = async () => {
+    if (!order) return;
+    setSwitching(true);
+    setSwitchError(null);
+    try {
+      const switched = await payOrderByTransfer(order.id);
+      setOrder(switched);
+      // The cart was kept for a card retry; the order now stands on its own.
+      useCartStore.getState().clearCart();
+      setAccounts(await fetchBankAccounts());
+    } catch (err) {
+      setSwitchError(getApiErrorMessage(err, t.cardFailed));
+    } finally {
+      setSwitching(false);
+    }
+  };
+
   if (framed) return <main className="flex-1" aria-busy />;
 
   if (hydrated && !token) {
@@ -127,6 +155,7 @@ export function OrderConfirmation({ orderId }: { orderId: string }) {
   const transfer = order.payment_method === "BANK_TRANSFER";
   const card = order.payment_method === "CREDIT_CARD";
   const failed = order.status === "PAYMENT_FAILED";
+  const offer = transferOffer(order, transferRateFor(params, Number(order.total_amount)), openedAt);
   const heading = !card ? t.received : failed ? t.failed : awaitingCard ? t.verifying : t.paid;
   const HeadIcon = failed ? CircleX : awaitingCard ? Loader2 : CircleCheck;
   const ownVan = order.shipping_method === "ISTANBUL_FREE";
@@ -162,9 +191,46 @@ export function OrderConfirmation({ orderId }: { orderId: string }) {
           <Alert variant="error">
             {order.cancel_reason ?? t.cardFailed} {t.refunded}
           </Alert>
+          {/* The same order by havale/EFT, at the havale rate, without refilling the cart. */}
+          {offer && (
+            <section
+              aria-labelledby="transfer-offer-heading"
+              className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 text-left dark:border-emerald-500/30 dark:bg-emerald-500/5 sm:p-6"
+            >
+              <h2 id="transfer-offer-heading" className="flex items-center gap-2 text-lg font-bold tracking-tight">
+                <Landmark className="h-5 w-5" aria-hidden /> {t.transferOfferTitle}
+              </h2>
+              <p className="mt-2 text-sm text-slate-700 dark:text-zinc-300">
+                {t.transferOfferBody(formatPercent(offer.percent / 100, locale), formatMoney(offer.before), formatMoney(offer.after))}
+              </p>
+              {switchError && (
+                <div className="mt-3">
+                  <Alert variant="error">{switchError}</Alert>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={switchToTransfer}
+                disabled={switching}
+                className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-emerald-500 disabled:opacity-60 sm:w-auto"
+              >
+                {switching ? (
+                  <>
+                    <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> {t.transferOfferBusy}
+                  </>
+                ) : (
+                  t.transferOfferCta(formatMoney(offer.after))
+                )}
+              </button>
+            </section>
+          )}
           <Link
             href="/cart"
-            className="inline-flex h-11 items-center justify-center rounded-lg bg-red-600 px-5 text-sm font-semibold text-white hover:bg-red-500"
+            className={
+              offer
+                ? "inline-flex h-11 items-center justify-center rounded-lg px-5 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 dark:text-zinc-300 dark:ring-white/15 dark:hover:bg-white/5"
+                : "inline-flex h-11 items-center justify-center rounded-lg bg-red-600 px-5 text-sm font-semibold text-white hover:bg-red-500"
+            }
           >
             {t.retry}
           </Link>
