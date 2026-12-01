@@ -77,29 +77,33 @@ export interface RecoveryOffer {
 }
 
 /**
- * The message. A member is promised the Sultan Puan this order earns; a guest
- * is told what signing up brings; neither is promised points the shop's rules
- * would not give (B2B, Sultan Puan off, a total outside the band) — the
- * sentence then ends with the discount. No name: "Merhaba,".
+ * The message (the owner's copy of 2026-12-01, plain text: no WhatsApp bold).
+ * Its third paragraph is the buyer's own: a guest is told what an account
+ * brings, and never a member — who is promised the Sultan Puan this order
+ * earns, when it earns any. Neither line is written when the shop's rules
+ * would not give the points (B2B, Sultan Puan off; for a member, a total
+ * outside the band): the message then goes from the discount to the IBAN.
+ * No name: "Merhaba,".
  */
 export function recoveryMessage(offer: RecoveryOffer): string {
   const first = offer.name?.trim().split(/\s+/)[0];
-  const discount = `İşlemi havale ile tamamlamak isterseniz *%${percentText(offer.discountPercent)} havale indirimiyle* tutarınız *${offer.before} yerine ${offer.after}*'ye düşüyor`;
-  const rate = offer.loyaltyPercent ? `*%${percentText(offer.loyaltyPercent)} SultanPuan*` : null;
-  const advantage = !rate
-    ? `${discount}.`
+  const membership = !offer.loyaltyPercent
+    ? null
     : offer.guest
-      ? `${discount}; dilerseniz üyelik oluşturduğunuzda ${rate} avantajından da yararlanabilirsiniz.`
+      ? "Üyelik oluşturduğunuzda SultanPuan ve sepette indirim avantajlarından da yararlanabilirsiniz."
       : offer.earnsPoints
-        ? `${discount}; ayrıca ${rate} hesabınıza tanımlanıyor.`
-        : `${discount}.`;
+        ? `Bu siparişinizle %${percentText(offer.loyaltyPercent)} SultanPuan da hesabınıza tanımlanıyor.`
+        : null;
   const shipping = shipsToday(offer.now)
     ? "Uygunsa IBAN bilgilerimizi ileteyim, siparişinizi bugün kargoya verelim."
     : "Uygunsa IBAN bilgilerimizi ileteyim, siparişinizi ilk sevkiyatta kargoya verelim.";
   return [
-    `Merhaba${first ? ` ${first}` : ""}, *Nargile Malzemesi*'nden ulaşıyorum. 👋`,
+    `Merhaba${first ? ` ${first}` : ""}, Nargile Malzemesi'nden ulaşıyorum. 👋`,
     "Siparişinizde banka onayından kaynaklı ufak bir takılma olmuş, ürünlerinizi sizin için ayırdık.",
-    advantage,
+    `İşlemi havale ile tamamlamak isterseniz %${percentText(offer.discountPercent)} havale indirimiyle tutarınız ${offer.before} yerine ${offer.after}'ye düşüyor.`,
+    membership,
     `${shipping} 📦`,
-  ].join("\n\n");
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 }

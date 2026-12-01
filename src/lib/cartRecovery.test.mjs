@@ -63,46 +63,73 @@ const offer = {
   earnsPoints: true,
 };
 
-const MEMBER_BLOCK = `İşlemi havale ile tamamlamak isterseniz *%5 havale indirimiyle* tutarınız *${before} yerine ${after}*'ye düşüyor; ayrıca *%10 SultanPuan* hesabınıza tanımlanıyor.`;
-const GUEST_BLOCK = `İşlemi havale ile tamamlamak isterseniz *%5 havale indirimiyle* tutarınız *${before} yerine ${after}*'ye düşüyor; dilerseniz üyelik oluşturduğunuzda *%10 SultanPuan* avantajından da yararlanabilirsiniz.`;
+const DISCOUNT = `İşlemi havale ile tamamlamak isterseniz %5 havale indirimiyle tutarınız ${before} yerine ${after}'ye düşüyor.`;
+const MEMBER_LINE = "Bu siparişinizle %10 SultanPuan da hesabınıza tanımlanıyor.";
+const GUEST_LINE = "Üyelik oluşturduğunuzda SultanPuan ve sepette indirim avantajlarından da yararlanabilirsiniz.";
 const TODAY = "Uygunsa IBAN bilgilerimizi ileteyim, siparişinizi bugün kargoya verelim. 📦";
 const FIRST = "Uygunsa IBAN bilgilerimizi ileteyim, siparişinizi ilk sevkiyatta kargoya verelim. 📦";
+/** The text with every kind of space as an ordinary one. */
+const plain = (text) => text.replace(/[\u00a0\u202f]/g, " ");
 const head = (name) =>
-  `Merhaba ${name}, *Nargile Malzemesi*'nden ulaşıyorum. 👋\n\nSiparişinizde banka onayından kaynaklı ufak bir takılma olmuş, ürünlerinizi sizin için ayırdık.`;
+  `Merhaba ${name}, Nargile Malzemesi'nden ulaşıyorum. 👋\n\nSiparişinizde banka onayından kaynaklı ufak bir takılma olmuş, ürünlerinizi sizin için ayırdık.`;
 
-test("1) a registered member before 16:00", () => {
-  assert.equal(recoveryMessage({ ...offer, now: FRI_1559 }), `${head("Ahmet")}\n\n${MEMBER_BLOCK}\n\n${TODAY}`);
+test("the owner's copy, word for word: a guest, Umut, 28,00 TL → 26,60 TL", () => {
+  const { before: b, after: a } = recoveryAmounts(28, 5);
+  assert.deepEqual([b, a], [28, 26.6]);
+  const text = recoveryMessage({
+    name: "Umut Demir", before: formatMoney(b), after: formatMoney(a), discountPercent: 5,
+    guest: true, loyaltyPercent: 10, earnsPoints: false, now: FRI_1559,
+  });
+  assert.equal(
+    text,
+    [
+      "Merhaba Umut, Nargile Malzemesi'nden ulaşıyorum. 👋",
+      "Siparişinizde banka onayından kaynaklı ufak bir takılma olmuş, ürünlerinizi sizin için ayırdık.",
+      `İşlemi havale ile tamamlamak isterseniz %5 havale indirimiyle tutarınız ${formatMoney(28)} yerine ${formatMoney(26.6)}'ye düşüyor.`,
+      "Üyelik oluşturduğunuzda SultanPuan ve sepette indirim avantajlarından da yararlanabilirsiniz.",
+      "Uygunsa IBAN bilgilerimizi ileteyim, siparişinizi bugün kargoya verelim. 📦",
+    ].join("\n\n"),
+  );
+  assert.ok(!text.includes("*"));
+  // The amounts as the shop writes them: "28,00 TL" (formatMoney keeps the number and "TL" on one line).
+  assert.ok(plain(text).includes("tutarınız 28,00 TL yerine 26,60 TL'ye düşüyor."));
+});
+
+test("1) a registered member before 16:00: never told to create an account", () => {
+  const text = recoveryMessage({ ...offer, now: FRI_1559 });
+  assert.equal(text, `${head("Ahmet")}\n\n${DISCOUNT}\n\n${MEMBER_LINE}\n\n${TODAY}`);
+  assert.ok(!/üyelik/i.test(text));
 });
 
 test("2) a registered member at and after 16:00", () => {
-  assert.equal(recoveryMessage({ ...offer, now: FRI_1600 }), `${head("Ahmet")}\n\n${MEMBER_BLOCK}\n\n${FIRST}`);
-  assert.equal(recoveryMessage({ ...offer, now: FRI_2330 }), `${head("Ahmet")}\n\n${MEMBER_BLOCK}\n\n${FIRST}`);
+  assert.equal(recoveryMessage({ ...offer, now: FRI_1600 }), `${head("Ahmet")}\n\n${DISCOUNT}\n\n${MEMBER_LINE}\n\n${FIRST}`);
+  assert.equal(recoveryMessage({ ...offer, now: FRI_2330 }), `${head("Ahmet")}\n\n${DISCOUNT}\n\n${MEMBER_LINE}\n\n${FIRST}`);
 });
 
 test("3) a guest before and after 16:00", () => {
   const guest = { ...offer, name: "Ayşe Nur Kaya", guest: true, earnsPoints: false };
-  assert.equal(recoveryMessage({ ...guest, now: FRI_1559 }), `${head("Ayşe")}\n\n${GUEST_BLOCK}\n\n${TODAY}`);
-  assert.equal(recoveryMessage({ ...guest, now: FRI_1600 }), `${head("Ayşe")}\n\n${GUEST_BLOCK}\n\n${FIRST}`);
+  assert.equal(recoveryMessage({ ...guest, now: FRI_1559 }), `${head("Ayşe")}\n\n${DISCOUNT}\n\n${GUEST_LINE}\n\n${TODAY}`);
+  assert.equal(recoveryMessage({ ...guest, now: FRI_1600 }), `${head("Ayşe")}\n\n${DISCOUNT}\n\n${GUEST_LINE}\n\n${FIRST}`);
 });
 
 test("4) the shown havale rate and the new total agree: 5% below ₺30.000", () => {
   const { before: b, after: a } = recoveryAmounts(5999, 5);
   const text = recoveryMessage({ ...offer, before: formatMoney(b), after: formatMoney(a), discountPercent: 5, now: FRI_1559 });
-  assert.ok(text.includes("*%5 havale indirimiyle* tutarınız *5.999,00 TL yerine 5.699,05 TL*'ye düşüyor"));
+  assert.ok(plain(text).includes("%5 havale indirimiyle tutarınız 5.999,00 TL yerine 5.699,05 TL'ye düşüyor."));
 });
 
 test("4) the shown havale rate and the new total agree: 7% from ₺30.000", () => {
   const { before: b, after: a } = recoveryAmounts(30000, 7);
   const text = recoveryMessage({ ...offer, before: formatMoney(b), after: formatMoney(a), discountPercent: 7, now: FRI_1559 });
-  assert.ok(text.includes("*%7 havale indirimiyle* tutarınız *30.000,00 TL yerine 27.900,00 TL*'ye düşüyor"));
+  assert.ok(plain(text).includes("%7 havale indirimiyle tutarınız 30.000,00 TL yerine 27.900,00 TL'ye düşüyor."));
 });
 
 test("the havale rate and the Sultan Puan rate are never swapped", () => {
   const text = recoveryMessage({ ...offer, discountPercent: 5, loyaltyPercent: 10, now: FRI_1559 });
-  assert.ok(text.includes("*%5 havale indirimiyle*"));
-  assert.ok(text.includes("*%10 SultanPuan*"));
-  assert.ok(!text.includes("*%10 havale"));
-  assert.ok(!text.includes("*%5 SultanPuan*"));
+  assert.ok(text.includes("%5 havale indirimiyle"));
+  assert.ok(text.includes("%10 SultanPuan"));
+  assert.ok(!text.includes("%10 havale"));
+  assert.ok(!text.includes("%5 SultanPuan"));
 });
 
 test("Saturday: 11:30 ships today, 12:30 on the first shipment; Sunday never today", () => {
@@ -112,21 +139,21 @@ test("Saturday: 11:30 ships today, 12:30 on the first shipment; Sunday never tod
 });
 
 test("a fractional rate reads the Turkish way", () => {
-  assert.ok(recoveryMessage({ ...offer, discountPercent: 2.5, now: FRI_1559 }).includes("*%2,5 havale indirimiyle*"));
+  assert.ok(recoveryMessage({ ...offer, discountPercent: 2.5, now: FRI_1559 }).includes("%2,5 havale indirimiyle"));
 });
 
-test("no points promised that the rules would not give", () => {
-  const plain = `İşlemi havale ile tamamlamak isterseniz *%5 havale indirimiyle* tutarınız *${before} yerine ${after}*'ye düşüyor.`;
+test("no points promised that the rules would not give: the discount, then the IBAN", () => {
+  const plain = `${head("Ahmet")}\n\n${DISCOUNT}\n\n${TODAY}`;
   // A member whose total is outside the Sultan Puan band.
-  assert.ok(recoveryMessage({ ...offer, earnsPoints: false, now: FRI_1559 }).includes(`\n\n${plain}\n\n`));
-  // A B2B buyer, or Sultan Puan off: no rate at all, member or guest.
-  assert.ok(recoveryMessage({ ...offer, loyaltyPercent: null, now: FRI_1559 }).includes(`\n\n${plain}\n\n`));
-  assert.ok(recoveryMessage({ ...offer, guest: true, loyaltyPercent: null, now: FRI_1559 }).includes(`\n\n${plain}\n\n`));
+  assert.equal(recoveryMessage({ ...offer, earnsPoints: false, now: FRI_1559 }), plain);
+  // A B2B buyer, or Sultan Puan off: no line at all, member or guest.
+  assert.equal(recoveryMessage({ ...offer, loyaltyPercent: null, now: FRI_1559 }), plain);
+  assert.equal(recoveryMessage({ ...offer, guest: true, loyaltyPercent: null, now: FRI_1559 }), plain);
 });
 
 test("no name: a plain greeting", () => {
-  assert.ok(recoveryMessage({ ...offer, name: "  " }).startsWith("Merhaba, *Nargile Malzemesi*"));
-  assert.ok(recoveryMessage({ ...offer, name: null }).startsWith("Merhaba, *Nargile Malzemesi*"));
+  assert.ok(recoveryMessage({ ...offer, name: "  " }).startsWith("Merhaba, Nargile Malzemesi'nden"));
+  assert.ok(recoveryMessage({ ...offer, name: null }).startsWith("Merhaba, Nargile Malzemesi'nden"));
 });
 
 test("the link: api.whatsapp.com/send, emoji intact as UTF-8", () => {
@@ -146,7 +173,7 @@ test("the link: api.whatsapp.com/send, emoji intact as UTF-8", () => {
   assert.equal(url.searchParams.get("text"), text);
   assert.ok(
     href.startsWith(
-      "https://api.whatsapp.com/send?phone=905321112233&text=Merhaba%20Ahmet%2C%20*Nargile%20Malzemesi*'nden%20ula%C5%9F%C4%B1yorum.%20%F0%9F%91%8B%0A%0A",
+      "https://api.whatsapp.com/send?phone=905321112233&text=Merhaba%20Ahmet%2C%20Nargile%20Malzemesi'nden%20ula%C5%9F%C4%B1yorum.%20%F0%9F%91%8B%0A%0A",
     ),
   );
 });
