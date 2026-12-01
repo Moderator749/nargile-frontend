@@ -51,3 +51,18 @@ test("Turhan's 10 /komurler subcategories have their own page text in every lang
     if (slug !== "komurler") assert.ok(categorySeo(slug, "tr").h1, `tr/${slug} h1`);
   }
 });
+
+test("the 17 /luleler subcategories have their own page text in every language, with no free-shipping promise", () => {
+  const slugs = ["yerli-nargile-lulesi", "cam-silikon-nargile-lulesi", "phunnel-nargile-lulesi", "killer-nargile-lulesi", "alpha-hookah-nargile-lulesi", "oduman-nargile-lulesi", "kong-nargile-lulesi", "oblako-nargile-lulesi", "werkbund-nargile-lulesi", "solaris-nargile-lulesi", "gt-terra-nargile-lulesi", "quasar-nargile-lulesi", "art-bowl-nargile-lulesi", "hype-nargile-lulesi", "kolos-nargile-lulesi", "nfx-nargile-lulesi", "samsaris-nargile-lulesi"];
+  for (const slug of slugs) {
+    for (const locale of ["tr", "en", "ar"]) {
+      const seo = categorySeo(slug, locale);
+      assert.ok(seo, `${locale}/${slug}`);
+      assert.doesNotMatch(`${seo.title} ${seo.description}`, /ücretsiz kargo|kargo bedava|free shipping|شحن مجاني/i, `${locale}/${slug}`);
+    }
+    assert.ok(categorySeo(slug, "tr").h1, `tr/${slug} h1`);
+  }
+  // the parent keeps its own title and H1
+  assert.equal(CATEGORY_SEO.luleler.title, "Nargile Lülesi Fiyatları: Phunnel, Killer, Toprak, Seramik");
+  assert.equal(CATEGORY_SEO.luleler.h1, "Nargile Lülesi Çeşitleri");
+});

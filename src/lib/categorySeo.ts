@@ -205,6 +205,293 @@ const KOMUR_ALT: Record<Locale, Record<string, CategorySeo>> = {
   },
 };
 
+/**
+ * The subcategories of /luleler (2026-12-01), in all three languages: the four
+ * bowl types ("phunnel lüle", "killer lüle", yerli, cam/silikon) and the brands
+ * with three or more published bowls. No free-shipping line; "orijinal" is not
+ * said of the Quasar shelf, which also lists replicas.
+ */
+const LULE_ALT: Record<Locale, Record<string, CategorySeo>> = {
+  tr: {
+    "yerli-nargile-lulesi": {
+      title: "Yerli Nargile Lülesi Fiyatları | Toprak, Kil ve Seramik",
+      description:
+        "Yerli toprak, kil ve seramik nargile lüleleri: klasik, phunnel ve killer; erkek ve dişi. Orijinal ürün. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "Yerli Lüle: Toprak, Kil ve Seramik Nargile Lüleleri",
+    },
+    "cam-silikon-nargile-lulesi": {
+      title: "Cam ve Silikon Nargile Lülesi Fiyatları | Samsaris, Quasar",
+      description:
+        "Cam hazneli ve silikon gövdeli nargile lüleleri: Samsaris, Caos, Quasar Raas ve yedek lüle camları. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "Cam ve Silikon Nargile Lüleleri",
+    },
+    "phunnel-nargile-lulesi": {
+      title: "Phunnel Lüle Fiyatları | Tek Delikli Nargile Lülesi",
+      description:
+        "Şerbeti haznede tutan tek delikli phunnel lüleler: Alpha Hookah, Oduman, Oblako, GT Terra ve toprak modeller. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "Phunnel Lüle (Tek Delikli Nargile Lülesi)",
+    },
+    "killer-nargile-lulesi": {
+      title: "Killer Lüle Fiyatları | Düz Tabanlı Çok Delikli Lüle",
+      description:
+        "Sert ve yoğun içim için düz tabanlı, çok delikli killer lüleler: Kong, Solaris, Alpha Strike, Werkbund, Kolos. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "Killer Lüle (Düz Tabanlı, Çok Delikli Nargile Lülesi)",
+    },
+    "alpha-hookah-nargile-lulesi": {
+      title: "Alpha Hookah Lüle Fiyatları | Race Phunnel, Strike, Turkish",
+      description:
+        "Orijinal Alpha Hookah nargile lüleleri: Race Phunnel PRO, Wave Phunnel, Strike Killer, Turkish Design, Leaf. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "Alpha Hookah Nargile Lüleleri",
+    },
+    "oduman-nargile-lulesi": {
+      title: "Oduman Lüle Fiyatları | Cappadocia, Retro, Basic Seramik",
+      description:
+        "Orijinal Oduman nargile lüleleri: Cappadocia, Retro Phunnel ve Killer, Basic seramik lüle, Carbo One seti. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "Oduman Lüle Modelleri ve Fiyatları",
+    },
+    "kong-nargile-lulesi": {
+      title: "Kong Lüle Fiyatları | Lava, Godzilla, King Kong Killer",
+      description:
+        "Orijinal Kong Bowl nargile lüleleri: Lava, Godzilla, Rampage, King Kong, Mummy killer ve Turkish modeller. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "Kong Bowl Nargile Lüleleri",
+    },
+    "oblako-nargile-lulesi": {
+      title: "Oblako Lüle Fiyatları | Mono, Doosha, Flow, Trio Line",
+      description:
+        "Orijinal Oblako nargile lüleleri: Mono, Doosha, Flow, Trio Line, Classic L ve Fungus Ovum sırlı modeller. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "Oblako Nargile Lüleleri",
+    },
+    "werkbund-nargile-lulesi": {
+      title: "Werkbund Lüle Fiyatları | WE, WZ, Evo, Külah, Bionic",
+      description:
+        "Orijinal Werkbund nargile lüleleri: WE, WE Gold, WZ, Evo, Wen, Külah ve W Bionic el işçiliği kil lüleler. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "Werkbund Nargile Lüleleri",
+    },
+    "solaris-nargile-lulesi": {
+      title: "Solaris Lüle Fiyatları | Kil, Sırlı, Dark Matter, Moon",
+      description:
+        "Orijinal Solaris nargile lüleleri: killer kil lüle, renkli sırlı modeller, Dark Matter ve Moon Edition. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "Solaris Nargile Lüleleri",
+    },
+    "gt-terra-nargile-lulesi": {
+      title: "GT Terra Lüle Fiyatları | Toprak, Sırlı, Phunnel, Killer",
+      description:
+        "GT Terra toprak nargile lüleleri: sırlı ve sırsız, phunnel ve killer, erkek ve dişi modeller. Orijinal ürün. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "GT Terra Nargile Lüleleri",
+    },
+    "quasar-nargile-lulesi": {
+      title: "Quasar Lüle Fiyatları | Raas 2, Raas Mini, Lüle Camı",
+      description:
+        "Quasar nargile lüleleri: cam hazneli Raas 2, Raas 2 Black, Raas Mini, yedek lüle camı ve replikalar. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "Quasar Lüle Modelleri ve Fiyatları",
+    },
+    "art-bowl-nargile-lulesi": {
+      title: "Art Bowl Lüle Fiyatları | El Yapımı Kil, Phunnel, Killer",
+      description:
+        "Art Bowl el yapımı kil nargile lüleleri: killer kil lüle, XL model ve dark phunnel lüleler. Orijinal ürün. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "Art Bowl Nargile Lüleleri",
+    },
+    "hype-nargile-lulesi": {
+      title: "Hype Bowl Lüle Fiyatları | Beast, Barrel, Turkish, Palace",
+      description:
+        "Orijinal Hype Bowl nargile lüleleri: Beast, Barrel, Turkish ve Hookah Palace modelleri, özel kil karışımı. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "Hype Bowl Nargile Lüleleri",
+    },
+    "kolos-nargile-lulesi": {
+      title: "Kolos Lüle Fiyatları | Rikule, Harunta, Grown",
+      description:
+        "Orijinal Kolos nargile lüleleri: Rikule, Harunta, Turkkilainen, Lymista killer ve Grown phunnel kil lüleler. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "Kolos Nargile Lüleleri",
+    },
+    "nfx-nargile-lulesi": {
+      title: "NFX Lüle Fiyatları | Deluxe Toprak, Phunnel, Killer",
+      description:
+        "NFX nargile lüleleri: Deluxe toprak lüle, eskitme ahşap dekorlu phunnel, killer ve Turkish modeller. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "NFX Nargile Lüleleri",
+    },
+    "samsaris-nargile-lulesi": {
+      title: "Samsaris Lüle Fiyatları | Cam Hazneli Silikon Phunnel",
+      description:
+        "Samsaris cam hazneli silikon phunnel nargile lüleleri: erkek ve dişi model, yedek cam iç hazne. Orijinal ürün. Havale %5 indirim, 16:00'ya kadar aynı gün kargo.",
+      h1: "Samsaris Nargile Lüleleri",
+    },
+  },
+  en: {
+    "yerli-nargile-lulesi": {
+      title: "Turkish Hookah Bowls: Prices | Clay & Ceramic Bowls",
+      description:
+        "Turkish clay and ceramic hookah bowls: classic, phunnel and killer, male and female. Original products. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "cam-silikon-nargile-lulesi": {
+      title: "Glass & Silicone Hookah Bowls: Prices | Samsaris, Quasar",
+      description:
+        "Glass and silicone hookah bowls: Samsaris, Caos and Quasar Raas, plus replacement bowl glass. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "phunnel-nargile-lulesi": {
+      title: "Phunnel Hookah Bowls: Prices | Single-Hole Shisha Bowls",
+      description:
+        "Single-hole phunnel hookah bowls: Alpha Hookah, Oduman, Oblako, GT Terra and clay models. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "killer-nargile-lulesi": {
+      title: "Killer Hookah Bowls: Prices | Flat-Bottom Multi-Hole",
+      description:
+        "Flat-bottom, multi-hole killer hookah bowls: Kong, Solaris, Alpha Strike, Werkbund, Kolos. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "alpha-hookah-nargile-lulesi": {
+      title: "Alpha Hookah Hookah Bowls: Prices | Race, Strike, Turkish",
+      description:
+        "Original Alpha Hookah bowls: Race Phunnel PRO, Wave Phunnel, Strike Killer, Turkish Design, Leaf and Doll. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "oduman-nargile-lulesi": {
+      title: "Oduman Hookah Bowls: Prices | Cappadocia, Retro, Basic",
+      description:
+        "Original Oduman hookah bowls: Cappadocia, Retro Phunnel and Killer, Basic ceramic, Carbo One set. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "kong-nargile-lulesi": {
+      title: "Kong Hookah Bowls: Prices | Lava, Godzilla, King Kong",
+      description:
+        "Original Kong Bowl hookah bowls: Lava, Godzilla, Rampage, King Kong, Mummy killer and Turkish models. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "oblako-nargile-lulesi": {
+      title: "Oblako Hookah Bowls: Prices | Mono, Doosha, Flow",
+      description:
+        "Original Oblako hookah bowls: Mono, Doosha, Flow, Trio Line, Classic L and Fungus Ovum glazed models. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "werkbund-nargile-lulesi": {
+      title: "Werkbund Hookah Bowls: Prices | WE, WZ, Evo, Bionic",
+      description:
+        "Original Werkbund hookah bowls: WE, WE Gold, WZ, Evo, Wen, Külah and W Bionic handmade clay bowls. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "solaris-nargile-lulesi": {
+      title: "Solaris Hookah Bowls: Prices | Clay, Glazed, Dark Matter",
+      description:
+        "Original Solaris hookah bowls: killer clay bowls, coloured glazed models, Dark Matter and Moon Edition. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "gt-terra-nargile-lulesi": {
+      title: "GT Terra Hookah Bowls: Prices | Clay, Glazed, Phunnel",
+      description:
+        "GT Terra clay hookah bowls: glazed and unglazed, phunnel and killer, male and female. Original products. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "quasar-nargile-lulesi": {
+      title: "Quasar Hookah Bowls: Prices | Raas 2, Raas Mini",
+      description:
+        "Quasar hookah bowls: Raas 2, Raas 2 Black and Raas Mini glass bowls, replacement glass and replicas. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "art-bowl-nargile-lulesi": {
+      title: "Art Bowl Hookah Bowls: Prices | Handmade Clay",
+      description:
+        "Art Bowl handmade clay hookah bowls: killer clay bowls, the XL model and dark phunnel bowls. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "hype-nargile-lulesi": {
+      title: "Hype Bowl Hookah Bowls: Prices | Beast, Barrel, Turkish",
+      description:
+        "Original Hype Bowl hookah bowls: Beast, Barrel, Turkish and Hookah Palace models in a special clay blend. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "kolos-nargile-lulesi": {
+      title: "Kolos Hookah Bowls: Prices | Rikule, Harunta, Grown",
+      description:
+        "Original Kolos hookah bowls: Rikule, Harunta, Turkkilainen and Lymista killer bowls, Grown phunnel. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "nfx-nargile-lulesi": {
+      title: "NFX Hookah Bowls: Prices | Deluxe Clay, Phunnel, Killer",
+      description:
+        "NFX hookah bowls: the Deluxe clay bowl and antique-wood-finish phunnel, killer and Turkish models. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+    "samsaris-nargile-lulesi": {
+      title: "Samsaris Hookah Bowls: Prices | Glass & Silicone Phunnel",
+      description:
+        "Samsaris silicone phunnel hookah bowls with a glass chamber: male and female models, replacement glass. 5% off by bank transfer, same-day dispatch by 16:00.",
+    },
+  },
+  ar: {
+    "yerli-nargile-lulesi": {
+      title: "رؤوس أركيلة تركية | فخار وطين وسيراميك والأسعار",
+      description:
+        "رؤوس أركيلة تركية من الفخار والطين والسيراميك: كلاسيك وPhunnel وKiller، ذكر وأنثى. منتجات أصلية. خصم 5% للتحويل البنكي، وشحن في نفس اليوم قبل 16:00.",
+    },
+    "cam-silikon-nargile-lulesi": {
+      title: "رؤوس أركيلة زجاج وسيليكون | Samsaris وQuasar والأسعار",
+      description:
+        "رؤوس أركيلة من الزجاج والسيليكون: Samsaris وCaos وQuasar Raas مع زجاج بديل للرأس. خصم 5% للتحويل البنكي، وشحن في نفس اليوم قبل 16:00.",
+    },
+    "phunnel-nargile-lulesi": {
+      title: "رؤوس أركيلة Phunnel بفتحة واحدة | الأسعار والأنواع",
+      description:
+        "رؤوس Phunnel بفتحة واحدة تحفظ العصارة داخل الرأس: Alpha Hookah وOduman وOblako وGT Terra وموديلات فخار. خصم 5% للتحويل البنكي، وشحن في نفس اليوم قبل 16:00.",
+    },
+    "killer-nargile-lulesi": {
+      title: "رؤوس أركيلة Killer بقاعدة مسطحة متعددة الفتحات | الأسعار",
+      description:
+        "رؤوس Killer بقاعدة مسطحة ومتعددة الفتحات لجلسة قوية: Kong وSolaris وAlpha Strike وWerkbund وKolos. خصم 5% للتحويل البنكي، وشحن في نفس اليوم قبل 16:00.",
+    },
+    "alpha-hookah-nargile-lulesi": {
+      title: "رؤوس أركيلة Alpha Hookah | الموديلات والأسعار",
+      description:
+        "رؤوس Alpha Hookah الأصلية: Race Phunnel PRO وWave Phunnel وStrike Killer وTurkish Design وLeaf وDoll. خصم 5% للتحويل البنكي، وشحن في نفس اليوم قبل 16:00.",
+    },
+    "oduman-nargile-lulesi": {
+      title: "رؤوس أركيلة Oduman | الموديلات والأسعار",
+      description:
+        "رؤوس Oduman الأصلية: Cappadocia وRetro Phunnel وKiller ورؤوس Basic السيراميك وطقم Carbo One المعدني. خصم 5% للتحويل البنكي، وشحن في نفس اليوم قبل 16:00.",
+    },
+    "kong-nargile-lulesi": {
+      title: "رؤوس أركيلة Kong | الموديلات والأسعار",
+      description:
+        "رؤوس Kong Bowl الأصلية: Lava وGodzilla وRampage وKing Kong وMummy Killer وTurkish وموديلات مجسّمة. خصم 5% للتحويل البنكي، وشحن في نفس اليوم قبل 16:00.",
+    },
+    "oblako-nargile-lulesi": {
+      title: "رؤوس أركيلة Oblako | الموديلات والأسعار",
+      description:
+        "رؤوس Oblako الأصلية: Mono وDoosha وFlow وTrio Line وClassic L وFungus Ovum المزججة. خصم 5% للتحويل البنكي، وشحن في نفس اليوم قبل 16:00.",
+    },
+    "werkbund-nargile-lulesi": {
+      title: "رؤوس أركيلة Werkbund | الموديلات والأسعار",
+      description:
+        "رؤوس Werkbund الأصلية: WE وWE Gold وWZ وEvo وWen وKülah وW Bionic، طين مصنوع يدويًا. خصم 5% للتحويل البنكي، وشحن في نفس اليوم قبل 16:00.",
+    },
+    "solaris-nargile-lulesi": {
+      title: "رؤوس أركيلة Solaris | الموديلات والأسعار",
+      description:
+        "رؤوس Solaris الأصلية: رؤوس Killer طينية سميكة الجدار، موديلات مزججة ملونة، Dark Matter وMoon Edition. خصم 5% للتحويل البنكي، وشحن في نفس اليوم قبل 16:00.",
+    },
+    "gt-terra-nargile-lulesi": {
+      title: "رؤوس أركيلة GT Terra | الموديلات والأسعار",
+      description:
+        "رؤوس GT Terra الفخارية: مزججة وغير مزججة، Phunnel وKiller، ذكر وأنثى. منتجات أصلية. خصم 5% للتحويل البنكي، وشحن في نفس اليوم قبل 16:00.",
+    },
+    "quasar-nargile-lulesi": {
+      title: "رؤوس أركيلة Quasar | الموديلات والأسعار",
+      description:
+        "رؤوس Quasar: Raas 2 وRaas 2 Black وRaas Mini بحجرة زجاج بوروسيليكات، زجاج بديل وخيارات ريبليكا. خصم 5% للتحويل البنكي، وشحن في نفس اليوم قبل 16:00.",
+    },
+    "art-bowl-nargile-lulesi": {
+      title: "رؤوس أركيلة Art Bowl | الموديلات والأسعار",
+      description:
+        "رؤوس Art Bowl الطينية المصنوعة يدويًا: رؤوس Killer وموديل XL ورؤوس Dark Phunnel. منتجات أصلية. خصم 5% للتحويل البنكي، وشحن في نفس اليوم قبل 16:00.",
+    },
+    "hype-nargile-lulesi": {
+      title: "رؤوس أركيلة Hype Bowl | الموديلات والأسعار",
+      description:
+        "رؤوس Hype Bowl الأصلية: موديلات Beast وBarrel وTurkish وHookah Palace من خليط طين خاص. خصم 5% للتحويل البنكي، وشحن في نفس اليوم قبل 16:00.",
+    },
+    "kolos-nargile-lulesi": {
+      title: "رؤوس أركيلة Kolos | الموديلات والأسعار",
+      description:
+        "رؤوس Kolos الأصلية: Rikule وHarunta وTurkkilainen وLymista بنمط Killer ورأس Grown Phunnel الطيني. خصم 5% للتحويل البنكي، وشحن في نفس اليوم قبل 16:00.",
+    },
+    "nfx-nargile-lulesi": {
+      title: "رؤوس أركيلة NFX | الموديلات والأسعار",
+      description:
+        "رؤوس NFX: رأس Deluxe الفخاري وموديلات Phunnel وKiller وTurkish بزخرفة خشب معتّق. منتجات أصلية. خصم 5% للتحويل البنكي، وشحن في نفس اليوم قبل 16:00.",
+    },
+    "samsaris-nargile-lulesi": {
+      title: "رؤوس أركيلة Samsaris | الموديلات والأسعار",
+      description:
+        "رؤوس Samsaris Phunnel من السيليكون بحجرة زجاجية: موديل ذكر وأنثى وزجاج داخلي بديل. منتجات أصلية. خصم 5% للتحويل البنكي، وشحن في نفس اليوم قبل 16:00.",
+    },
+  },
+};
+
 // 2026-11-19 rollback test: celik-takimlar, kozlukler, klasik-takimlar and
 // bitkisel-urunler are back on the generated title and intro description they
 // had before 2026-11-11 (their impressions fell 40–75% the day after their own
@@ -352,6 +639,7 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
       "Kırılan takımınıza uygun orijinal nargile şişesi ve yedek cam modelleri: geçme (contalı), kilitli ve vidalı şişeler; Oduman, Legend, Mr.Wood, Steamulation.",
   },
   ...KOMUR_ALT.tr,
+  ...LULE_ALT.tr,
 };
 
 /**
@@ -362,6 +650,7 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
 export const CATEGORY_SEO_INTL: Partial<Record<Locale, Record<string, CategorySeo>>> = {
   en: {
     ...KOMUR_ALT.en,
+    ...LULE_ALT.en,
     // "panada hookah", "panada nargile", "panada shisha": ~130 impressions in 28 days at position 7, CTR 2.4%.
     panada: {
       title: "Panada Hookah Sets & Prices | Original Panada Shisha",
@@ -372,6 +661,7 @@ export const CATEGORY_SEO_INTL: Partial<Record<Locale, Record<string, CategorySe
   },
   ar: {
     ...KOMUR_ALT.ar,
+    ...LULE_ALT.ar,
     // "راس اركيلة" and its spellings, position 4–7, no clicks.
     luleler: {
       title: "راس أركيلة ورؤوس شيشة: Killer وPhunnel وفخار | الأسعار",
