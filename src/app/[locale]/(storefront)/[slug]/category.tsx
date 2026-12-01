@@ -81,10 +81,11 @@ export async function CategoryPage({
       // results, not the page), under the products. Long text is clamped,
       // all of it in the HTML.
       description={category.description || (hasCategoryCopy(slug) ? categoryCopy(slug, locale).description : null)}
-      // Its own passage at the foot, in place of the shop's: written in
-      // Turkish, so the Turkish page's only.
+      // Its own passage at the foot, in place of the shop's. The API gives
+      // the page's language its own passage or none (never the Turkish one
+      // on an English or Arabic page).
       closing={
-        locale === DEFAULT_LOCALE && (category.seo_title?.trim() || category.seo_text?.trim())
+        category.seo_title?.trim() || category.seo_text?.trim()
           ? { title: category.seo_title?.trim() || category.name, html: category.seo_text?.trim() || null }
           : null
       }
