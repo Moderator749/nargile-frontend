@@ -28,7 +28,7 @@ import { getApiErrorMessage } from "@/lib/errors";
 import { refreshStorefront } from "@/lib/revalidate";
 import { scrollIntoPlace } from "@/lib/scrollIntoPlace";
 import { TRANSLATIONS_ANCHOR } from "@/lib/translationReturn";
-import type { AdminCategory, AdminProduct, TranslatedLocale } from "@/types";
+import type { AdminCategory, AdminProduct, CategoryTranslation, TranslatedLocale } from "@/types";
 
 const selectClass =
   "block h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 shadow-sm focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/20 dark:border-white/15 dark:bg-zinc-900 dark:text-zinc-100";
@@ -48,15 +48,27 @@ interface FormState {
   /** The passage closing the page, in place of the shop's "Alt SEO Metni". */
   seoTitle: string;
   seoText: string;
-  /** "Çeviriler": English and Arabic name and description; no name = not saved. */
-  translations: Record<TranslatedLocale, { name: string; description: string; draft: boolean; source: string | null }>;
+  /** "Çeviriler": English and Arabic name, description and closing passage; no name = not saved. */
+  translations: Record<
+    TranslatedLocale,
+    { name: string; description: string; seoTitle: string; seoText: string; draft: boolean; source: string | null }
+  >;
 }
 
 const NO_TRANSLATIONS = {
-  en: { name: "", description: "", draft: false, source: null },
-  ar: { name: "", description: "", draft: false, source: null },
+  en: { name: "", description: "", seoTitle: "", seoText: "", draft: false, source: null },
+  ar: { name: "", description: "", seoTitle: "", seoText: "", draft: false, source: null },
 };
 const TRANSLATION_LABEL: Record<TranslatedLocale, string> = { en: "İngilizce (EN)", ar: "Arapça (AR)" };
+/** A stored translation as the form holds it. */
+const translationForm = (t?: CategoryTranslation | null) => ({
+  name: t?.name ?? "",
+  description: t?.description ?? "",
+  seoTitle: t?.seo_title ?? "",
+  seoText: t?.seo_text ?? "",
+  draft: !!t?.draft,
+  source: t?.source ?? null,
+});
 /** Rich text with no words in it is blank. */
 const blankHtml = (html: string) => !html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
 
@@ -201,8 +213,8 @@ export function AdminCategoriesView({
       seoText: c.seo_text ?? "",
       translations: {
         // A draft (Claude's) keeps its flag and source until "Onayla".
-        en: { name: c.translations?.en?.name ?? "", description: c.translations?.en?.description ?? "", draft: !!c.translations?.en?.draft, source: c.translations?.en?.source ?? null },
-        ar: { name: c.translations?.ar?.name ?? "", description: c.translations?.ar?.description ?? "", draft: !!c.translations?.ar?.draft, source: c.translations?.ar?.source ?? null },
+        en: translationForm(c.translations?.en),
+        ar: translationForm(c.translations?.ar),
       },
     });
     setResult(null);
@@ -238,6 +250,9 @@ export function AdminCategoriesView({
             {
               name: form.translations[l].name.trim(),
               description: blankHtml(form.translations[l].description) ? null : form.translations[l].description.trim(),
+              // Always sent: blank here clears the stored passage.
+              seo_title: form.translations[l].seoTitle.trim() || null,
+              seo_text: blankHtml(form.translations[l].seoText) ? null : form.translations[l].seoText.trim(),
               ...(form.translations[l].draft ? { draft: true, source: form.translations[l].source } : {}),
             },
           ]),
@@ -454,7 +469,7 @@ export function AdminCategoriesView({
             <legend className="px-1 text-sm font-medium text-slate-700 dark:text-zinc-300">Sayfa sonu metni</legend>
             <p className="text-xs text-slate-500 dark:text-zinc-400">
               Ürünlerin altındaki başlık ve yazı. Boş bırakılırsa sayfa ürünlerle biter (ana sayfanın
-              “Alt SEO Metni” burada tekrarlanmaz). Yalnızca Türkçe sayfada.
+              “Alt SEO Metni” burada tekrarlanmaz). Türkçe sayfa için; İngilizce ve Arapçası aşağıda, “Çeviriler”de.
             </p>
             <Input
               label="Başlık"
@@ -527,6 +542,23 @@ export function AdminCategoriesView({
                     value={form.translations[l].description}
                     onChange={(html) => set("translations", { ...form.translations, [l]: { ...form.translations[l], description: html } })}
                     minHeight="5rem"
+                  />
+                  {/* The closing passage of the /en or /ar page; blank = that page ends with its products. */}
+                  <Input
+                    label={`${TRANSLATION_LABEL[l]} — sayfa sonu başlığı`}
+                    value={form.translations[l].seoTitle}
+                    onChange={(e) => set("translations", { ...form.translations, [l]: { ...form.translations[l], seoTitle: e.target.value } })}
+                    maxLength={160}
+                  />
+                  <p id={`cat-${l}-seo-text-label`} className="block text-sm font-medium text-slate-700 dark:text-zinc-300">
+                    {TRANSLATION_LABEL[l]} — sayfa sonu yazısı
+                  </p>
+                  <RichTextEditor
+                    id={`cat-${l}-seo-text`}
+                    labelledBy={`cat-${l}-seo-text-label`}
+                    value={form.translations[l].seoText}
+                    onChange={(html) => set("translations", { ...form.translations, [l]: { ...form.translations[l], seoText: html } })}
+                    minHeight="7rem"
                   />
                 </div>
               ))}

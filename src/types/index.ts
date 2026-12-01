@@ -322,6 +322,9 @@ export interface CategoryTranslation {
   source?: string | null;
   name: string;
   description?: string | null;
+  /** The page's closing passage in this language. Sent: replaces it; left out: the stored one stays. */
+  seo_title?: string | null;
+  seo_text?: string | null;
 }
 
 export interface AdminCategory extends Category {
