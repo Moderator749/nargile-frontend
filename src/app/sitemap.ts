@@ -6,6 +6,7 @@ import { FAQ_HREF } from "@/lib/faq";
 import { DEALS_HREF } from "@/lib/flashSale";
 import { INFO_LINKS } from "@/lib/footer";
 import { DEFAULT_LOCALE, LOCALES, localePath, type Locale } from "@/lib/i18n/config";
+import { sitemapCategories } from "@/lib/categoryTree";
 import { brandHref, productHref, categoryHref } from "@/lib/seo";
 import { getBrandProducts, getBrands, getCategories, getPublicProducts } from "@/lib/server/catalog";
 import { MEDIA_PATH, SITE_URL, canonicalMedia } from "@/lib/site";
@@ -76,9 +77,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const newest = latest(products.map((p) => p.updated_at));
 
   // Each category as its page sees it (subcategories and second categories
-  // included), counted and dated by the API: an empty one says noindex, so it
-  // is not listed either.
-  const categoryPages = (categories ?? []).filter((c) => (c.product_count ?? 0) > 0);
+  // included), counted and dated by the API: a thin one (fewer than three
+  // products, lib/categoryTree THIN_LISTING) says noindex, so it is not listed either.
+  const categoryPages = sitemapCategories(categories ?? []);
   // A brand page is listed when it has something on sale, and once: a brand
   // whose category still has its slug is that category's page meanwhile.
   const brandPages = await Promise.all(

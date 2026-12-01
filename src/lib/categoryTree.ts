@@ -7,6 +7,21 @@
 
 export const MAX_CATEGORY_DEPTH = 3;
 
+/**
+ * Fewer published products than this and a category's page is thin: it stays
+ * live (its chip too) but says noindex, follow and is left out of the sitemap
+ * while it is, and is indexed again once it lists this many. The backend's
+ * THIN_LISTING (app/services/categories) is the same number.
+ */
+export const THIN_LISTING = 3;
+
+/** Whether a page listing this many published products is one to index. */
+export const indexableListing = (count: number | null | undefined): boolean => (count ?? 0) >= THIN_LISTING;
+
+/** The categories the sitemap lists: those whose page is indexable (by the API's count, subcategories included). */
+export const sitemapCategories = <T extends Pick<TreeCategory, "product_count">>(categories: readonly T[]): T[] =>
+  categories.filter((c) => indexableListing(c.product_count));
+
 export interface TreeCategory {
   id: number;
   name: string;

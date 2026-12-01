@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { CatalogScreen } from "@/components/catalog/CatalogScreen";
 import { InStockAlternatives } from "@/components/catalog/InStockAlternatives";
 import { ancestorsOf, categoryCopy, categoryFamily, hasCategoryCopy } from "@/lib/categories";
+import { indexableListing } from "@/lib/categoryTree";
 import { CATEGORY_SEO, categorySeo } from "@/lib/categorySeo";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
 import type { getI18n } from "@/lib/i18n/server";
@@ -43,8 +44,9 @@ export async function categoryMetadata(category: Category, { locale, t }: I18n):
     // WhatsApp shows what the category sells.
     images: [category.image_url, ...(products ?? []).slice(0, 3).map((p) => p.image_url)],
     imageAlt: category.name,
-    // An empty category is a thin page: reachable, but not one to index.
-    noindex: products !== null && products.length === 0,
+    // A thin category (none, or fewer than three products) stays reachable,
+    // its chip too, but is not one to index until it lists three.
+    noindex: products !== null && !indexableListing(products.length),
   });
 }
 

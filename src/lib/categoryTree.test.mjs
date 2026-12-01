@@ -9,7 +9,10 @@ import {
   categoryFamily,
   categoryTree,
   flattenTree,
+  indexableListing,
   openedTo,
+  sitemapCategories,
+  THIN_LISTING,
   pathOf,
   rootOf,
   subtreeIds,
@@ -99,4 +102,37 @@ test("opened to a category: everything above it, the rest kept, the input untouc
   assert.deepEqual([...openedTo(open, 1, CATS)], [6]); // a group has nothing above it
   assert.deepEqual([...openedTo(new Set(), 99, CATS)], []); // gone: nothing to open
   assert.deepEqual([...open], [6]);
+});
+
+
+// The 20 thin categories of the 2026-12-01 audit (1–2 products) and their neighbours.
+const THIN_2026_12_01 = [
+  "bs-hookah-rus-nargile-takimlari", "el-bomber-rus-nargile-takimlari", "mexanika-hookah-rus-nargile-takimlari",
+  "panda-hookah-rus-nargile-takimlari", "shi-carver-rus-nargile-takimlari", "target-rus-nargile-takimlari",
+  "first-hookah-rus-nargile-takimlari", "jetpack-rus-nargile-takimlari", "maklaud-hookah-rus-nargile-takimlari",
+  "mamay-customs-rus-nargile-takimlari", "rock-star-rus-nargile-takimlari", "tortuga-hookah-rus-nargile-takimlari",
+  "yapistiricilar", "lule-tipalari", "elekler", "pompalar", "izgaralar", "bez-bantlar", "mr-wood-siseleri",
+  "mr-wood-yedek-siseleri",
+];
+
+test("a page listing fewer than three products is not indexed; three or more is", () => {
+  assert.equal(THIN_LISTING, 3);
+  for (const n of [undefined, null, 0, 1, 2]) assert.equal(indexableListing(n), false, String(n));
+  for (const n of [3, 4, 165]) assert.equal(indexableListing(n), true, String(n));
+});
+
+test("the sitemap leaves out the thin categories and lists them again at three products", () => {
+  const rus = { id: 264, name: "Rus", slug: "rus-takimlar", parent_id: 286, product_count: 122 };
+  const thin = THIN_2026_12_01.map((slug, i) => ({ id: 900 + i, name: slug, slug, parent_id: 264, product_count: 1 + (i % 2) }));
+  const union = { id: 388, name: "Union", slug: "union-rus-nargile-takimlari", parent_id: 264, product_count: 17 };
+  const samsaris = { id: 504, name: "Samsaris", slug: "samsaris-nargile-lulesi", parent_id: 280, product_count: 3 };
+  const empty = { id: 470, name: "Yarım Ay", slug: "yarim-ay-nargile-komuru", parent_id: 279, product_count: 0 };
+  const listed = sitemapCategories([rus, ...thin, union, samsaris, empty]).map((c) => c.slug);
+  assert.deepEqual(listed, ["rus-takimlar", "union-rus-nargile-takimlari", "samsaris-nargile-lulesi"]);
+  // A brand that grows to three is listed again; the chips keep showing the thin ones meanwhile.
+  const grown = thin.map((c, i) => (i === 0 ? { ...c, product_count: 3 } : c));
+  assert.deepEqual(sitemapCategories(grown).map((c) => c.slug), [THIN_2026_12_01[0]]);
+  const chips = categoryFamily(rus, [rus, ...thin, union]).members.map((c) => c.slug);
+  assert.equal(chips.length, 21);
+  assert.ok(THIN_2026_12_01.slice(0, 12).every((slug) => chips.includes(slug)));
 });
