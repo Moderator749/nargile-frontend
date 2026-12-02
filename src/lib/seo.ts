@@ -80,6 +80,13 @@ export interface PageSeo {
    * `locales` from the API. Not given: Turkish only.
    */
   locales?: "all" | readonly string[];
+  /**
+   * The page another one defers to (a twin category's primary,
+   * lib/categoryTree TWIN_CANONICAL): the canonical names its copy in this
+   * page's language, and the hreflang set is its set, so the two tags agree.
+   * Ignored where the other page has no copy in this language.
+   */
+  canonical?: { href: string; locales?: "all" | readonly string[] };
 }
 
 /** The languages a page is really in, Turkish first. */
@@ -113,7 +120,11 @@ export function pageMetadata(page: PageSeo): Metadata {
   const locale = page.locale ?? DEFAULT_LOCALE;
   const languages = pageLanguages(page.locales);
   const translated = languages.includes(locale);
-  const href = localePath(locale, page.href);
+  // The page this one defers to, where it has this language's copy: its
+  // address is the canonical and its languages the hreflang set.
+  const other = page.canonical && pageLanguages(page.canonical.locales).includes(locale) ? page.canonical : null;
+  const target = other ? { href: other.href, languages: pageLanguages(other.locales) } : { href: page.href, languages };
+  const href = localePath(locale, target.href);
   // The shop's name after the page's, unless that pushes the title past what
   // a search result shows (about 60 characters): then the page's own words
   // alone, which are what the search was for.
@@ -129,11 +140,11 @@ export function pageMetadata(page: PageSeo): Metadata {
     description: page.description,
     alternates: {
       canonical: href,
-      ...(translated && languages.length > 1
+      ...(translated && target.languages.length > 1
         ? {
             languages: {
-              ...Object.fromEntries(languages.map((l) => [l, localePath(l, page.href)])),
-              "x-default": page.href,
+              ...Object.fromEntries(target.languages.map((l) => [l, localePath(l, target.href)])),
+              "x-default": target.href,
             },
           }
         : {}),

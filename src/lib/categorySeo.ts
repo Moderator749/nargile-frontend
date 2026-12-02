@@ -658,6 +658,14 @@ export const CATEGORY_SEO_INTL: Partial<Record<Locale, Record<string, CategorySe
         "Original Panada Hookah sets, including the Bobby robot hookah and modern models. Genuine products, same-day dispatch on orders placed by 16:00 (Mon–Fri).",
       absolute: true,
     },
+    // Its own title: the category's English name ("Hookah Bases") is the
+    // /en/siseler group's too, so both pages had one title (audit 2026-12-01).
+    // This shelf is the spare glass bases of many models.
+    "sise-cesitleri": {
+      title: "Replacement Hookah Bases & Glass Vases: Prices",
+      description:
+        "Spare glass hookah bases in many shapes and sizes: Legend Hookah, Nirvana, crystal-cut, decorated and wide-base models. Same-day dispatch by 16:00.",
+    },
   },
   ar: {
     ...KOMUR_ALT.ar,

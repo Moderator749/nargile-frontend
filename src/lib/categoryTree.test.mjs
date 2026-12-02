@@ -12,6 +12,8 @@ import {
   indexableListing,
   openedTo,
   sitemapCategories,
+  canonicalCategorySlug,
+  TWIN_CANONICAL,
   THIN_LISTING,
   pathOf,
   rootOf,
@@ -135,4 +137,27 @@ test("the sitemap leaves out the thin categories and lists them again at three p
   const chips = categoryFamily(rus, [rus, ...thin, union]).members.map((c) => c.slug);
   assert.equal(chips.length, 21);
   assert.ok(THIN_2026_12_01.slice(0, 12).every((slug) => chips.includes(slug)));
+});
+
+test("a twin category's secondary defers to its primary and leaves the sitemap; the primary stays", () => {
+  // The seven pairs of the 2026-12-01 audit, secondary → primary.
+  assert.deepEqual(TWIN_CANONICAL, {
+    "oduman-yedek-siseler": "oduman-nargile-siseleri",
+    "sultan-siseler": "sultan-yedek-siseler",
+    "legend-siseler": "legend-yedek-siseler",
+    "steamulation-yedek-siseleri": "steamulation-siseleri",
+    "oduman-luleler": "oduman-nargile-lulesi",
+    "quasar-luleler": "quasar-nargile-lulesi",
+    sipsiler: "ozel-sipsiler",
+  });
+  assert.equal(canonicalCategorySlug("legend-siseler"), "legend-yedek-siseler");
+  assert.equal(canonicalCategorySlug("legend-yedek-siseler"), "legend-yedek-siseler");
+  assert.equal(canonicalCategorySlug("luleler"), "luleler");
+  // No primary is itself a secondary: one hop, never a chain.
+  for (const primary of Object.values(TWIN_CANONICAL)) assert.equal(canonicalCategorySlug(primary), primary);
+  const page = (slug, product_count = 10) => ({ slug, product_count });
+  const listed = sitemapCategories(Object.entries(TWIN_CANONICAL).flat().map((slug) => page(slug))).map((c) => c.slug);
+  assert.deepEqual(listed.sort(), Object.values(TWIN_CANONICAL).sort());
+  // A primary that turns thin still leaves the sitemap by the thin rule.
+  assert.deepEqual(sitemapCategories([page("quasar-nargile-lulesi", 2)]), []);
 });

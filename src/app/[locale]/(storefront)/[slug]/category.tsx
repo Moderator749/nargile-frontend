@@ -3,11 +3,11 @@ import type { Metadata } from "next";
 import { CatalogScreen } from "@/components/catalog/CatalogScreen";
 import { InStockAlternatives } from "@/components/catalog/InStockAlternatives";
 import { ancestorsOf, categoryCopy, categoryFamily, hasCategoryCopy } from "@/lib/categories";
-import { indexableListing } from "@/lib/categoryTree";
+import { canonicalCategorySlug, indexableListing } from "@/lib/categoryTree";
 import { CATEGORY_SEO, categorySeo } from "@/lib/categorySeo";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
 import type { getI18n } from "@/lib/i18n/server";
-import { getBrands, getPublicProducts } from "@/lib/server/catalog";
+import { getBrands, getCategories, getPublicProducts } from "@/lib/server/catalog";
 import { categoryDescription, categoryHref, leadParagraph, metaDescription, pageMetadata } from "@/lib/seo";
 import type { Category } from "@/types";
 
@@ -22,6 +22,10 @@ type I18n = Awaited<ReturnType<typeof getI18n>>;
 export async function categoryMetadata(category: Category, { locale, t }: I18n): Promise<Metadata> {
   // The same request the page makes, so the data cache answers it once.
   const products = await getPublicProducts(category.slug);
+  // A twin's secondary defers to its primary (lib/categoryTree TWIN_CANONICAL),
+  // in the primary's languages; the page itself stays as it is.
+  const primarySlug = canonicalCategorySlug(category.slug);
+  const primary = primarySlug !== category.slug ? (await getCategories())?.find((c) => c.slug === primarySlug) : undefined;
   // The admin's own introduction (in the page's language: the API answers
   // with its translation), else written copy where the shop has it (in all
   // three languages, lib/categories), else built from what the category
@@ -47,6 +51,7 @@ export async function categoryMetadata(category: Category, { locale, t }: I18n):
     // A thin category (none, or fewer than three products) stays reachable,
     // its chip too, but is not one to index until it lists three.
     noindex: products !== null && !indexableListing(products.length),
+    canonical: primary ? { href: categoryHref(primary.slug), locales: primary.locales } : undefined,
   });
 }
 

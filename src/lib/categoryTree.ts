@@ -18,9 +18,35 @@ export const THIN_LISTING = 3;
 /** Whether a page listing this many published products is one to index. */
 export const indexableListing = (count: number | null | undefined): boolean => (count ?? 0) >= THIN_LISTING;
 
-/** The categories the sitemap lists: those whose page is indexable (by the API's count, subcategories included). */
-export const sitemapCategories = <T extends Pick<TreeCategory, "product_count">>(categories: readonly T[]): T[] =>
-  categories.filter((c) => indexableListing(c.product_count));
+/**
+ * Twin categories (2026-12-02): two shelves that list (nearly) the same
+ * products — a brand's own "yedek şişeler" and the Şişeler pill of that brand,
+ * say. Both stay live, linked and in the menus; the secondary (key) names the
+ * primary (value) as its canonical, in the same language, and is left out of
+ * the sitemap, so search engines rank one page instead of splitting it. The
+ * primary is the one with more products, else the one with its own SEO text
+ * (full-site audit, category_overlaps.csv).
+ */
+export const TWIN_CANONICAL: Readonly<Record<string, string>> = {
+  "oduman-yedek-siseler": "oduman-nargile-siseleri", // 64 ⊂ 67
+  "sultan-siseler": "sultan-yedek-siseler", // 8 = 8; the primary has the bottom text
+  "legend-siseler": "legend-yedek-siseler", // 20 ⊂ 26
+  "steamulation-yedek-siseleri": "steamulation-siseleri", // 6 ⊂ 7
+  "oduman-luleler": "oduman-nargile-lulesi", // 16 vs 20, 15 shared
+  "quasar-luleler": "quasar-nargile-lulesi", // 4 ⊂ 6
+  sipsiler: "ozel-sipsiler", // 16 ⊂ 49
+};
+
+/** The slug whose page this category's page defers to (its canonical): its twin's, else its own. */
+export const canonicalCategorySlug = (slug: string): string => TWIN_CANONICAL[slug] ?? slug;
+
+/**
+ * The categories the sitemap lists: those whose page is indexable (by the
+ * API's count, subcategories included) and is its own canonical (no twin's
+ * secondary).
+ */
+export const sitemapCategories = <T extends Pick<TreeCategory, "product_count" | "slug">>(categories: readonly T[]): T[] =>
+  categories.filter((c) => indexableListing(c.product_count) && canonicalCategorySlug(c.slug) === c.slug);
 
 export interface TreeCategory {
   id: number;
