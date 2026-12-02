@@ -11,25 +11,17 @@
  */
 
 /**
- * What a cart earns SultanPuan on (`wallet.earning_base` on the server): the
- * money paid for its goods — the subtotal less the ciro and havale discounts
- * and the SultanPuan spent — never shipping, never below 0. The server sends
+ * What a cart earns SultanPuan on (`wallet.earning_base` on the server): its
+ * subtotal less the SultanPuan spent, max(0, subtotal − points_discount). The
+ * havale (5% / 7%) and ciro discounts do not reduce it, and shipping is never
+ * part of it — a ₺20.000 havale cart still earns on ₺20.000. The server sends
  * the points themselves (`loyalty_points_to_earn`); this is the amount the
  * cart says they are worked out on, when points were spent.
  */
-export function pointsEarnedOn(quote: {
-  subtotal: string;
-  volume_discount_amount: string;
-  discount_amount: string;
-  points_discount: string;
-}): number {
-  const paid =
-    Number(quote.subtotal) -
-    Number(quote.volume_discount_amount) -
-    Number(quote.discount_amount) -
-    Number(quote.points_discount);
-  if (!Number.isFinite(paid) || paid <= 0) return 0;
-  return Math.round(paid * 100) / 100;
+export function pointsEarnedOn(quote: { subtotal: string; points_discount: string }): number {
+  const base = Number(quote.subtotal) - Number(quote.points_discount);
+  if (!Number.isFinite(base) || base <= 0) return 0;
+  return Math.round(base * 100) / 100;
 }
 
 /** The four figures of `StoreParameters.loyalty` this needs. */

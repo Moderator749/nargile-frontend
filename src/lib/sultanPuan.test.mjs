@@ -35,7 +35,7 @@ test("a different band and rate from the panel are followed as set", () => {
   assert.equal(sultanPuanPercent("25000", other), null);
 });
 
-// ── What a cart earns on: the money paid for its goods ──────────────────────
+// ── What a cart earns on: its subtotal less the SultanPuan spent ────────────
 
 const cart = (subtotal, points = "0.00", havale = "0.00", volume = "0.00") => ({
   subtotal,
@@ -44,23 +44,27 @@ const cart = (subtotal, points = "0.00", havale = "0.00", volume = "0.00") => ({
   points_discount: points,
 });
 
-test("₺4.000 with 2.000 SultanPuan spent earns on the ₺2.000 paid", () => {
-  assert.equal(pointsEarnedOn(cart("4000.00", "2000.00")), 2000);
+test("1: a ₺20.000 havale cart earns on ₺20.000 — the 5% havale discount does not count", () => {
+  assert.equal(pointsEarnedOn(cart("20000.00", "0.00", "1000.00")), 20000);
+  assert.equal(sultanPuanPercent(pointsEarnedOn(cart("20000.00", "0.00", "1000.00")), LIVE), 10); // still in the band
 });
 
-test("paid in full with SultanPuan, nothing is earned on", () => {
+test("2: ₺25.000 by havale with 3.000 SultanPuan earns on ₺22.000", () => {
+  assert.equal(pointsEarnedOn(cart("25000.00", "3000.00", "1100.00")), 22000);
+});
+
+test("3: ₺4.000 with 2.000 SultanPuan earns on ₺2.000 — under the band", () => {
+  assert.equal(pointsEarnedOn(cart("4000.00", "2000.00")), 2000);
+  assert.equal(sultanPuanPercent(2000, LIVE), null);
+});
+
+test("4: paid in full with SultanPuan, nothing is earned on", () => {
   assert.equal(pointsEarnedOn(cart("4000.00", "4000.00")), 0);
   assert.equal(pointsEarnedOn(cart("4000.00", "4500.00")), 0); // never below zero
 });
 
-test("without points, a card cart earns on its subtotal as before", () => {
-  assert.equal(pointsEarnedOn(cart("25000.00")), 25000);
-});
-
-test("the ciro and havale discounts come off too, shipping never counts", () => {
-  // ₺30.000: 5% ciro (1.500), then 3.000 points → ₺25.500 paid.
-  assert.equal(pointsEarnedOn(cart("30000.00", "3000.00", "0.00", "1500.00")), 25500);
-  assert.equal(pointsEarnedOn(cart("25000.00", "0.00", "1250.00")), 23750);
+test("the ciro discount does not reduce it either", () => {
+  assert.equal(pointsEarnedOn(cart("30000.00", "3000.00", "0.00", "1500.00")), 27000);
 });
 
 test("unreadable figures earn on nothing", () => {

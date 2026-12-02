@@ -211,9 +211,9 @@ const wholeLira = (n: number, locale: Locale) =>
  * shop's rate, beside it. Nothing at all for no points.
  */
 /**
- * The SultanPuan this cart earns, as the server worked it out: on the money paid
- * for the goods, so with points spent it is on what is left to pay
- * (`pointsEarnedOn`), and the card says so.
+ * The SultanPuan this cart earns, as the server worked it out: on the goods
+ * less the points spent (`pointsEarnedOn`; the havale and ciro discounts do
+ * not reduce it), and with points spent the card says on how much.
  */
 function LoyaltyEarnCard({ points, rate, quote }: { points: number | null | undefined; rate: number; quote: Cart }) {
   const t = useMessages(cartMessages).summary;
