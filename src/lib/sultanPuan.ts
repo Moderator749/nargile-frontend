@@ -10,6 +10,28 @@
  * the yearly bonus is about a year's orders, not a product, and has no badge.
  */
 
+/**
+ * What a cart earns SultanPuan on (`wallet.earning_base` on the server): the
+ * money paid for its goods — the subtotal less the ciro and havale discounts
+ * and the SultanPuan spent — never shipping, never below 0. The server sends
+ * the points themselves (`loyalty_points_to_earn`); this is the amount the
+ * cart says they are worked out on, when points were spent.
+ */
+export function pointsEarnedOn(quote: {
+  subtotal: string;
+  volume_discount_amount: string;
+  discount_amount: string;
+  points_discount: string;
+}): number {
+  const paid =
+    Number(quote.subtotal) -
+    Number(quote.volume_discount_amount) -
+    Number(quote.discount_amount) -
+    Number(quote.points_discount);
+  if (!Number.isFinite(paid) || paid <= 0) return 0;
+  return Math.round(paid * 100) / 100;
+}
+
 /** The four figures of `StoreParameters.loyalty` this needs. */
 export interface LoyaltyBand {
   enabled: boolean;

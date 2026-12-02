@@ -19,6 +19,7 @@ import { coalInCart, estimateCart } from "@/lib/cartEstimate";
 import { lineShipsFree } from "@/lib/freeShippingBadge";
 import { useCartStore } from "@/store/useCartStore";
 import { formatMoney } from "@/lib/format";
+import { pointsEarnedOn } from "@/lib/sultanPuan";
 import type { Locale } from "@/lib/i18n/config";
 import { INTL_LOCALE } from "@/lib/i18n/messages";
 import { cartMessages } from "@/lib/i18n/messages/cart";
@@ -209,11 +210,17 @@ const wholeLira = (n: number, locale: Locale) =>
  * shouting. The amount is the line's weight; what it is worth in lira, at the
  * shop's rate, beside it. Nothing at all for no points.
  */
-function LoyaltyEarnCard({ points, rate }: { points: number | null | undefined; rate: number }) {
+/**
+ * The SultanPuan this cart earns, as the server worked it out: on the money paid
+ * for the goods, so with points spent it is on what is left to pay
+ * (`pointsEarnedOn`), and the card says so.
+ */
+function LoyaltyEarnCard({ points, rate, quote }: { points: number | null | undefined; rate: number; quote: Cart }) {
   const t = useMessages(cartMessages).summary;
   const locale = useLocale();
   if (!points || !(points > 0)) return null;
   const worth = rate > 0 ? formatMoney(points * rate) : null;
+  const spentPoints = Number(quote.points_discount) > 0;
   return (
     <div className="rounded-xl border border-amber-300/80 bg-gradient-to-br from-amber-50 via-amber-50 to-orange-50 px-3.5 py-3 text-amber-950 dark:border-amber-400/30 dark:from-amber-400/15 dark:via-amber-500/10 dark:to-orange-500/5 dark:text-amber-50">
       <div className="flex items-center gap-3">
@@ -236,6 +243,11 @@ function LoyaltyEarnCard({ points, rate }: { points: number | null | undefined; 
           </div>
         </div>
       </div>
+      {spentPoints && (
+        <p className="mt-2 text-[11px] font-medium leading-4 text-amber-900 dark:text-amber-100">
+          {t.pointsOnPaid(formatMoney(pointsEarnedOn(quote)))}
+        </p>
+      )}
       <p className="mt-2 text-[11px] leading-4 text-amber-800/85 dark:text-amber-200/80">{t.pointsWhen}</p>
     </div>
   );
@@ -538,7 +550,7 @@ export function OrderSummary(props: OrderSummaryProps) {
               </div>
             )}
             {retailInvoice ? (
-              loyalty && <LoyaltyEarnCard points={quote.loyalty_points_to_earn} rate={Number(params.loyalty.conversion_rate)} />
+              loyalty && <LoyaltyEarnCard points={quote.loyalty_points_to_earn} rate={Number(params.loyalty.conversion_rate)} quote={quote} />
             ) : (
               <p className="text-xs text-slate-500 dark:text-zinc-400">
                 {b2bHavale ? t.b2bHavaleNote : t.b2bNote}
@@ -594,7 +606,7 @@ export function OrderSummary(props: OrderSummaryProps) {
               </div>
             )}
             {!props.quoteOnly && loyalty && (
-              <LoyaltyEarnCard points={quote.loyalty_points_to_earn} rate={Number(params.loyalty.conversion_rate)} />
+              <LoyaltyEarnCard points={quote.loyalty_points_to_earn} rate={Number(params.loyalty.conversion_rate)} quote={quote} />
             )}
             {!props.quoteOnly && !quote.perks_eligible && (
               <p className="text-xs text-slate-500 dark:text-zinc-400">{t.b2bNote}</p>
