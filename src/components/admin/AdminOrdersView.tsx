@@ -135,6 +135,28 @@ function AddressLine({ order }: { order: AdminOrder }) {
 }
 
 /** The address's name for the order an Ekip Kanalı link opens. */
+/*
+ * An expanded order (its summary row plus the detail sheet under it) is one
+ * unit with a full 2px red frame — the red of the active filter pill. The table
+ * is `border-separate`, so the frame is drawn by the cells: the summary row's
+ * cells carry the top edge (the outer two also the sides and the top corners),
+ * the sheet's single cell the sides and the bottom. No border between the two,
+ * so no seam. A collapsed row keeps the plain 1px line above it.
+ */
+const ROW_LINE = "[&>td]:border-t [&>td]:border-slate-100 dark:[&>td]:border-white/5";
+const FRAME_TOP =
+  "[&>td]:border-t-2 [&>td]:border-red-600 [&>td:first-child]:border-l-2 [&>td:first-child]:rounded-tl-xl [&>td:last-child]:border-r-2 [&>td:last-child]:rounded-tr-xl";
+const FRAME_BOTTOM = "overflow-hidden rounded-b-xl border-2 border-t-0 border-red-600";
+
+/** Breathing room between a framed order and its neighbours; no cell borders of its own. */
+function FrameGap() {
+  return (
+    <tr aria-hidden="true">
+      <td colSpan={7} className="h-3 p-0" />
+    </tr>
+  );
+}
+
 const ORDER_PARAM = "siparis";
 
 /**
@@ -506,9 +528,15 @@ export function AdminOrdersView() {
               ONAYI is the shop's own release for packing, apart from the money.
             */}
             <div className="hidden md:block">
-            <table className="w-full table-fixed text-sm">
+            {/*
+              `border-separate` (spacing 0) rather than the default collapse: an
+              expanded order is framed by its cells' own borders, and only the
+              separate model draws rounded corners on them. Row lines are
+              therefore cell borders too (`divide-y` on a <tr> draws nothing here).
+            */}
+            <table className="w-full table-fixed border-separate border-spacing-0 text-sm">
               <thead>
-                <tr className="border-b border-slate-200 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-white/10 dark:text-zinc-500">
+                <tr className="[&>th]:border-b [&>th]:border-slate-200 dark:[&>th]:border-white/10 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-white/10 dark:text-zinc-500">
                   <th scope="col" className="w-16 px-2 py-3">
                     <input
                       type="checkbox"
@@ -531,13 +559,16 @@ export function AdminOrdersView() {
                   <th scope="col" className="w-[16%] px-3 py-3">Kargo</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-                {current.orders.map((o) => {
+              <tbody>
+                {current.orders.map((o, i) => {
                   const expanded = open.has(o.id);
+                  const prev = current.orders[i - 1];
                   return (
                     <Fragment key={o.id}>
+                      {/* Air above a framed order, unless the order above is framed too (it leaves its own below). */}
+                      {expanded && prev && !open.has(prev.id) && <FrameGap />}
                       <tr
-                        className={`transition-colors ${
+                        className={`transition-colors ${expanded ? FRAME_TOP : i > 0 ? ROW_LINE : ""} ${
                           o.shipping_method === "ISTANBUL_FREE"
                             ? "bg-sky-50/70 hover:bg-sky-50 dark:bg-sky-500/5"
                             : "hover:bg-slate-50/80 dark:hover:bg-white/[0.02]"
@@ -599,11 +630,12 @@ export function AdminOrdersView() {
                       </tr>
                       {expanded && (
                         <tr id={sheetId(o.id)}>
-                          <td colSpan={7} className="p-0">
+                          <td colSpan={7} className={`p-0 ${FRAME_BOTTOM}`}>
                             {sheetFor(o)}
                           </td>
                         </tr>
                       )}
+                      {expanded && i < current.orders.length - 1 && <FrameGap />}
                     </Fragment>
                   );
                 })}
@@ -616,7 +648,14 @@ export function AdminOrdersView() {
               {current.orders.map((o) => {
                 const expanded = open.has(o.id);
                 return (
-                  <li key={o.id}>
+                  <li
+                    key={o.id}
+                    className={
+                      expanded
+                        ? "mx-2 my-3 overflow-hidden rounded-xl border-2 border-red-600 shadow-md shadow-red-600/10"
+                        : undefined
+                    }
+                  >
                     <div className={`space-y-3 p-4 ${o.shipping_method === "ISTANBUL_FREE" ? "bg-sky-50/70 dark:bg-sky-500/5" : ""}`}>
                       {o.shipping_method === "ISTANBUL_FREE" && <IstanbulFlag />}
                       <div className="flex items-start gap-2">

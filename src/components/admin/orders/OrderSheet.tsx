@@ -110,7 +110,7 @@ export function OrderSheet({
   return (
     <div
       ref={root}
-      className="space-y-3 border-l-2 border-red-600 bg-slate-50 p-3 sm:p-4 dark:bg-zinc-950/40"
+      className="space-y-3 bg-slate-50 p-3 sm:p-4 dark:bg-zinc-950/40"
     >
       <h3 className="sr-only">{order.order_number} numaralı sipariş detayı</h3>
 
