@@ -27,6 +27,7 @@ import {
   type AddressDraft,
 } from "@/components/cart/delivery/addressDraft";
 import { CheckoutErrorsProvider } from "@/components/cart/CheckoutErrors";
+import { CartAddons } from "@/components/cart/CartAddons";
 import { EmptyCart } from "@/components/cart/EmptyCart";
 import { GUEST_FORM_ID, GuestCheckoutStart } from "@/components/cart/GuestCheckoutStart";
 import {
@@ -777,6 +778,9 @@ export function CartView({ checkoutStep = false }: { checkoutStep?: boolean } = 
               );
             })}
           </ul>
+          {/* "Sepetinizi Tamamlayın": small add-ons, on the cart only (not at
+              checkout's steps, not on an export request). */}
+          {!checkoutStep && !quoteOnly && <CartAddons ready={authHydrated} isLoggedIn={isLoggedIn} />}
           {/* Where /checkout opens: the steps after the lines. */}
           <div ref={steps} id="odeme-adimlari" className="scroll-mt-28" />
           {/* A visitor at checkout: a guest, or signing in, before the steps. */}

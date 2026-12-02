@@ -88,6 +88,17 @@ export async function fetchCartLines(variantIds: string[], signal?: AbortSignal)
 }
 
 /**
+ * The cart's "Sepetinizi Tamamlayın" offers (lib/cartAddons), priced for the
+ * caller and in the page's language, none of a product these colours belong to.
+ */
+export async function fetchCartAddons(variantIds: string[], limit: number, signal?: AbortSignal): Promise<CatalogProduct[]> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  for (const id of variantIds.slice(0, 100)) params.append("variants", id);
+  const { data } = await api.get<CatalogProduct[]>(`/products/cart-addons?${params}`, { signal });
+  return data;
+}
+
+/**
  * Quantities held to the caller's stock: each as asked, or the most there is.
  * The count itself is never sent, only the quantity a line is taken down to.
  */

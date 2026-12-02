@@ -87,6 +87,13 @@ export const cartMessages = defineMessages({
       checkoutBar: "Sepet toplamı ve ödeme",
       barTotal: "Toplam",
     },
+    addons: {
+      title: "Sepetinizi Tamamlayın",
+      subtitle: "Siparişinize eklemeyi unutmayın",
+      add: "Sepete Ekle",
+      addAria: (name: string) => `${name}: sepete ekle`,
+      added: (name: string) => `${name} sepete eklendi`,
+    },
     line: {
       color: "Renk:",
       perUnit: "/ adet",
@@ -258,6 +265,13 @@ export const cartMessages = defineMessages({
       checkoutBar: "Cart total and payment",
       barTotal: "Total",
     },
+    addons: {
+      title: "Complete Your Order",
+      subtitle: "Small extras worth adding",
+      add: "Add to Cart",
+      addAria: (name: string) => `Add ${name} to the cart`,
+      added: (name: string) => `${name} added to the cart`,
+    },
     line: {
       color: "Colour:",
       perUnit: "/ pc",
@@ -425,6 +439,13 @@ export const cartMessages = defineMessages({
       goToPayment: "الانتقال إلى الدفع",
       checkoutBar: "إجمالي السلة والدفع",
       barTotal: "الإجمالي",
+    },
+    addons: {
+      title: "أكمل طلبك",
+      subtitle: "إضافات صغيرة لا تنسَها",
+      add: "أضف إلى السلة",
+      addAria: (name: string) => `أضف ${name} إلى السلة`,
+      added: (name: string) => `تمت إضافة ${name} إلى السلة`,
     },
     line: {
       color: "اللون:",
