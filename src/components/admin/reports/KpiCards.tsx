@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { ArrowDownRight, ArrowUpRight, LifeBuoy, Minus } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Info, LifeBuoy, Minus } from "lucide-react";
 
 import { panelClass } from "@/components/admin/AdminShell";
 import { formatMoney } from "@/lib/format";
-import { DASH, formatChange, formatCount, formatPercent, formatPoints, trendOf, type Trend } from "@/lib/reportFormat";
+import { DASH, formatChange, formatCount, formatPercent, formatPoints, summaryNotice, trendOf, type Trend } from "@/lib/reportFormat";
 import type { ReportSummary } from "@/lib/reportsApi";
 import { periodText } from "@/lib/reportFilters";
 
@@ -82,8 +82,18 @@ export function KpiCards({ summary }: { summary: ReportSummary | null }) {
   const { current: now, previous: then, changes } = summary;
   const money = (v: string | null) => (v === null ? DASH : formatMoney(v));
   const costed = now.costed_share_percent;
+  const notice = summaryNotice(now.orders, summary.excluded, (amount) => formatMoney(amount));
   return (
     <>
+      {notice && (
+        <p
+          role="status"
+          className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+        >
+          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          {notice}
+        </p>
+      )}
       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <Card label="Ciro" value={money(now.revenue)} before={money(then.revenue)} change={<Change text={formatChange(changes.revenue)} trend={trendOf(changes.revenue)} />} />
         <Card label="Sipariş" value={formatCount(now.orders)} before={formatCount(then.orders)} change={<Change text={formatChange(changes.orders)} trend={trendOf(changes.orders)} />} />

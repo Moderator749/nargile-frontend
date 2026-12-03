@@ -21,8 +21,15 @@ export interface ReportKpis {
   recovered_orders: number;
 }
 
+/** Paid "Şube / Test" orders in the period: left out of every figure, on purpose. */
+export interface ExcludedOrders {
+  orders: number;
+  amount: DecimalString;
+}
+
 export interface ReportSummary {
   period: { date_from: string; date_to: string };
+  excluded: ExcludedOrders;
   previous_period: { date_from: string; date_to: string };
   current: ReportKpis;
   previous: ReportKpis;
@@ -151,6 +158,67 @@ export interface MissingCostRow {
   revenue_90d: DecimalString;
 }
 
+export interface OutOfStockRow {
+  product_id: string;
+  variant_id: string;
+  code: string;
+  sku: string;
+  name: string;
+  /** The colour; null for a product's single "Standart" variant. */
+  variant: string | null;
+  category: string | null;
+  brand: string | null;
+  slug: string;
+  /** The central stock: 0, or below 0 when oversold. */
+  stock: number;
+  sold_30d: number;
+  sold_90d: number;
+  orders_90d: number;
+  last_sold_at: string | null;
+}
+
+export interface OutOfStockReport {
+  /** Every match; `rows` stops at the limit. */
+  total: number;
+  rows: OutOfStockRow[];
+}
+
+export interface ViewedProductRow {
+  product_id: string;
+  code: string;
+  name: string;
+  slug: string;
+  category: string | null;
+  brand: string | null;
+  is_published: boolean;
+  stock: number;
+  views: number;
+  orders: number;
+  quantity: number;
+  conversion_percent: DecimalString | null;
+}
+
+export interface ViewedPageRow {
+  kind: "category" | "brand" | "page";
+  path: string;
+  title: string;
+  views: number;
+}
+
+interface ViewsMeta {
+  /** The first day the shop's counter counted anything; null until the first view. */
+  tracking_since: string | null;
+  total_views: number;
+}
+
+export interface ViewedProductsReport extends ViewsMeta {
+  rows: ViewedProductRow[];
+}
+
+export interface ViewedPagesReport extends ViewsMeta {
+  rows: ViewedPageRow[];
+}
+
 export type ReportName =
   | "trend"
   | "segments"
@@ -159,7 +227,10 @@ export type ReportName =
   | "payment-methods"
   | "profitability"
   | "tier-margins"
-  | "missing-costs";
+  | "missing-costs"
+  | "out-of-stock"
+  | "viewed-products"
+  | "viewed-pages";
 
 type Params = Record<string, string | number | boolean>;
 
@@ -181,6 +252,13 @@ export const reportSlowMovers = (params: Params, signal?: AbortSignal) => get<Sl
 export const reportProfitability = (params: Params, signal?: AbortSignal) => get<ProfitRow[]>("profitability", params, signal);
 export const reportTierMargins = (params: Params, signal?: AbortSignal) => get<TierMarginRow[]>("tier-margins", params, signal);
 export const reportMissingCosts = (params: Params, signal?: AbortSignal) => get<MissingCostRow[]>("missing-costs", params, signal);
+
+export const reportOutOfStock = (params: Params, signal?: AbortSignal) =>
+  get<OutOfStockReport>("out-of-stock", params, signal);
+export const reportViewedProducts = (params: Params, signal?: AbortSignal) =>
+  get<ViewedProductsReport>("viewed-products", params, signal);
+export const reportViewedPages = (params: Params, signal?: AbortSignal) =>
+  get<ViewedPagesReport>("viewed-pages", params, signal);
 
 /** The file name the server gave, from Content-Disposition. */
 function fileName(disposition: string | undefined, fallback: string): string {

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { BadgePercent, TrendingUp } from "lucide-react";
+import { BadgePercent, Eye, PackageX, TrendingUp } from "lucide-react";
 
 import { AdminPageHeader } from "@/components/admin/AdminShell";
 import { Alert } from "@/components/ui/Alert";
@@ -11,13 +11,15 @@ import { apiParams, filtersFromParams, filtersToParams, turkeyToday, type Report
 import { reportSummary } from "@/lib/reportsApi";
 import type { AdminCategory, Brand } from "@/types";
 
+import { InterestTab } from "./InterestTab";
 import { KpiCards } from "./KpiCards";
 import { ProfitTab } from "./ProfitTab";
 import { ReportFiltersBar } from "./ReportFiltersBar";
 import { SalesTab } from "./SalesTab";
+import { StockTab } from "./StockTab";
 import { useReport } from "./useReport";
 
-type Tab = "sales" | "profit";
+type Tab = "sales" | "profit" | "stock" | "interest";
 
 const TAB_PARAM = "sekme";
 const THRESHOLD_PARAM = "esik";
@@ -25,7 +27,15 @@ const DEFAULT_THRESHOLD = 15;
 const TABS: { value: Tab; slug: string; label: string; Icon: typeof TrendingUp }[] = [
   { value: "sales", slug: "satis", label: "Satış", Icon: TrendingUp },
   { value: "profit", slug: "karlilik", label: "Kârlılık", Icon: BadgePercent },
+  { value: "stock", slug: "stok", label: "Stoğu Biten Ürünler", Icon: PackageX },
+  { value: "interest", slug: "ilgi", label: "En Çok İlgi Gören", Icon: Eye },
 ];
+const TAB_HEADINGS: Record<Tab, string> = {
+  sales: "Satış raporları",
+  profit: "Kârlılık raporları",
+  stock: "Stoğu biten ürünler",
+  interest: "En çok ilgi gören sayfa ve ürünler",
+};
 
 function thresholdOf(raw: string | null): number {
   const n = raw === null ? NaN : Number(raw);
@@ -73,7 +83,7 @@ export function AdminReportsView() {
     <>
       <AdminPageHeader
         title="Raporlar"
-        description="Satış ve kârlılık, ödenmiş siparişlere göre (Türkiye saati). Her tablo filtreleriyle birlikte Excel'e aktarılabilir."
+        description="Satış, kârlılık, stoğu biten ürünler ve en çok ilgi gören sayfalar (Türkiye saati). Her tablo filtreleriyle birlikte Excel'e aktarılabilir."
       />
 
       <div className="space-y-6">
@@ -95,7 +105,7 @@ export function AdminReportsView() {
         </section>
 
         <div>
-          <div role="tablist" aria-label="Raporlar" className="mb-6 flex gap-1 border-b border-slate-200 dark:border-white/10">
+          <div role="tablist" aria-label="Raporlar" className="mb-6 flex gap-1 overflow-x-auto border-b border-slate-200 dark:border-white/10">
             {TABS.map(({ value, label, Icon }) => {
               const selected = value === tab;
               return (
@@ -107,7 +117,7 @@ export function AdminReportsView() {
                   aria-selected={selected}
                   aria-controls={`reports-panel-${value}`}
                   onClick={() => go({ tab: value })}
-                  className={`-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-red-500 ${
+                  className={`-mb-px inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-red-500 ${
                     selected
                       ? "border-red-600 text-red-700 dark:border-red-500 dark:text-red-400"
                       : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-white"
@@ -120,12 +130,13 @@ export function AdminReportsView() {
             })}
           </div>
           <div role="tabpanel" id={`reports-panel-${tab}`} aria-labelledby={`reports-tab-${tab}`}>
-            <h2 className="sr-only">{tab === "sales" ? "Satış raporları" : "Kârlılık raporları"}</h2>
-            {tab === "sales" ? (
-              <SalesTab filters={filters} threshold={threshold} />
-            ) : (
+            <h2 className="sr-only">{TAB_HEADINGS[tab]}</h2>
+            {tab === "sales" && <SalesTab filters={filters} threshold={threshold} />}
+            {tab === "profit" && (
               <ProfitTab filters={filters} threshold={threshold} onThresholdChange={(value) => go({ threshold: value })} />
             )}
+            {tab === "stock" && <StockTab filters={filters} />}
+            {tab === "interest" && <InterestTab filters={filters} />}
           </div>
         </div>
       </div>

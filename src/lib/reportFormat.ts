@@ -55,3 +55,42 @@ export function marginLevel(value: DecimalString | number | null | undefined, th
   if (n < threshold) return "low";
   return n < threshold + 5 ? "near" : "ok";
 }
+
+/**
+ * Why a period's figures may be low or 0, said in so many words: the paid
+ * "Şube / Test" orders the reports leave out on purpose (Order.counts_as_sale),
+ * or no paid order at all. A real 0 must never look like a report that failed
+ * to load. `money` formats the amount (lib/format formatMoney).
+ */
+export function summaryNotice(
+  paidOrders: number,
+  excluded: { orders: number; amount: DecimalString },
+  money: (amount: DecimalString) => string,
+): string | null {
+  if (excluded.orders > 0) {
+    const left = `${formatCount(excluded.orders)} Şube / Test siparişi (${money(excluded.amount)}) bilerek raporlara dahil edilmedi`;
+    return paidOrders === 0
+      ? `Bu dönemde sayılan ödenmiş sipariş yok: dönemdeki ${left}.`
+      : `Bu dönemdeki ${left}.`;
+  }
+  if (paidOrders === 0) return "Bu dönemde ödenmiş sipariş yok. Daha uzun bir dönem seçerek karşılaştırabilirsiniz.";
+  return null;
+}
+
+const dotted = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice(0, 4)}`;
+
+/**
+ * The view reports' caveat: the shop's own counter started on a given day
+ * (`trackingSince`, YYYY-MM-DD; null before its first view), so a period
+ * reaching back before it has no views to show there — an empty table is
+ * then the counter's age, not a broken report.
+ */
+export function viewsNotice(trackingSince: string | null, periodFrom: string): string | null {
+  if (trackingSince === null) {
+    return "Görüntülenme sayacı yeni kuruldu: ziyaretçiler ürün ve sayfaları açtıkça burada listelenir. Önceki günler için veri yok.";
+  }
+  if (periodFrom < trackingSince) {
+    return `Görüntülenme sayacı ${dotted(trackingSince)} tarihinden beri sayıyor; seçilen dönemin öncesi için veri yok.`;
+  }
+  return null;
+}
