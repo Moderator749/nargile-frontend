@@ -6,6 +6,9 @@ import { X } from "lucide-react";
 import { useMessages } from "@/components/i18n/LocaleProvider";
 import { uiMessages } from "@/lib/i18n/messages/layout";
 
+const WIDTH = { sm: "max-w-md", md: "max-w-2xl", lg: "max-w-4xl" } as const;
+const WIDTH_FROM_SM = { sm: "sm:max-w-md", md: "sm:max-w-2xl", lg: "sm:max-w-4xl" } as const;
+
 /**
  * A modal built on the native `<dialog>`, so the browser handles the focus trap,
  * the Escape key and the inert background rather than us re-implementing them.
@@ -19,13 +22,16 @@ export function Dialog({
   onClose,
   title,
   size = "md",
+  sheet = false,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
-  /** "lg" for a form with a wide table. */
-  size?: "md" | "lg";
+  /** "lg" for a form with a wide table; "sm" for a short form. */
+  size?: "sm" | "md" | "lg";
+  /** On a phone, a bottom sheet (full width, from the bottom edge); centred from `sm`. */
+  sheet?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -57,7 +63,7 @@ export function Dialog({
         if (event.target === ref.current) onClose();
       }}
       aria-label={title}
-      className={`m-auto max-h-[85dvh] w-[calc(100vw-2rem)] ${size === "lg" ? "max-w-4xl" : "max-w-2xl"} rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-900/50 backdrop:backdrop-blur-sm open:flex open:flex-col dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-100`}
+      className={`${sheet ? `mx-0 mb-0 mt-auto w-full max-w-none rounded-b-none sm:m-auto sm:w-[calc(100vw-2rem)] sm:rounded-b-2xl ${WIDTH_FROM_SM[size]}` : `m-auto w-[calc(100vw-2rem)] ${WIDTH[size]}`} max-h-[85dvh] rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-900/50 backdrop:backdrop-blur-sm open:flex open:flex-col dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-100`}
     >
       {/* The panel only while open: a closed dialog's title would otherwise
           sit in the page as one more <h2>, out of the page's own outline. */}

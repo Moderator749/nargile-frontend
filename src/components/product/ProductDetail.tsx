@@ -146,6 +146,11 @@ export function ProductDetail({
   const quoteOnly = isExportAccount(user);
   // An export or a branch / test account is not held to the online stock (lib/stockLimit).
   const unlimited = !heldToOnlineStock(user);
+  // The chosen colour cannot be bought: "Gelince Haber Ver" takes the buy row's
+  // place (no stepper, no dead button). Read off the colour's stock as the page
+  // has it even while a signed-in buyer's own copy loads — the shop has one
+  // stock for every buyer — so the row does not swap twice.
+  const notifyInstead = !!variant && !variantInStock(variant) && !unlimited && !quoteOnly;
   // Every signed-in segment but Perakende sees the price before VAT as well.
   const vatSplit = loggedIn && !pricesPending && !!user && (user.segment_code ?? "RETAIL") !== "RETAIL";
   // Its own price only: nothing until that has arrived. The split is the API's
@@ -252,7 +257,8 @@ export function ProductDetail({
     });
     observer.observe(row);
     return () => observer.disconnect();
-  }, []);
+    // The row is a different element while the colour waits for "Haber Ver".
+  }, [notifyInstead]);
 
   const Icon = categoryCopy(category?.slug).icon;
   const isHeavy = product.tags?.includes("HEAVY_CARGO") ?? false;
@@ -407,23 +413,29 @@ export function ProductDetail({
             />
           )}
 
-          <div ref={buyRow} className="mt-6 flex flex-wrap items-center gap-3 sm:flex-nowrap">
-            <QuantityStepper
-              value={quantity}
-              onChange={(q) => {
-                setDraft(capped(q));
-                setLimitHit(false);
-                if (q > quantity) void holdToStock(q);
-              }}
-              label={product.name}
-              max={maxQuantity}
-              limitReached={limitHit && quantity === maxQuantity}
-            />
-            <BuyButton state={buy} onCommit={commit} className="flex-1 sm:w-56 sm:flex-none sm:shrink" />
-            {/* From `sm`, what is in the cart sits beside the button, two short
-                lines no taller than it, so the row keeps its height either way. */}
-            <InCartNote count={inCart} onRemove={removeFromCart} stacked className="hidden min-w-0 shrink-0 sm:flex" />
-          </div>
+          {notifyInstead && variant ? (
+            <div ref={buyRow} className="mt-6">
+              <StockAlertForm key={variant.id} variantId={variant.id} productId={product.id} productName={product.name} />
+            </div>
+          ) : (
+            <div ref={buyRow} className="mt-6 flex flex-wrap items-center gap-3 sm:flex-nowrap">
+              <QuantityStepper
+                value={quantity}
+                onChange={(q) => {
+                  setDraft(capped(q));
+                  setLimitHit(false);
+                  if (q > quantity) void holdToStock(q);
+                }}
+                label={product.name}
+                max={maxQuantity}
+                limitReached={limitHit && quantity === maxQuantity}
+              />
+              <BuyButton state={buy} onCommit={commit} className="flex-1 sm:w-56 sm:flex-none sm:shrink" />
+              {/* From `sm`, what is in the cart sits beside the button, two short
+                  lines no taller than it, so the row keeps its height either way. */}
+              <InCartNote count={inCart} onRemove={removeFromCart} stacked className="hidden min-w-0 shrink-0 sm:flex" />
+            </div>
+          )}
           {/* Free shipping (or how far off), the shop's guarantees, and for a
               set worth a question the WhatsApp line. The shipping line is a
               retail promotion, so not a firm's or an export account's. */}
@@ -451,17 +463,6 @@ export function ProductDetail({
               kept whether or not the colour is in the cart, so the description
               never moves when the cart loads. */}
           <InCartNote count={inCart} onRemove={removeFromCart} className="mt-1 min-h-11 sm:hidden" />
-          {/* "Gelince Haber Ver": a sold-out colour a shopper cannot buy (an
-              account held to the online stock; a firm or the branch buys
-              regardless) can still be waited for — one notice, nothing more. */}
-          {soldOut && !unlimited && !quoteOnly && variant && (
-            <StockAlertForm
-              key={variant.id}
-              variantId={variant.id}
-              productId={product.id}
-              productName={product.name}
-            />
-          )}
 
 
           {/* A three-line preview rather than a wall of text, so "Sepete Ekle"
@@ -474,7 +475,7 @@ export function ProductDetail({
 
       {/* While the chosen colour is sold out, what is in stock instead,
           straight under the product and before its cross-sells. */}
-      {soldOut && !unlimited && alternatives}
+      {notifyInstead && alternatives}
 
       {/* Below the product itself, across both columns. */}
       <CrossSells
@@ -489,7 +490,7 @@ export function ProductDetail({
       {/* A phone's buy bar while the page's own button is out of sight, and the
           room it takes kept free at the page's foot. */}
       <BuyBar
-        shown={!buyInView && !!variant}
+        shown={!buyInView && !!variant && !notifyInstead}
         label={t.buyBar}
         price={price && !pricesPending ? money.format(price) : null}
         was={discount > 0 && was && !pricesPending ? money.format(was) : null}

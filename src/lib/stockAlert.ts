@@ -51,3 +51,16 @@ export function stockAlertOutcome(status: number, created?: boolean): StockAlert
   if (status === 422) return "invalid";
   return "error";
 }
+
+/**
+ * What the contact field starts with for a signed-in visitor: their mobile
+ * (an SMS is the notice most likely seen), else their e-mail; "" for anyone
+ * else. Shown in the field, so it can be changed before sending.
+ */
+export function prefillStockAlertContact(user: { email?: string | null; phone?: string | null } | null | undefined): string {
+  if (!user) return "";
+  const mobile = user.phone ? normalizeTrMobile(user.phone) : null;
+  if (mobile) return `0${mobile.slice(2)}`;
+  const email = user.email?.trim() ?? "";
+  return EMAIL.test(email) ? email : "";
+}

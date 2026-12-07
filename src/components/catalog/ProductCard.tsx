@@ -5,6 +5,7 @@ import { Check, Hourglass, Minus, Plus, Truck } from "lucide-react";
 
 import Link from "@/components/i18n/Link";
 import { useMessages } from "@/components/i18n/LocaleProvider";
+import { CardStockAlert } from "@/components/catalog/CardStockAlert";
 import { ProductImage } from "@/components/catalog/ProductImage";
 import { useProductList } from "@/components/catalog/ProductListContext";
 import { FreeShippingBadge } from "@/components/catalog/FreeShippingBadge";
@@ -298,6 +299,9 @@ export function ProductCard({ product, category, isLoggedIn, publicPrices, price
               <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
             </button>
           </div>
+        ) : soldOut && !unlimited ? (
+          // Sold out for this visitor: no dead "+", a bell to hear when it is back.
+          <CardStockAlert product={product} spot={QUICK_SPOT} glass={QUICK_GLASS} />
         ) : needsColorChoice && !soldOut ? (
           // Nothing to add yet: which colour is the visitor's to say, so the
           // same + as every other card opens the page where the pills are

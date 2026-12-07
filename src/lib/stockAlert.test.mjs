@@ -38,3 +38,11 @@ test("a product needs alternatives on its page only when some colour is sold out
   assert.equal(hasSoldOutColour({ variants: [{ in_stock: true }, { in_stock: false }] }), true);
   assert.equal(hasSoldOutColour({ variants: [{ in_stock: true }, {}] }), false);
 });
+
+test("a signed-in visitor's mobile, else e-mail, fills the field", async () => {
+  const { prefillStockAlertContact } = await import("./stockAlert.ts");
+  assert.equal(prefillStockAlertContact(null), "");
+  assert.equal(prefillStockAlertContact({ email: "a@b.com", phone: "+90 532 123 45 67" }), "05321234567");
+  assert.equal(prefillStockAlertContact({ email: "a@b.com", phone: "0212 555 00 00" }), "a@b.com");
+  assert.equal(prefillStockAlertContact({ email: "not-an-email", phone: null }), "");
+});
