@@ -146,7 +146,7 @@ export function StockAlertForm({
           }}
           placeholder={t.stockAlertPlaceholder}
           aria-invalid={status === "invalid"}
-          className="h-11 min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 outline-none transition-colors duration-150 placeholder:text-zinc-400 focus:border-zinc-500 dark:border-white/15 dark:bg-zinc-900 dark:text-zinc-100"
+          className="h-11 w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-3 text-sm sm:w-auto sm:flex-1 text-zinc-900 outline-none transition-colors duration-150 placeholder:text-zinc-400 focus:border-zinc-500 dark:border-white/15 dark:bg-zinc-900 dark:text-zinc-100"
         />
         <button
           type="submit"
