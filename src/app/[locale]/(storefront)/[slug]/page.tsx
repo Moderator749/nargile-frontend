@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import { CategorySidebar } from "@/components/layout/CategorySidebar";
+import { ProductInStockAlternatives } from "@/components/catalog/InStockAlternatives";
 import { ProductDetail } from "@/components/product/ProductDetail";
 import { RelatedCategories } from "@/components/product/RelatedCategories";
 import { SimilarProducts } from "@/components/product/SimilarProducts";
@@ -132,10 +133,9 @@ export async function generateMetadata(props: PageProps<"/[locale]/[slug]">): Pr
     const type = productType(root, product.name);
     const freeFrom = await getFreeShippingFrom();
     // Checkout's rule, as the offer's structured data states it (lib/seo shippingJsonLd).
-    const coal = product.is_cart_rule_applied ?? true;
     const amount = price ? Number(price.price_incl_tax) : null;
     const shipping: ShippingPromise =
-      coal || freeFrom === null ? "none" : amount !== null && amount >= freeFrom ? "free" : "threshold";
+      freeFrom === null ? "none" : amount !== null && amount >= freeFrom ? "free" : "threshold";
     generatedTitle = productTitle({ name: product.name, code: cleanCode(product.base_code, product.name), brand: product.brand, type });
     generatedDescription = productDescription({
       lead: leadText(htmlToText(blockBreaks(product.description)), product.name, product.brand),
@@ -230,6 +230,7 @@ async function ProductPage(slug: string, { locale, t }: Awaited<ReturnType<typeo
         // a server component hands over arrives unchecked for a key.
         sidebar={<CategorySidebar key="sidebar" items={resolveNav(home.navigation.sidebar, categories, brands ?? [])} fit />}
         advantages={advantageSources(home)}
+        alternatives={<ProductInStockAlternatives key="alternatives" product={product} category={category} categories={categories} />}
       />
       {(similar.length > 0 || related.length > 0) && (
         <div className={`${PAGE_CONTAINER} -mt-6 pb-10 sm:-mt-8`}>

@@ -15,6 +15,7 @@ import { RetailPerks, showsRetailPerks } from "@/components/product/RetailPerks"
 import { FreeShippingBadge } from "@/components/catalog/FreeShippingBadge";
 import { SultanPuanPriceCallout } from "@/components/catalog/SultanPuanBadge";
 import { ShippingAndTrust } from "@/components/product/ShippingAndTrust";
+import { StockAlertForm } from "@/components/product/StockAlertForm";
 import type { AdvantageSources } from "@/lib/storeAdvantages";
 import { isExportAccount } from "@/lib/exportAccount";
 import { ProductGallery } from "@/components/product/ProductGallery";
@@ -49,6 +50,12 @@ interface ProductDetailProps {
   breadcrumbs: Breadcrumb[];
   /** Kategoriler, beside the product; closed until "KATEGORİLER" opens it. */
   sidebar?: ReactNode;
+  /**
+   * "Stokta Benzer Alternatifler" for this product, rendered on the server
+   * (the page's InStockAlternatives): shown under the product while the chosen
+   * colour is sold out, beside the "Gelince Haber Ver" form.
+   */
+  alternatives?: ReactNode;
   /** The homepage's advantages, as it words them, for the perks line under the button. */
   advantages: AdvantageSources;
 }
@@ -70,7 +77,15 @@ interface ProductDetailProps {
  * The category column sits down the left, closed on arrival (see
  * `lib/sidebar`). Below `lg` the column is the bar's drawer.
  */
-export function ProductDetail({ initialProduct, category, categories, breadcrumbs, sidebar, advantages }: ProductDetailProps) {
+export function ProductDetail({
+  initialProduct,
+  category,
+  categories,
+  breadcrumbs,
+  sidebar,
+  advantages,
+  alternatives,
+}: ProductDetailProps) {
   const hydrated = useAuthHydrated();
   const token = useAuthStore((s) => s.token);
   const user = useAuthStore((s) => s.user);
@@ -436,6 +451,17 @@ export function ProductDetail({ initialProduct, category, categories, breadcrumb
               kept whether or not the colour is in the cart, so the description
               never moves when the cart loads. */}
           <InCartNote count={inCart} onRemove={removeFromCart} className="mt-1 min-h-11 sm:hidden" />
+          {/* "Gelince Haber Ver": a sold-out colour a shopper cannot buy (an
+              account held to the online stock; a firm or the branch buys
+              regardless) can still be waited for — one notice, nothing more. */}
+          {soldOut && !unlimited && !quoteOnly && variant && (
+            <StockAlertForm
+              key={variant.id}
+              variantId={variant.id}
+              productId={product.id}
+              productName={product.name}
+            />
+          )}
 
 
           {/* A three-line preview rather than a wall of text, so "Sepete Ekle"
@@ -445,6 +471,10 @@ export function ProductDetail({ initialProduct, category, categories, breadcrumb
           {category && <ProductCategoryLink category={category} />}
         </div>
       </div>
+
+      {/* While the chosen colour is sold out, what is in stock instead,
+          straight under the product and before its cross-sells. */}
+      {soldOut && !unlimited && alternatives}
 
       {/* Below the product itself, across both columns. */}
       <CrossSells

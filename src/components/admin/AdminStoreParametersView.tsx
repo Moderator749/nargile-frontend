@@ -12,7 +12,7 @@ import { getApiErrorMessage } from "@/lib/errors";
 import { parseDecimalInput } from "@/lib/format";
 import { refreshStorefront } from "@/lib/revalidate";
 import { transferDiscountHint } from "@/lib/storeParameters";
-import type { CoalRuleBasis, LoyaltyParameters, ParameterTier, StoreParameters } from "@/types";
+import type { LoyaltyParameters, ParameterTier, StoreParameters } from "@/types";
 import { stepOnArrowKey } from "@/lib/numberStep";
 
 const fieldClass =
@@ -22,8 +22,6 @@ const badField = "border-red-500 focus:border-red-500 focus:ring-red-500/20 dark
 
 // Mirrors the server's bounds (`app/services/store_parameters.py`).
 const AMOUNT_MAX = 10_000_000;
-const KG_MAX = 10_000;
-const QUANTITY_MAX = 100_000;
 const MAX_TIERS = 10;
 const ISTANBUL_FREE_MIN_MAX = 1_000_000;
 const CONVERSION_MIN = 0.01;
@@ -44,13 +42,6 @@ interface Draft {
   free: string;
   /** "İstanbul içi B2B ücretsiz teslimat" limit, as typed. */
   istanbul: string;
-  coalKg: string;
-  /** "%50 Kuralı" minimum in units (adet), as typed. */
-  coalQty: string;
-  /** Which of the two minimums the rule applies. */
-  coalBasis: CoalRuleBasis;
-  /** Percent, as typed. */
-  coalRatio: string;
   transfer: TierDraft[];
   volume: TierDraft[];
   loyalty: LoyaltyDraft;
@@ -83,10 +74,6 @@ function toDraft(p: StoreParameters): Draft {
   return {
     free: typed(Number(p.free_shipping_threshold)),
     istanbul: typed(Number(p.istanbul_free_min_subtotal)),
-    coalKg: typed(Number(p.coal_min_kg)),
-    coalQty: String(p.coal_min_quantity),
-    coalBasis: p.coal_rule_basis,
-    coalRatio: percentOf(p.coal_max_ratio),
     transfer: ladder(p.bank_transfer_tiers),
     volume: ladder(p.volume_tiers),
     loyalty: {
@@ -107,7 +94,7 @@ type Errors = Record<string, string>;
 
 /**
  * The draft as the API takes it, or the reason each field cannot be saved.
- * Error keys: "free", "istanbul", "coalKg", "coalQty", "coalRatio", "<ladder>" (the list as a whole),
+ * Error keys: "free", "istanbul", "<ladder>" (the list as a whole),
  * "<ladder>.<key>.threshold" / ".rate" for one rung, and "loyalty.<field>".
  */
 function fromDraft(d: Draft): { body: StoreParameters | null; errors: Errors } {
@@ -165,10 +152,6 @@ function fromDraft(d: Draft): { body: StoreParameters | null; errors: Errors } {
 
   const body: StoreParameters = {
     free_shipping_threshold: amount("free", d.free),
-    coal_min_kg: amount("coalKg", d.coalKg, { max: KG_MAX }),
-    coal_max_ratio: percent("coalRatio", d.coalRatio),
-    coal_rule_basis: d.coalBasis,
-    coal_min_quantity: whole("coalQty", d.coalQty, { max: QUANTITY_MAX }),
     bank_transfer_tiers: ladder("transfer", d.transfer),
     volume_tiers: ladder("volume", d.volume),
     loyalty,
@@ -183,10 +166,6 @@ function sameRules(a: StoreParameters, b: StoreParameters): boolean {
     JSON.stringify([
       Number(p.free_shipping_threshold),
       Number(p.istanbul_free_min_subtotal),
-      Number(p.coal_min_kg),
-      Number(p.coal_max_ratio),
-      p.coal_rule_basis,
-      p.coal_min_quantity,
       ...[p.bank_transfer_tiers, p.volume_tiers].map((l) => l.map((t) => [Number(t.threshold), Number(t.rate)])),
       p.loyalty.enabled,
       ...[
@@ -305,44 +284,6 @@ function Field({ label, unit, value, onChange, error, note, srLabel, info, disab
           {error ?? note}
         </p>
       )}
-    </div>
-  );
-}
-
-/** "%50 Kuralı" measure: the minimum counts kilograms or units — one or the other. */
-function BasisPicker({ value, onChange }: { value: CoalRuleBasis; onChange: (value: CoalRuleBasis) => void }) {
-  const id = useId();
-  const options: { value: CoalRuleBasis; label: string }[] = [
-    { value: "kg", label: "Ağırlık (kg)" },
-    { value: "quantity", label: "Adet" },
-  ];
-  return (
-    <div className="space-y-1.5">
-      <p id={id} className="block text-sm font-medium text-slate-700 dark:text-zinc-300">
-        %50 Kuralı ölçüsü
-      </p>
-      <div
-        role="radiogroup"
-        aria-labelledby={id}
-        className="grid h-11 grid-cols-2 gap-1 rounded-xl border border-slate-300 bg-slate-50 p-1 dark:border-white/15 dark:bg-zinc-950"
-      >
-        {options.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={value === o.value}
-            onClick={() => onChange(o.value)}
-            className={`rounded-lg text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 ${
-              value === o.value
-                ? "bg-white text-slate-900 shadow-sm dark:bg-white/15 dark:text-zinc-100"
-                : "text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200"
-            }`}
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }
@@ -489,8 +430,8 @@ function LadderEditor({ name, tiers, errors, onChange, emptyText, addLabel }: {
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 /**
- * Parametreler: the checkout's commercial rules — free shipping, the coal rule,
- * the havale/EFT ladder and the automatic ciro ladder.
+ * Parametreler: the checkout's commercial rules — free shipping, the İstanbul
+ * van, the havale/EFT ladder and the automatic ciro ladder.
  *
  * Saved as a whole, and read live by both ends: the cart engine prices the very
  * next cart with what is saved here, and the storefront quotes the same figures
@@ -564,7 +505,7 @@ export function AdminStoreParametersView() {
     <>
       <AdminPageHeader
         title="Parametreler"
-        description="Ücretsiz kargo, kömür kuralı, İstanbul içi B2B teslimat, havale/EFT ve ciro indirimleri, Sultan Puan. Kaydettiğiniz değerler sepette ve siparişte anında uygulanır; indirimler, ücretsiz kargo ve Sultan Puan yalnızca bireysel (perakende) hesaplar içindir."
+        description="Ücretsiz kargo, İstanbul içi B2B teslimat, havale/EFT ve ciro indirimleri, Sultan Puan. Kaydettiğiniz değerler sepette ve siparişte anında uygulanır; indirimler, ücretsiz kargo ve Sultan Puan yalnızca bireysel (perakende) hesaplar içindir."
         actions={draft ? saveBar : undefined}
       />
 
@@ -583,7 +524,7 @@ export function AdminStoreParametersView() {
           <Card
             Icon={Truck}
             title="Kargo Kuralları"
-            info="Ücretsiz kargo baremi altındaki siparişler karşı ödemeli gönderilir. %50 Kuralı: ürün formunda Sepet Kuralı açık ürünler ara toplamın bu oranından fazlasını tutuyorsa, sepet seçilen ölçüdeki minimuma ulaşmadan ücretsiz kargo almaz. Ağırlığı tanımsız ürün 0 kg sayılır."
+            info="Ücretsiz kargo baremi altındaki siparişler karşı ödemeli gönderilir. Ürün formunda Kargo Bedava açık bir ürün, sepeti tutardan bağımsız olarak ücretsiz kargoya taşır."
           >
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Field
@@ -593,32 +534,6 @@ export function AdminStoreParametersView() {
                 onChange={(free) => update({ free })}
                 error={errors.free}
               />
-              <Field
-                label="%50 Kuralı sepet oranı"
-                unit="%"
-                value={draft.coalRatio}
-                onChange={(coalRatio) => update({ coalRatio })}
-                error={errors.coalRatio}
-              />
-              <BasisPicker value={draft.coalBasis} onChange={(coalBasis) => update({ coalBasis })} />
-              {/* Only the minimum the chosen measure uses; the other keeps its value, unseen. */}
-              {draft.coalBasis === "kg" ? (
-                <Field
-                  label="Minimum ağırlık"
-                  unit="kg"
-                  value={draft.coalKg}
-                  onChange={(coalKg) => update({ coalKg })}
-                  error={errors.coalKg}
-                />
-              ) : (
-                <Field
-                  label="Minimum adet"
-                  unit="adet"
-                  value={draft.coalQty}
-                  onChange={(coalQty) => update({ coalQty })}
-                  error={errors.coalQty}
-                />
-              )}
             </div>
 
             {/* Moved here from the old "Teslimat Ayarları" page: one hub for

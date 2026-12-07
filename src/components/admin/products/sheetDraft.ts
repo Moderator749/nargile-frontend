@@ -291,7 +291,6 @@ export function emptyDraft(): SheetDraft {
       has_volume_discount: true,
       gives_points: true,
       can_use_points: true,
-      is_cart_rule_applied: false,
       allow_retail_kurus: false,
     },
     erp: emptyErp(),

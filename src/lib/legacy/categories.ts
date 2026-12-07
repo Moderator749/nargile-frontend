@@ -147,4 +147,10 @@ export const LEGACY_PAGES: Record<string, string> = {
   // pages: the sign-in, and the stores page with the branches' phones and addresses.
   giris: "/login",
   iletisim: "/magazalar",
+  // Guessed addresses seen as 404s in the server log (growth audit 2026-12-07):
+  // ~166 requests a week between them.
+  contact: "/magazalar",
+  "contact-us": "/magazalar",
+  "kayit-ol": "/register",
+  odeme: "/cart",
 };

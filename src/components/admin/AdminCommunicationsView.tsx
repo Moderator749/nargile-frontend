@@ -64,6 +64,8 @@ const PURPOSE: Record<string, string> = {
   password_reset: "Şifre yenileme",
   order_placed: "Sipariş alındı",
   order_shipped: "Kargoya verildi",
+  transfer_reminder_1: "Havale hatırlatma (2. saat)",
+  transfer_reminder_2: "Havale hatırlatma (24. saat)",
   order_alert: "Yeni sipariş bildirimi",
   sms_test: "Test SMS",
 };
@@ -595,6 +597,16 @@ const ORDER_MESSAGES: { event: OrderSmsEvent; title: string; hint: string }[] = 
     hint: "Havale ve teklif siparişlerinde sipariş verilince; kartla ödemede ödeme onaylanınca gönderilir.",
   },
   { event: "order_shipped", title: "Kargoya verildi", hint: "Sipariş “Kargola” ile kargoya verilince gönderilir." },
+  {
+    event: "transfer_reminder_1",
+    title: "Havale hatırlatma — 2. saat",
+    hint: "Havale/EFT ödemesi gelmeyen siparişe 2. saatte gönderilir (22:00–09:00 arası beklenir). Aynı içerik e-postayla da gider; kapatınca ikisi de gitmez.",
+  },
+  {
+    event: "transfer_reminder_2",
+    title: "Havale hatırlatma — 24. saat",
+    hint: "Ödeme hâlâ gelmediyse 24. saatte, 48 saatlik otomatik iptalden önce gönderilir. Aynı içerik e-postayla da gider.",
+  },
 ];
 
 /** What each placeholder means, and what the preview fills it with. */
@@ -603,6 +615,9 @@ const PLACEHOLDER_INFO: Record<string, { label: string; sample: string }> = {
   OrderNo: { label: "Sipariş no", sample: "ORD-20261021143000-A1B2C3" },
   Tracking: { label: "Takip no", sample: "112233445566" },
   Carrier: { label: "Kargo firması", sample: "Yurtiçi Kargo" },
+  Amount: { label: "Ödenecek tutar", sample: "2.850,00 TL" },
+  Iban: { label: "IBAN", sample: "IBAN: TR00 0000 0000 0000 0000 0000 00 (Banka, Hesap Sahibi)" },
+  Link: { label: "Sipariş linki", sample: "https://nargilemalzemesi.com/orders/…/confirmation" },
 };
 
 const preview = (text: string) =>
@@ -716,7 +731,12 @@ function SmsSettingsPanel({ onSaved }: { onSaved: () => void }) {
     setHeader(s.header);
     setPassword("");
     setClearPassword(false);
-    setTemplates({ order_placed: s.order_placed, order_shipped: s.order_shipped });
+    setTemplates({
+      order_placed: s.order_placed,
+      order_shipped: s.order_shipped,
+      transfer_reminder_1: s.transfer_reminder_1,
+      transfer_reminder_2: s.transfer_reminder_2,
+    });
   };
 
   useEffect(() => {
@@ -753,6 +773,8 @@ function SmsSettingsPanel({ onSaved }: { onSaved: () => void }) {
         clear_password: clearPassword && !password,
         order_placed: templates.order_placed,
         order_shipped: templates.order_shipped,
+        transfer_reminder_1: templates.transfer_reminder_1,
+        transfer_reminder_2: templates.transfer_reminder_2,
       });
       adopt(next);
       setResult({ kind: "success", text: "SMS ayarları kaydedildi." });

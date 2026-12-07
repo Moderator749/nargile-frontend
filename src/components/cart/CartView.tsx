@@ -115,6 +115,9 @@ function refreshProfile() {
  * `checkoutStep`: the same page at /checkout, where signing in from the cart lands —
  * opened at the delivery and payment steps rather than at the top of the cart.
  */
+/** The cart page's least height in every state (see the loading branch). */
+const CART_MIN_HEIGHT = "min-h-[100svh]";
+
 export function CartView({ checkoutStep = false }: { checkoutStep?: boolean } = {}) {
   const router = useRouter();
   const to = useLocalePath();
@@ -703,8 +706,11 @@ export function CartView({ checkoutStep = false }: { checkoutStep?: boolean } = 
     refreshProfile(); // points the order held are back
   }
 
+  // Every state of the page holds at least a screen: the footer stays below the
+  // fold while the saved cart loads, so nothing visible jumps when the lines, the
+  // empty-cart note or the add-on row arrive (/cart CLS 0.22–0.39 before 2026-12-07).
   if (!cartHydrated) {
-    return <main className="flex-1" aria-busy />;
+    return <main className={`flex-1 ${CART_MIN_HEIGHT}`} aria-busy />;
   }
 
   if (cardPayment) {
@@ -721,7 +727,7 @@ export function CartView({ checkoutStep = false }: { checkoutStep?: boolean } = 
 
   if (items.length === 0 && !submitting) {
     return (
-      <main className="flex-1 px-4">
+      <main className={`flex-1 px-4 ${CART_MIN_HEIGHT}`}>
         <EmptyCart />
       </main>
     );
@@ -731,7 +737,7 @@ export function CartView({ checkoutStep = false }: { checkoutStep?: boolean } = 
 
   return (
     <CheckoutErrorsProvider errors={fieldErrors}>
-    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
+    <main className={`mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 ${CART_MIN_HEIGHT}`}>
       {/* An export account is addressed in English, or in Arabic on an Arabic page. */}
       <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{quoteOnly ? t.export.title : t.view.title}</h1>
       <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">

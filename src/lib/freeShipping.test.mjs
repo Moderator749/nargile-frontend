@@ -19,14 +19,9 @@ test("the cart counts: a bowl with a set already in it ships free with the cart"
   assert.deepEqual(shippingState({ amount: 700, coal: false }, { amount: 2500, coal: 0 }, params), { kind: "free_with_cart" });
 });
 
-test("a coal-heavy cart is never promised free shipping, even over the threshold", () => {
-  // Coal 3,600 of 3,600: over the 50% rule; free only from the coal minimum, which needs the weights.
-  assert.deepEqual(shippingState({ amount: 3600, coal: true }, empty, params), { kind: "coal", remaining: 0 });
-  // A bowl added to a cart that is mostly coal.
-  assert.deepEqual(shippingState({ amount: 500, coal: false }, { amount: 2000, coal: 2000 }, params), { kind: "coal", remaining: 500 });
-});
-
-test("a little coal in a big cart does not hold free shipping back", () => {
+test("coal is no longer held back: a cart of coal ships free from the threshold (rule retired 2026-12-07)", () => {
+  assert.deepEqual(shippingState({ amount: 3600, coal: true }, empty, params), { kind: "free_here" });
+  assert.deepEqual(shippingState({ amount: 500, coal: false }, { amount: 2000, coal: 2000 }, params), { kind: "to_free", remaining: 500 });
   assert.deepEqual(shippingState({ amount: 400, coal: true }, { amount: 5000, coal: 0 }, params), { kind: "free_with_cart" });
 });
 

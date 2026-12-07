@@ -18,9 +18,17 @@ test("every own title fits a search result and every description a snippet", () 
 });
 
 test("the 2026-11-19 rollback shelves stay on their generated titles", () => {
-  for (const slug of ["celik-takimlar", "kozlukler", "klasik-takimlar", "bitkisel-urunler"]) {
+  for (const slug of ["celik-takimlar", "klasik-takimlar", "bitkisel-urunler"]) {
     for (const locale of ["tr", "en", "ar"]) assert.equal(categorySeo(slug, locale), undefined, `${locale}/${slug}`);
   }
+});
+
+test("/kozlukler: the 2026-12-07 'Nargile Közlükleri' test, Turkish only", () => {
+  const seo = categorySeo("kozlukler", "tr");
+  assert.equal(seo.title, "Nargile Közlükleri: Modeller ve Fiyatlar | Nargile Malzemesi");
+  assert.equal(seo.h1, "Nargile Közlükleri");
+  assert.equal(seo.absolute, true);
+  for (const locale of ["en", "ar"]) assert.equal(categorySeo("kozlukler", locale), undefined, locale);
 });
 
 test("a language's page takes only its own entry", () => {

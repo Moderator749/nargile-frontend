@@ -123,14 +123,8 @@ export const perksMessages = defineMessages({
     navLabel: "Ayrıcalıklar",
     range: (from: string, to: string) => `${from} – ${to} arası`,
     rangeFrom: (from: string) => `${from} ve üzeri`,
-    pieces: (n: number) => `${n} adet`,
-    kilos: (n: number) => `${n} kg`,
     shippingTitle: "Ücretsiz Kargo Avantajı",
     shippingThreshold: (threshold: string) => `**${threshold} ve üzeri** tüm perakende siparişlerinizde kargo tamamen ücretsizdir.`,
-    shippingCoal: (ratio: string, minimum: string) =>
-      `**Kömür siparişleri:** Kömür bedeli sepet tutarının ${ratio} oranını aşıyorsa, ücretsiz kargo için tek seferde en az **${minimum}** kömür alınması gerekir.`,
-    shippingMixed: (ratio: string, byQuantity: boolean, threshold: string) =>
-      `**Sepet dengesi:** Kömür bedelinin sepet tutarının ${ratio} oranını aşmadığı karma sepetlerde ayrıca ${byQuantity ? "adet" : "kilo"} şartı aranmaz; ${threshold} barajı yeterlidir.`,
     shippingNote:
       "Ücretsiz kargo koşullarını karşılamayan siparişler, kargo ücreti teslimatta alıcı tarafından ödenmek üzere (karşı ödemeli) gönderilir.",
     courierTitle: "İstanbul İçi VIP Kurye ile Hızlı Teslimat",
@@ -168,14 +162,8 @@ export const perksMessages = defineMessages({
     navLabel: "Perks",
     range: (from: string, to: string) => `of ${from} – ${to}`,
     rangeFrom: (from: string) => `of ${from} and above`,
-    pieces: (n: number) => `${n} pcs`,
-    kilos: (n: number) => `${n} kg`,
     shippingTitle: "Free Shipping",
     shippingThreshold: (threshold: string) => `Shipping is completely free on all retail orders of **${threshold} and above**.`,
-    shippingCoal: (ratio: string, minimum: string) =>
-      `**Charcoal orders:** If the charcoal makes up more than ${ratio} of the cart total, free shipping requires buying at least **${minimum}** of charcoal in a single order.`,
-    shippingMixed: (ratio: string, byQuantity: boolean, threshold: string) =>
-      `**Mixed carts:** In mixed carts where the charcoal makes up no more than ${ratio} of the cart total, there is no separate ${byQuantity ? "quantity" : "weight"} requirement; the ${threshold} threshold is enough.`,
     shippingNote:
       "Orders that don't meet the free shipping conditions are sent with the shipping fee payable by the recipient on delivery (cash on delivery for shipping).",
     courierTitle: "Fast VIP Courier Delivery Within Istanbul",
@@ -213,14 +201,8 @@ export const perksMessages = defineMessages({
     navLabel: "المزايا",
     range: (from: string, to: string) => `من ${from} إلى ${to}`,
     rangeFrom: (from: string) => `بقيمة ${from} فما فوق`,
-    pieces: (n: number) => `${n} قطعة`,
-    kilos: (n: number) => `${n} كغ`,
     shippingTitle: "ميزة الشحن المجاني",
     shippingThreshold: (threshold: string) => `الشحن مجاني تمامًا في جميع طلبات التجزئة **بقيمة ${threshold} فما فوق**.`,
-    shippingCoal: (ratio: string, minimum: string) =>
-      `**طلبات الفحم:** إذا تجاوزت قيمة الفحم نسبة ${ratio} من قيمة السلة، يُشترط للحصول على الشحن المجاني شراء **${minimum}** من الفحم على الأقل في طلب واحد.`,
-    shippingMixed: (ratio: string, byQuantity: boolean, threshold: string) =>
-      `**توازن السلة:** في السلال المختلطة التي لا تتجاوز فيها قيمة الفحم نسبة ${ratio} من قيمة السلة، لا يُشترط حدّ أدنى ${byQuantity ? "للكمية" : "للوزن"}؛ ويكفي بلوغ حدّ ${threshold}.`,
     shippingNote: "تُرسل الطلبات التي لا تستوفي شروط الشحن المجاني على أن يدفع المستلم رسوم الشحن عند التسليم (الشحن بالدفع عند الاستلام).",
     courierTitle: "توصيل سريع بمندوب VIP داخل إسطنبول",
     courierUrgent: "نوفّر توصيلًا سريعًا بمندوب على دراجة نارية لطلباتكم العاجلة داخل إسطنبول.",

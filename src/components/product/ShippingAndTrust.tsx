@@ -61,20 +61,16 @@ export function ShippingAndTrust({
     state = shippingState(
       {
         amount: unitPrice * Math.max(1, quantity),
-        coal: product.is_cart_rule_applied !== false,
         shipsFree: flaggedFree(product, dealLive, Math.max(1, quantity)),
       },
       {
         amount: others.reduce((sum, i) => sum + amount(i), 0),
-        coal: others.filter((i) => i.coal).reduce((sum, i) => sum + amount(i), 0),
         shipsFree: others.some(lineShipsFree),
       },
       params,
     );
   }
   const threshold = formatMoneyCompact(params.free_shipping_threshold);
-  const coalMinimum =
-    params.coal_rule_basis === "quantity" ? `${params.coal_min_quantity} adet` : `${Number(params.coal_min_kg)} kg`;
 
   const store = STORES.find((s) => s.slug === WHATSAPP_STORE);
   const asks = !!store?.whatsapp && unitPrice !== null && unitPrice >= WHATSAPP_ASK_FROM;
@@ -93,15 +89,10 @@ export function ShippingAndTrust({
               {state.kind === "free_here" ? t.freeHere : t.freeWithCart}
             </p>
           )}
-          {state && (state.kind === "to_free" || state.kind === "coal") && (
+          {state && state.kind === "to_free" && (
             <div className="flex min-h-11 items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] leading-snug text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-zinc-200">
               <Truck className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden />
-              <p>
-                {state.remaining > 0 ? t.toFree(threshold, formatMoney(state.remaining)) : t.freeOver(threshold)}
-                {state.kind === "coal" && (
-                  <span className="mt-0.5 block text-xs text-slate-500 dark:text-zinc-400">{t.coalNote(coalMinimum)}</span>
-                )}
-              </p>
+              <p>{t.toFree(threshold, formatMoney(state.remaining))}</p>
             </div>
           )}
         </div>

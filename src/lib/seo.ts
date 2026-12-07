@@ -288,14 +288,14 @@ const DELIVERY_TIME = {
 
 /**
  * Delivery in Turkey, on the offers that ship free: one unit at or above
- * `freeFrom` (the panel's "ücretsiz kargo limiti") does on its own — unless it
- * counts as coal, whose carts the "%50 Kuralı" can still send karşı ödemeli.
+ * `freeFrom` (the panel's "ücretsiz kargo limiti") does on its own, coal
+ * included (the coal "%50 Kuralı" was retired on 2026-12-07).
  * Below that the buyer pays the carrier on delivery at the carrier's own rate,
  * which no fixed figure here could honestly state, and a block without a rate
  * is no use to Google: those offers carry none (null).
  */
-function shippingJsonLd(price: number, coal: boolean, freeFrom: number | null) {
-  const free = freeFrom !== null && !coal && price >= freeFrom;
+function shippingJsonLd(price: number, freeFrom: number | null) {
+  const free = freeFrom !== null && price >= freeFrom;
   // Without a rate Google ignores the block and Search Console flags it
   // ("shippingRate" is required with shippingDestination and deliveryTime),
   // so an offer that cannot state one carries none.
@@ -457,7 +457,7 @@ export function productJsonLd(
   const availability = (inStock: boolean) =>
     inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock";
   const shipping = price
-    ? shippingJsonLd(Number(price.price_incl_tax), product.is_cart_rule_applied ?? true, terms.freeShippingFrom)
+    ? shippingJsonLd(Number(price.price_incl_tax), terms.freeShippingFrom)
     : undefined;
   const returns = returnPolicyJsonLd(locale);
 

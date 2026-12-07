@@ -405,12 +405,6 @@ export interface Product {
   /** Last edit of the product itself (ISO); the sitemap's <lastmod>. */
   updated_at?: string | null;
   /**
-   * "Sepet Kuralı": counts as coal for the cargo rule, so a cart of it may
-   * not ship free. Absent (older API) is read as coal by the shipping markup,
-   * which then promises nothing.
-   */
-  is_cart_rule_applied?: boolean;
-  /**
    * "Kargo Bedava" on the product sheet, with its "Adet şartı" (null = any),
    * and the Fırsat block's own pair, which holds while the deal price does.
    * A retail cart holding it ships free at any total (checkout_engine). Absent
@@ -448,7 +442,7 @@ export interface CatalogVariant {
   /** The "Renk" this variant is; null/absent on a product with no colour axis. */
   color_name?: string | null;
   attributes: Record<string, unknown> | null;
-  /** Its weight in kg, for the coal rule's minimum in a visitor's cart estimate; null when none is on record. */
+  /** Its weight in kg where recorded; null when none is on record. No shipping rule reads it. */
   weight_kg?: DecimalString | null;
   /**
    * Price for the caller's segment, always in TRY (what the cart charges); null
@@ -565,8 +559,6 @@ export interface CartLineItem extends CartItem {
   sku?: string;
   brand?: string | null;
   category?: string | null;
-  /** "Sepet Kuralı" (coal) for the free-shipping rule, so a product page can say what the cart will ship at. */
-  coal?: boolean;
   /**
    * From how many units this line ships the whole retail cart free by the
    * product's "Kargo Bedava" switch (lib/freeShippingBadge.freeShippingFrom);
@@ -574,8 +566,6 @@ export interface CartLineItem extends CartItem {
    * the server quote has the last word.
    */
   ships_free_from?: number | null;
-  /** The colour's weight (kg) for the coal rule's minimum; null/absent when none is on record (counts 0 kg, as on the server). */
-  weight_kg?: DecimalString | null;
 }
 
 /**
@@ -684,40 +674,21 @@ export interface CartItemBreakdown {
   stock_short?: boolean;
 }
 
-/** What the "%50 Kuralı" minimum counts: kilograms of coal, or units (adet). */
-export type CoalRuleBasis = "kg" | "quantity";
-
 /** Server-priced cart, returned by POST /orders/calculate-cart. */
-/** Why shipping is (or isn't) free — lets the cart explain the coal rules. */
+/** Why shipping is (or isn't) free — lets the cart explain who pays the carrier. */
 export interface ShippingBreakdown {
   /** The shop pays the carrier: nothing is collected from the buyer. */
   free: boolean;
   /** "Karşı ödemeli": the buyer pays the carrier (or courier) on delivery. */
   receiver_pays: boolean;
   /**
-   * coal_weight: the "%50 Kuralı" — coal (products with "Sepet Kuralı" on) is
-   * over coal_max_ratio of the cart and under the minimum: coal_min_kg, or
-   * coal_min_quantity when coal_rule_basis is "quantity".
    * freight: a nakliye ambarı, which collects its own fee from the receiver.
    * international: freight and customs, quoted after the order.
    * tier_price: a B2B account, whose price list does not include carriage, so
    * the free-shipping threshold never applies to it.
    */
-  reason: "free" | "below_threshold" | "coal_weight" | "freight" | "international" | "tier_price";
+  reason: "free" | "below_threshold" | "freight" | "international" | "tier_price";
   free_threshold: DecimalString;
-  coal_total: DecimalString;
-  /** Coal share of the subtotal, 0..1. */
-  coal_ratio: DecimalString;
-  coal_max_ratio: DecimalString;
-  coal_weight_kg: DecimalString;
-  coal_min_kg: DecimalString;
-  /** Some coal in the cart has no recorded weight (counts as 0 kg). */
-  coal_weight_unknown: boolean;
-  /** Which minimum the rule applies: kilograms or units (adet). */
-  coal_rule_basis: CoalRuleBasis;
-  /** Units of coal in the cart. */
-  coal_quantity: number;
-  coal_min_quantity: number;
 }
 
 export interface Cart {
@@ -968,7 +939,7 @@ export interface CommunicationDrivers {
 
 // ── SMS Ayarları (mirrors app/schemas/communication.py) ──────────────────────
 
-export type OrderSmsEvent = "order_placed" | "order_shipped";
+export type OrderSmsEvent = "order_placed" | "order_shipped" | "transfer_reminder_1" | "transfer_reminder_2";
 
 export interface SmsTemplate {
   enabled: boolean;
@@ -988,6 +959,8 @@ export interface SmsSettings {
   provider: string;
   order_placed: SmsTemplate;
   order_shipped: SmsTemplate;
+  transfer_reminder_1: SmsTemplate;
+  transfer_reminder_2: SmsTemplate;
   placeholders: Record<OrderSmsEvent, string[]>;
 }
 
@@ -999,6 +972,8 @@ export interface SmsSettingsWrite {
   clear_password?: boolean;
   order_placed: SmsTemplate;
   order_shipped: SmsTemplate;
+  transfer_reminder_1: SmsTemplate;
+  transfer_reminder_2: SmsTemplate;
 }
 
 export interface SmsTestResult {
@@ -1067,7 +1042,7 @@ export interface AdminVariant {
   color_name?: string | null;
   attributes: Record<string, unknown> | null;
   cost_price: DecimalString | null;
-  /** kg per unit (coal's 20 kg free-shipping rule); null = unknown. */
+  /** kg per unit where recorded; null = unknown. No shipping rule reads it. */
   weight_kg: DecimalString | null;
   prices: AdminVariantPrice[];
   inventory: { id: number; warehouse_type: WarehouseType; quantity: number }[];
@@ -1124,8 +1099,6 @@ export interface SheetRules {
   has_volume_discount: boolean;
   gives_points: boolean;
   can_use_points: boolean;
-  /** "Sepet Kuralı": the product counts as coal for the cargo rule (its category plays no part). */
-  is_cart_rule_applied: boolean;
   /** "Perakende TL kuruşlu kalsın": retail TL is kept as typed (7,50), not rounded up to whole lira. */
   allow_retail_kurus?: boolean;
 }
@@ -1770,14 +1743,6 @@ export interface ParameterTier {
 export interface StoreParameters {
   /** Retail carts from this subtotal ship on the shop. */
   free_shipping_threshold: DecimalString;
-  /** "%50 Kuralı": a coal-dominant cart ships free only from this much coal (kg), when it counts kilograms. */
-  coal_min_kg: DecimalString;
-  /** Coal worth more than this share (0..1) of the subtotal makes a cart coal-dominant. */
-  coal_max_ratio: DecimalString;
-  /** Which minimum the rule applies — only that one: coal_min_kg or coal_min_quantity. */
-  coal_rule_basis: CoalRuleBasis;
-  /** The minimum in units (adet), when the rule counts units. */
-  coal_min_quantity: number;
   /** Havale/EFT: judged on the subtotal, applied after the ciro discount. Ascending. */
   bank_transfer_tiers: ParameterTier[];
   /** "Ciro indirimi", on the subtotal. Ascending. */

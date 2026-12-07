@@ -26,7 +26,6 @@ export const BULK_RULES = [
   "has_volume_discount",
   "gives_points",
   "can_use_points",
-  "is_cart_rule_applied",
 ] as const;
 export type BulkRule = (typeof BULK_RULES)[number];
 

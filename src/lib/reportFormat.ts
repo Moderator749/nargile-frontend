@@ -68,7 +68,7 @@ export function summaryNotice(
   money: (amount: DecimalString) => string,
 ): string | null {
   if (excluded.orders > 0) {
-    const left = `${formatCount(excluded.orders)} Şube / Test siparişi (${money(excluded.amount)}) bilerek raporlara dahil edilmedi`;
+    const left = `${formatCount(excluded.orders)} Şube / Test veya yönetici hesabı siparişi (${money(excluded.amount)}) bilerek raporlara dahil edilmedi`;
     return paidOrders === 0
       ? `Bu dönemde sayılan ödenmiş sipariş yok: dönemdeki ${left}.`
       : `Bu dönemdeki ${left}.`;

@@ -12,6 +12,11 @@ const soldOut = (p: Pick<CatalogProduct, "variants">) => !p.variants.some((v) =>
 export const ALTERNATIVES_MAX = 8;
 /** Fewer than this many is not a choice; the shelf stays away. */
 export const ALTERNATIVES_MIN = 4;
+// A sold-out product's page ("Gelince Haber Ver") offers even a couple.
+export const PRODUCT_ALTERNATIVES_MIN = 2;
+
+/** Some colour of the product is sold out (in_stock false), so its page may need alternatives. */
+export const hasSoldOutColour = (p: Pick<CatalogProduct, "variants">) => p.variants.some((v) => v.in_stock === false);
 
 /**
  * Where a shelf's alternatives come from first, by its slug (the same kind of

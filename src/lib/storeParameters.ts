@@ -9,10 +9,6 @@ import type { DecimalString, ParameterTier, StoreParameters } from "@/types";
  */
 export const DEFAULT_STORE_PARAMETERS: StoreParameters = {
   free_shipping_threshold: "3000.00",
-  coal_min_kg: "20",
-  coal_max_ratio: "0.50",
-  coal_rule_basis: "kg",
-  coal_min_quantity: 20,
   bank_transfer_tiers: [
     { threshold: "1.00", rate: "0.05" },
     { threshold: "30000.00", rate: "0.07" },

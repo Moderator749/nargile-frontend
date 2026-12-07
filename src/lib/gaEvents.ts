@@ -109,6 +109,14 @@ export function trackViewItem(gaItem: GaItem): void {
   track("view_item", { currency: CURRENCY, value: gaItem.price ?? 0, items: [{ ...gaItem, quantity: 1 }] });
 }
 
+/**
+ * "Gelince Haber Ver" taken on a sold-out colour: which product and colour, and
+ * the channel chosen ("email" | "sms") — never the address or number itself.
+ */
+export function trackStockAlertSignup(itemId: string, itemName: string, channel: "email" | "sms"): void {
+  track("stock_alert_signup", { item_id: itemId, item_name: itemName, channel });
+}
+
 // ---------------------------------------------------------------- lists
 
 /** A product list as GA reports it: a stable id and a Turkish name, whatever the page's language. */

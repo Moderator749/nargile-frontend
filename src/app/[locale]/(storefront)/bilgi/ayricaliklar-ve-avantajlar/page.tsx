@@ -74,9 +74,6 @@ interface Perk {
 function perks(params: StoreParameters, m: PerksWords, locale: Locale): Perk[] {
   const rate = (value: string | number) => formatRate(value, locale);
   const threshold = tl(params.free_shipping_threshold);
-  const coalRatio = rate(params.coal_max_ratio);
-  const byQuantity = params.coal_rule_basis === "quantity";
-  const coalMinimum = byQuantity ? m.pieces(params.coal_min_quantity) : m.kilos(Number(params.coal_min_kg));
   const { loyalty } = params;
   const volume = ladder(params.volume_tiers, m, locale, m.volumeLine);
   const transfer = ladder(params.bank_transfer_tiers, m, locale, (range, r) => m.transferLine(range, r));
@@ -92,11 +89,7 @@ function perks(params: StoreParameters, m: PerksWords, locale: Locale): Perk[] {
       id: "ucretsiz-kargo",
       Icon: Truck,
       title: m.shippingTitle,
-      points: [
-        rich(m.shippingThreshold(threshold)),
-        rich(m.shippingCoal(coalRatio, coalMinimum)),
-        rich(m.shippingMixed(coalRatio, byQuantity, threshold)),
-      ],
+      points: [rich(m.shippingThreshold(threshold))],
       note: m.shippingNote,
     },
     {

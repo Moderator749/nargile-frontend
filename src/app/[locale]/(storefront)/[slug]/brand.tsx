@@ -6,6 +6,7 @@ import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/lib/i18n/config";
 import type { getI18n } from "@/lib/i18n/server";
 import { textToHtml } from "@/lib/richText";
 import { brandDescription, brandHref, metaDescription, pageMetadata } from "@/lib/seo";
+import { brandTitleName } from "@/lib/productSeo";
 import { getBrandProducts } from "@/lib/server/catalog";
 import type { Brand, CatalogProduct, Category } from "@/types";
 
@@ -50,7 +51,7 @@ function groupsOf(products: CatalogProduct[], categories: Category[]) {
 export async function brandMetadata(brand: Brand, { locale, t }: I18n): Promise<Metadata> {
   const { products } = await getBrandProducts(brand);
   return pageMetadata({
-    title: t.meta.brandTitle(brand.name),
+    title: t.meta.brandTitle(brandTitleName(brand)),
     description: ownDescription(brand, locale) ? metaDescription(brand.description) : brandDescription(brand, products, locale),
     href: brandHref(brand.slug),
     locale,

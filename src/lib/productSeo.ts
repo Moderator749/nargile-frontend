@@ -86,6 +86,18 @@ export function tidyBrand(brand: string | null | undefined): string | null {
     .replace(/(^|[\s-])(\p{Ll})/gu, (_, lead: string, letter: string) => lead + letter.toLocaleUpperCase("tr"));
 }
 
+/**
+ * Brands whose <title> (browser tab, search result) is in Title Case although
+ * the page shows the name as stored, in capitals (brand rule of 2026-11-23):
+ * "METSAN NARGILE Ürünleri…" read as shouting in the results. Approved for
+ * Metsan on 2026-12-07; the <h1> and every visible name stay as they are.
+ */
+export const TITLE_CASE_BRAND_SLUGS: ReadonlySet<string> = new Set(["metsan-nargile"]);
+
+/** The brand's name as its page's <title> says it. */
+export const brandTitleName = (brand: { slug: string; name: string }): string =>
+  TITLE_CASE_BRAND_SLUGS.has(brand.slug) ? (tidyBrand(brand.name) ?? brand.name) : brand.name;
+
 /** For comparing: lower case with the dotted and dotless i as one, letters and digits only ("SAMSARIS" = "Samsaris"). */
 const squash = (text: string) =>
   text.toLocaleLowerCase("tr").replace(/ı/g, "i").replace(/[^\p{L}\p{N}]/gu, "");

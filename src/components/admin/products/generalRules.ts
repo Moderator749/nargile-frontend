@@ -32,10 +32,4 @@ export const GENERAL_RULES: readonly { field: BulkRule; id: string; label: strin
   { field: "has_volume_discount", id: "rule-volume", label: "Sepet İndirimi", hint: VOLUME_DISCOUNT_HINT },
   { field: "gives_points", id: "rule-earn", label: "Sultan Puan Kazandırır" },
   { field: "can_use_points", id: "rule-spend", label: "Sultan Puan ile Alınabilir" },
-  {
-    field: "is_cart_rule_applied",
-    id: "rule-cart",
-    label: "Sepet Kuralı",
-    hint: "Açıkken ürün %50 kuralına girer: sepetin %50'sinden fazlasıysa ücretsiz kargo belirlenen parametre kuralıyla başlar.",
-  },
 ];

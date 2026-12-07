@@ -492,11 +492,22 @@ const LULE_ALT: Record<Locale, Record<string, CategorySeo>> = {
   },
 };
 
-// 2026-11-19 rollback test: celik-takimlar, kozlukler, klasik-takimlar and
-// bitkisel-urunler are back on the generated title and intro description they
+// 2026-11-19 rollback test: celik-takimlar, klasik-takimlar and
+// bitkisel-urunler (and kozlukler until 2026-12-07) are back on the generated title and intro description they
 // had before 2026-11-11 (their impressions fell 40–75% the day after their own
 // titles went live). Re-add one only after comparing Search Console again.
 export const CATEGORY_SEO: Record<string, CategorySeo> = {
+  // 2026-12-07 tracked test (growth audit A5): the shelf's name "Isı Yönetim
+  // Araçları" never says "közlük", while "közlük" / "nargile közlük" draw about
+  // 1,550 impressions at positions 14–19. Compare in Search Console from
+  // 2026-12-21 before touching it again; the menu and trail keep the DB name.
+  kozlukler: {
+    title: "Nargile Közlükleri: Modeller ve Fiyatlar | Nargile Malzemesi",
+    description:
+      "Nargile közlükleri ve ısı yönetim cihazları (HMD): Legend, Maxx Royal, Copper Balance ve Alpha modelleri; alüminyum, çelik ve bakır közlük çeşitleri.",
+    absolute: true,
+    h1: "Nargile Közlükleri",
+  },
   // "nargile takımı" (10.5k real impressions in 90 days, position 8–11 until the
   // 2026-10-29 address change, 15–35 after) and "nargile takımı fiyatları": the
   // hub is their page. Within 60 characters, and the shop's name as every page has it.

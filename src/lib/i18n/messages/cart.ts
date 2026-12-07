@@ -185,7 +185,7 @@ export const cartMessages = defineMessages({
       freeShippingOf: (have: string, of: string) => `${have} / ${of} TL`,
       toNextTier: (remaining: string, rate: string) => `${remaining} daha ekleyin, ${rate} sepet indirimi kazanın`,
       guestEstimate:
-        "Bireysel alışveriş kurallarıyla tahmini tutardır; kesin tutar ödeme adımında hesaplanır. Firma hesaplarında kendi fiyat listeniz geçerlidir. Kömür ağırlıklı sepetlerde ücretsiz kargo koşulludur.",
+        "Bireysel alışveriş kurallarıyla tahmini tutardır; kesin tutar ödeme adımında hesaplanır. Firma hesaplarında kendi fiyat listeniz geçerlidir.",
       exclVat: "(KDV hariç)",
       inclVat: "(KDV dahil)",
       havaleDiscount: (rate: string) => `Havale/EFT indirimi (−${rate})`,
@@ -208,7 +208,7 @@ export const cartMessages = defineMessages({
       pointsOnPaid: (money: string) => `Kullandığınız Sultan Puan düşüldükten sonra kalan ${money} ürün tutarı üzerinden hesaplanır.`,
       calculating: "Kargo ve indirimler hesaplanıyor…",
       guestNote: (threshold: string) =>
-        `Ciro ve havale indirimleri ödeme adımında hesaplanır; firma hesapları kendi fiyatlarını giriş yaparak görür. ${threshold} üzeri kargo ücretsiz (kömürde koşullu); altında gönderim ücreti teslimatta alıcı tarafından ödenir.`,
+        `Ciro ve havale indirimleri ödeme adımında hesaplanır; firma hesapları kendi fiyatlarını giriş yaparak görür. ${threshold} üzeri kargo ücretsiz; altında gönderim ücreti teslimatta alıcı tarafından ödenir.`,
       markedProducts: (hint: string) => `${hint}, işaretli ürünlerde`,
       /** A visitor's button: on to /checkout, where they sign in or go on as a guest. */
       signIn: "Ödemeye Geç",
@@ -226,11 +226,6 @@ export const cartMessages = defineMessages({
       tierPrice:
         "Gönderim ücreti sipariş tutarınıza eklenmez; teslimatta kargo görevlisine ödenir. Fiyat listenize kargo dahil değildir.",
       receiverPaysNote: "Gönderim ücreti sipariş tutarınıza eklenmez; teslimatta kargo görevlisine ödenir.",
-      coalQuantity: (min: number, have: number) =>
-        `Kömür ağırlıklı siparişlerde ücretsiz kargo için en az ${min} adet kömür gereklidir. Sepetinizde ${have} adet var; gönderim ücreti teslimatta alıcı tarafından ödenir.`,
-      coalKg: (min: string, have: string) =>
-        `Kömür ağırlıklı siparişlerde ücretsiz kargo için en az ${min} kg kömür gereklidir. Sepetinizde ${have} kg var; gönderim ücreti teslimatta alıcı tarafından ödenir.`,
-      coalUnknown: "Bazı kömürlerin ağırlığı tanımlı değil; bunlar 0 kg sayılır.",
       volumeNudge: (remaining: string, rate: string) =>
         `${remaining} daha ekleyin, ${rate} ciro indirimi otomatik uygulansın.`,
     },
@@ -361,7 +356,7 @@ export const cartMessages = defineMessages({
       freeShippingOf: (have: string, of: string) => `${have} / ${of} TL`,
       toNextTier: (remaining: string, rate: string) => `Add ${remaining} more for a ${rate} basket discount`,
       guestEstimate:
-        "An estimate by the rules for individual orders; the exact amount is worked out at checkout. Business accounts are charged their own price list. Free shipping on coal-heavy carts has conditions.",
+        "An estimate by the rules for individual orders; the exact amount is worked out at checkout. Business accounts are charged their own price list.",
       exclVat: "(excl. VAT)",
       inclVat: "(incl. VAT)",
       havaleDiscount: (rate: string) => `Bank transfer discount (−${rate})`,
@@ -384,7 +379,7 @@ export const cartMessages = defineMessages({
       pointsOnPaid: (money: string) => `Worked out on the ${money} of goods left after the Sultan Puan you use.`,
       calculating: "Calculating shipping and discounts…",
       guestNote: (threshold: string) =>
-        `Volume and bank transfer discounts are calculated at checkout; business accounts see their own prices once signed in. Shipping is free over ${threshold} (conditions apply to charcoal); below that, the recipient pays for shipping on delivery.`,
+        `Volume and bank transfer discounts are calculated at checkout; business accounts see their own prices once signed in. Shipping is free over ${threshold}; below that, the recipient pays for shipping on delivery.`,
       markedProducts: (hint: string) => `${hint}, on marked products`,
       signIn: "Proceed to Checkout",
       openingPayment: "Opening the payment page…",
@@ -401,11 +396,6 @@ export const cartMessages = defineMessages({
       tierPrice:
         "Shipping is not added to your order total; you pay the courier on delivery. Your price list does not include shipping.",
       receiverPaysNote: "Shipping is not added to your order total; you pay the courier on delivery.",
-      coalQuantity: (min: number, have: number) =>
-        `Orders made up mostly of charcoal need at least ${min} pcs of charcoal for free shipping. Your cart has ${have} pcs; the recipient pays for shipping on delivery.`,
-      coalKg: (min: string, have: string) =>
-        `Orders made up mostly of charcoal need at least ${min} kg of charcoal for free shipping. Your cart has ${have} kg; the recipient pays for shipping on delivery.`,
-      coalUnknown: "Some charcoal products have no weight set; they count as 0 kg.",
       volumeNudge: (remaining: string, rate: string) =>
         `Add ${remaining} more and a ${rate} volume discount is applied automatically.`,
     },
@@ -537,7 +527,7 @@ export const cartMessages = defineMessages({
       freeShippingOf: (have: string, of: string) => `${have} / ${of} TL`,
       toNextTier: (remaining: string, rate: string) => `أضف ${remaining} لتحصل على خصم سلة ${rate}`,
       guestEstimate:
-        "مبلغ تقديري وفق قواعد الطلبات الفردية؛ يُحسب المبلغ النهائي في خطوة الدفع. تُطبَّق على حسابات الشركات قائمة أسعارها الخاصة. الشحن المجاني لسلال الفحم مشروط.",
+        "مبلغ تقديري وفق قواعد الطلبات الفردية؛ يُحسب المبلغ النهائي في خطوة الدفع. تُطبَّق على حسابات الشركات قائمة أسعارها الخاصة.",
       exclVat: "(غير شامل الضريبة)",
       inclVat: "(شامل الضريبة)",
       havaleDiscount: (rate: string) => `خصم التحويل البنكي (${rate})`,
@@ -560,7 +550,7 @@ export const cartMessages = defineMessages({
       pointsOnPaid: (money: string) => `تُحتسب على مبلغ ${money} المتبقي من قيمة المنتجات بعد خصم نقاط Sultan Puan المستخدمة.`,
       calculating: "جارٍ حساب الشحن والخصومات…",
       guestNote: (threshold: string) =>
-        `تُحتسب خصومات حجم المشتريات والتحويل البنكي في خطوة الدفع، وترى حسابات الشركات أسعارها بعد تسجيل الدخول. الشحن مجاني فوق ${threshold} (بشروط للفحم)؛ وما دون ذلك يدفع المستلم رسوم الشحن عند التسليم.`,
+        `تُحتسب خصومات حجم المشتريات والتحويل البنكي في خطوة الدفع، وترى حسابات الشركات أسعارها بعد تسجيل الدخول. الشحن مجاني فوق ${threshold}؛ وما دون ذلك يدفع المستلم رسوم الشحن عند التسليم.`,
       markedProducts: (hint: string) => `${hint}، على المنتجات المميزة`,
       signIn: "متابعة الدفع",
       openingPayment: "جارٍ فتح صفحة الدفع…",
@@ -576,11 +566,6 @@ export const cartMessages = defineMessages({
       internationalNote: "تُحدَّد تكاليف الشحن الدولي والجمارك بعد الطلب وتُفوتَر بشكل منفصل.",
       tierPrice: "لا تُضاف رسوم الشحن إلى إجمالي طلبك؛ تُدفع لمندوب الشحن عند التسليم. قائمة أسعارك لا تشمل الشحن.",
       receiverPaysNote: "لا تُضاف رسوم الشحن إلى إجمالي طلبك؛ تُدفع لمندوب الشحن عند التسليم.",
-      coalQuantity: (min: number, have: number) =>
-        `تحتاج الطلبات التي يغلب عليها الفحم إلى ${min} قطعة فحم على الأقل للشحن المجاني. في سلتك ${have} قطعة؛ يدفع المستلم رسوم الشحن عند التسليم.`,
-      coalKg: (min: string, have: string) =>
-        `تحتاج الطلبات التي يغلب عليها الفحم إلى ${min} كغ من الفحم على الأقل للشحن المجاني. في سلتك ${have} كغ؛ يدفع المستلم رسوم الشحن عند التسليم.`,
-      coalUnknown: "بعض منتجات الفحم ليس لها وزن محدد؛ تُحتسب بوزن 0 كغ.",
       volumeNudge: (remaining: string, rate: string) =>
         `أضف منتجات بقيمة ${remaining} ليُطبَّق خصم حجم المشتريات ${rate} تلقائيًا.`,
     },

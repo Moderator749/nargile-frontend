@@ -24,11 +24,7 @@ export function cartLineFor(
     sku: variant.sku,
     brand: product.brand,
     category: opts.category ?? null,
-    // Absent on an older API is read as coal, as the shipping rule reads it: promise nothing.
-    coal: product.is_cart_rule_applied !== false,
     // The product's own "Kargo Bedava", for the visitor's shipping estimate.
     ships_free_from: freeShippingFrom(product, opts.saleLive),
-    // Its weight, for the coal rule's minimum in the visitor's estimate.
-    weight_kg: variant.weight_kg ?? null,
   };
 }

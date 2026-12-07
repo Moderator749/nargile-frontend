@@ -19,11 +19,11 @@ test("every panel admin opens Raporlar; staff and customers do not", () => {
 test("a period whose only sales were a branch's says so instead of a bare 0", () => {
   assert.equal(
     summaryNotice(0, { orders: 1, amount: "2600.00" }, money),
-    "Bu dönemde sayılan ödenmiş sipariş yok: dönemdeki 1 Şube / Test siparişi (2600.00 TL) bilerek raporlara dahil edilmedi.",
+    "Bu dönemde sayılan ödenmiş sipariş yok: dönemdeki 1 Şube / Test veya yönetici hesabı siparişi (2600.00 TL) bilerek raporlara dahil edilmedi.",
   );
   assert.equal(
     summaryNotice(5, { orders: 2, amount: "50100.00" }, money),
-    "Bu dönemdeki 2 Şube / Test siparişi (50100.00 TL) bilerek raporlara dahil edilmedi.",
+    "Bu dönemdeki 2 Şube / Test veya yönetici hesabı siparişi (50100.00 TL) bilerek raporlara dahil edilmedi.",
   );
   assert.match(summaryNotice(0, { orders: 0, amount: "0.00" }, money), /ödenmiş sipariş yok/);
   assert.equal(summaryNotice(3, { orders: 0, amount: "0.00" }, money), null);

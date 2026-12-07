@@ -15,7 +15,7 @@ import { TransferDetails } from "@/components/payment/TransferDetails";
 import { PaymentBadges } from "@/components/payment/PaymentBadges";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { coalInCart, estimateCart } from "@/lib/cartEstimate";
+import { estimateCart } from "@/lib/cartEstimate";
 import { lineShipsFree } from "@/lib/freeShippingBadge";
 import { useCartStore } from "@/store/useCartStore";
 import { formatMoney } from "@/lib/format";
@@ -105,21 +105,16 @@ function Row({ label, value, tone }: { label: ReactNode; value: string; tone?: "
   );
 }
 
-const kg = (value: string, locale: Locale) =>
-  Number(value).toLocaleString(INTL_LOCALE[locale], { maximumFractionDigits: 1 });
-
 /**
  * Explains the shipping line: when the shop pays the carrier, and when the buyer
  * pays it on delivery ("karşı ödemeli") instead — the cart is never charged
  * carriage. Below the free shipping threshold, and once past it, that is the
  * same card the cart shows a visitor (`FreeShippingProgress`), so the cart and
- * the checkout step read alike. The coal note only appears for coal-dominant
- * carts under the coal minimum. Every figure comes from the quote, i.e. from
+ * the checkout step read alike. Every figure comes from the quote, i.e. from
  * the live parameters.
  */
 function ShippingNote({ quote }: { quote: Cart }) {
   const t = useMessages(cartMessages).summary;
-  const locale = useLocale();
   const s = quote.shipping;
   if (s.reason === "freight" || s.reason === "international") {
     const note = s.reason === "freight" ? t.freightNote : t.internationalNote;
@@ -149,29 +144,13 @@ function ShippingNote({ quote }: { quote: Cart }) {
         ? // Free shipping is a retail promotion: a tier price does not include
           // carriage, so there is no threshold to nudge towards.
           t.tierPrice
-        : s.reason === "below_threshold"
-          ? t.receiverPaysNote
-          : s.coal_rule_basis === "quantity"
-            ? t.coalQuantity(s.coal_min_quantity, s.coal_quantity)
-            : t.coalKg(kg(s.coal_min_kg, locale), kg(s.coal_weight_kg, locale));
+        : t.receiverPaysNote;
   if (!message) return null;
 
-  const coal = s.reason === "coal_weight";
   return (
-    <div
-      className={`flex gap-2 rounded-xl px-3 py-2.5 text-xs leading-5 ${
-        coal
-          ? "bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30"
-          : "bg-slate-50 text-slate-600 dark:bg-white/5 dark:text-zinc-300"
-      }`}
-    >
+    <div className="flex gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-xs leading-5 text-slate-600 dark:bg-white/5 dark:text-zinc-300">
       <Truck className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-      <p>
-        {message}
-        {coal && s.coal_rule_basis === "kg" && s.coal_weight_unknown && (
-          <span className="block opacity-80">{t.coalUnknown}</span>
-        )}
-      </p>
+      <p>{message}</p>
     </div>
   );
 }
@@ -326,10 +305,7 @@ function GuestEstimate({ subtotal, params }: { subtotal: number; params: StorePa
   const locale = useLocale();
   // A line whose product ships free ("Kargo Bedava") frees the whole cart, as checkout has it.
   const shipsFree = useCartStore((s) => s.items.some(lineShipsFree));
-  const items = useCartStore((s) => s.items);
-  // The "%50 Kuralı" too, so a coal-heavy cart is never shown free when checkout would not make it so.
-  const e = estimateCart(subtotal, params, { shipsFree, coal: coalInCart(items) });
-  const held = e.coalHeld;
+  const e = estimateCart(subtotal, params, { shipsFree });
   // Within reach only, as for a signed-in cart (VolumeNudge).
   const nudge = e.nextTier && e.nextTier.remaining <= e.nextTier.threshold / 3 ? e.nextTier : null;
   return (
@@ -346,19 +322,7 @@ function GuestEstimate({ subtotal, params }: { subtotal: number; params: StorePa
         </dd>
       </div>
       <div className="space-y-2 pt-1">
-        {held ? (
-          <p className="flex gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30">
-            <Truck className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-            <span>
-              {held.basis === "quantity"
-                ? t.coalQuantity(held.minimum, held.have)
-                : t.coalKg(kg(String(held.minimum), locale), kg(String(held.have), locale))}
-              {held.basis === "kg" && held.weightUnknown && <span className="block opacity-80">{t.coalUnknown}</span>}
-            </span>
-          </p>
-        ) : (
-          <FreeShippingProgress subtotal={e.subtotal} threshold={e.shippingThreshold} done={e.freeShipping} />
-        )}
+        <FreeShippingProgress subtotal={e.subtotal} threshold={e.shippingThreshold} done={e.freeShipping} />
         {nudge && (
           <p className="flex gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs leading-5 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
             <TrendingUp className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
