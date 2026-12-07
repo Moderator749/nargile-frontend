@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Form from "next/form";
+import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 
 import { useLocalePath } from "@/components/i18n/navigation";
@@ -48,6 +49,7 @@ export function SearchField({
     return () => document.removeEventListener("pointerdown", away);
   }, [open, inline]);
 
+  const router = useRouter();
   const shown = (inline || open) && data !== null;
   const done = () => {
     setOpen(false);
@@ -56,7 +58,18 @@ export function SearchField({
   };
 
   return (
-    <Form ref={box} action={to("/catalog")} role="search" onSubmit={done} className={`relative ${className}`}>
+    // Not prefetched on sight: next/form would fetch the whole static
+    // catalogue (~130 KB) on every page the header is on; it is fetched once
+    // the visitor turns to the search (lib/prefetch, 2026-12-07).
+    <Form
+      ref={box}
+      action={to("/catalog")}
+      prefetch={false}
+      onFocus={() => router.prefetch(to("/catalog"))}
+      role="search"
+      onSubmit={done}
+      className={`relative ${className}`}
+    >
       <label htmlFor={id} className="sr-only">
         {t.nav.searchLabel}
       </label>
