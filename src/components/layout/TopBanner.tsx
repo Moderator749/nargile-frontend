@@ -26,9 +26,9 @@ export const WELCOME = chromeMessages.tr.welcome;
  * how a banner looks; that was the bug this replaced, a hard-coded red strip
  * with a party popper on it, celebrating 10 Kasım.
  *
- * The strip is always there and always one line tall, so it can never push the
- * page around: the welcome renders with the HTML, and the live banner replaces
- * it once it is read. Reading it in the browser rather than on the server is
+ * The strip is always there, so it can never push the page around: it
+ * renders with the HTML one line tall and empty, and the live banner (or,
+ * with none, the welcome) fills it once it is read. Reading it in the browser rather than on the server is
  * what keeps every page statically rendered while the message stays current.
  *
  * When the banner on show ends while the visitor is here — a scheduled
@@ -43,6 +43,11 @@ export function TopBanner() {
   // the homepage translation memory.
   const cms = useCmsText();
   const [round, setRound] = useState(0);
+  // Until /banners/active answers, the strip is drawn one line tall with no
+  // text: the welcome wraps to two lines on a phone (61px) and the live
+  // banner is one (49px), so drawing the welcome first and swapping moved the
+  // whole page up 12px (home CLS 0.013, 2026-12-07).
+  const [answered, setAnswered] = useState(false);
   const expired = useCallback(() => {
     setLive(null);
     setRound((n) => n + 1);
@@ -60,6 +65,9 @@ export function TopBanner() {
       })
       .catch(() => {
         // Non-critical: the welcome stands.
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setAnswered(true);
       });
     return () => controller.abort();
   }, [round]);
@@ -74,7 +82,7 @@ export function TopBanner() {
   // gradient, and no icon to read anything into.
   return (
     <AnnouncementBar
-      message={m.welcomeOffer(formatMoneyCompact(params.free_shipping_threshold))}
+      message={answered ? m.welcomeOffer(formatMoneyCompact(params.free_shipping_threshold)) : ""}
       backgroundStyle={DEFAULT_BANNER_STYLE}
       bgImageUrl={null}
       icon="none"
