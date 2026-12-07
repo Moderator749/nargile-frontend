@@ -16,7 +16,7 @@ import { uiMessages } from "@/lib/i18n/messages/layout";
  *   or a carousel can trap its `position: fixed`.
  * - The overlay follows the visual viewport (window.visualViewport), so when
  *   the keyboard opens the sheet sits above it, field and button in sight.
- * - `dvh`, never `vh`; the bottom padding clears Safari's toolbar and the home
+ * - `dvh`, never `vh`; the bottom padding (2.5rem + the safe area) clears Safari's toolbar and the home
  *   indicator (`env(safe-area-inset-bottom)`).
  * - No slide-in: the sheet is drawn whole, never caught half-way.
  * - Escape and the backdrop close it; focus stays inside and goes back to the
@@ -106,7 +106,7 @@ export function BottomSheet({
         aria-modal="true"
         aria-labelledby={headingId}
         tabIndex={-1}
-        className="max-h-[85dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-white pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-zinc-900 shadow-xl outline-none sm:max-w-md sm:rounded-2xl dark:bg-zinc-900 dark:text-zinc-100"
+        className="max-h-[85dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-white pb-[calc(2.5rem+env(safe-area-inset-bottom))] text-zinc-900 shadow-xl outline-none sm:max-w-md sm:rounded-2xl dark:bg-zinc-900 dark:text-zinc-100"
       >
         <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-zinc-200 bg-white px-5 py-4 dark:border-white/10 dark:bg-zinc-900">
           <h2 id={headingId} className="text-base font-bold tracking-tight">
