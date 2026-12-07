@@ -1,10 +1,11 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { useLocale } from "@/components/i18n/LocaleProvider";
 import { usePagePath } from "@/components/i18n/navigation";
 import Link from "@/components/i18n/Link";
+import { localePath } from "@/lib/i18n/config";
 import { navLabel, type ResolvedNav } from "@/lib/storefrontNav";
 
 /**
@@ -28,6 +29,11 @@ const ACCENT = `${ROW} text-red-700 hover:bg-white dark:text-red-400 dark:hover:
  * Shared by the sidebar and the phone drawer so the two cannot drift apart.
  * The row the visitor is on is marked — matched on the path for a category page
  * and on the search for a brand, which is how those entries link.
+ *
+ * Fetched ahead on the shopper's intent (pointer over, finger down, focus),
+ * not on sight: each row is a whole category page (~75–80 KB), and the open
+ * column put about 2 MB of them on the wire of every /mr-wood view on a
+ * desktop (Lighthouse, 2026-12-07). Same pattern as lib/prefetch's ON_INTENT.
  */
 export function CategoryList({
   items,
@@ -41,6 +47,9 @@ export function CategoryList({
   const pathname = usePagePath();
   const locale = useLocale();
   const query = useSearchParams().get("q");
+  const router = useRouter();
+  // prefetch={false} also stops next/link's own hover prefetch: done here instead.
+  const warm = (href: string) => router.prefetch(localePath(locale, href));
 
   const isCurrent = ({ href }: ResolvedNav) => {
     const [path, search] = href.split("?");
@@ -58,6 +67,10 @@ export function CategoryList({
           <li key={`${item.href}-${i}`} className="border-b border-border last:border-0">
             <Link
               href={item.href}
+              prefetch={false}
+              onPointerEnter={() => warm(item.href)}
+              onTouchStart={() => warm(item.href)}
+              onFocus={() => warm(item.href)}
               onClick={onNavigate}
               aria-current={current ? "page" : undefined}
               className={current ? CURRENT : item.accent ? ACCENT : ITEM}
