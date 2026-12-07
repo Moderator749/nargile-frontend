@@ -48,7 +48,7 @@ export function FulfillmentMark({ o }: { o: AdminOrder }) {
   if (o.cargo_key)
     return (
       <span className="whitespace-nowrap text-xs text-slate-500 dark:text-zinc-400" title={`Kargo anahtarı ${o.cargo_key}`}>
-        Şubeye teslim bekleniyor
+        Kargoya verilecek
       </span>
     );
   return <span className="whitespace-nowrap text-xs text-slate-500 dark:text-zinc-400">Kargoya verildi</span>;
