@@ -28,3 +28,19 @@ export function prefetchByDefault(path: string): boolean {
   const bare = path.split(/[?#]/)[0] ?? "";
   return !ON_DEMAND.some((root) => bare === root || bare.startsWith(`${root}/`));
 }
+
+/**
+ * Pages fetched on the shopper's intent (pointer over, finger down, focus)
+ * rather than on sight. Both are static, so next/link's sight-prefetch takes
+ * the whole page: the homepage (~111 KB) from the logo and the catalogue
+ * (~72 KB) from the tab bar, on every page view — an empty /cart on a phone
+ * spent its first second on them (Lighthouse, 2026-12-07). The categories and
+ * products (a ~1 KB shell each) still go on sight.
+ */
+const ON_INTENT = ["/", "/catalog"];
+
+/** Whether a site path is prefetched on intent instead of on sight. */
+export function prefetchOnIntent(path: string): boolean {
+  const bare = path.split(/[?#]/)[0] ?? "";
+  return ON_INTENT.includes(bare);
+}

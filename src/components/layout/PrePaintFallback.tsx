@@ -3,6 +3,7 @@
 import { useLayoutEffect } from "react";
 
 import { AUTH_HINT_SCRIPT } from "@/lib/auth";
+import { CART_HINT_SCRIPT } from "@/lib/cartHint";
 import { SIDEBAR_SCRIPT } from "@/lib/sidebar";
 import { THEME_SCRIPT } from "@/lib/theme";
 
@@ -17,7 +18,7 @@ import { THEME_SCRIPT } from "@/lib/theme";
  */
 export function PrePaintFallback() {
   useLayoutEffect(() => {
-    for (const script of [THEME_SCRIPT, AUTH_HINT_SCRIPT, SIDEBAR_SCRIPT]) new Function(script)();
+    for (const script of [THEME_SCRIPT, AUTH_HINT_SCRIPT, CART_HINT_SCRIPT, SIDEBAR_SCRIPT]) new Function(script)();
   }, []);
   return null;
 }

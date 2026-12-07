@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import { syncCartHint } from "@/lib/cartHint";
 import { withRestored } from "@/lib/cartRestore";
 import { cartItem, trackCartChange } from "@/lib/gaEvents";
 import type { CartLineItem, UUID } from "@/types";
@@ -120,3 +121,11 @@ export const useCartStore = create<CartState>()(
 
 export const selectCartCount = (state: CartState) =>
   state.items.reduce((sum, i) => sum + i.quantity, 0);
+
+// The server's hint for /cart (lib/cartHint): every change after the stored
+// cart is read back. Not before: the empty start state is not the visitor's cart.
+if (typeof window !== "undefined") {
+  useCartStore.subscribe((state) => {
+    if (useCartStore.persist.hasHydrated()) syncCartHint(state.items.length > 0);
+  });
+}

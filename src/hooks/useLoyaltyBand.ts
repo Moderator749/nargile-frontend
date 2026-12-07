@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-import { fetchStoreParameters } from "@/lib/settingsApi";
+import { readStoreParameters } from "@/hooks/useStoreParameters";
 import { DEFAULT_STORE_PARAMETERS } from "@/lib/storeParameters";
 import type { LoyaltyBand } from "@/lib/sultanPuan";
 import type { StoreParameters } from "@/types";
@@ -16,7 +16,7 @@ const listeners = new Set<() => void>();
 function load() {
   if (known || asking) return;
   asking = true;
-  fetchStoreParameters()
+  readStoreParameters() // the same read as useStoreParameters: one request per page
     .then((params) => {
       known = params;
       listeners.forEach((listener) => listener());

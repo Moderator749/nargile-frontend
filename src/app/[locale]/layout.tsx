@@ -5,6 +5,7 @@ import "../globals.css";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { StoreHydration } from "@/components/StoreHydration";
 import { AUTH_HINT_SCRIPT } from "@/lib/auth";
+import { CART_HINT_SCRIPT } from "@/lib/cartHint";
 import { geistMono, geistSans } from "@/lib/fonts";
 import { DIRECTION, LOCALES, OG_LOCALE, isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -83,6 +84,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
       <head>
         <script id="theme" dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script id="auth-hint" dangerouslySetInnerHTML={{ __html: AUTH_HINT_SCRIPT }} />
+        <script id="cart-hint" dangerouslySetInnerHTML={{ __html: CART_HINT_SCRIPT }} />
         {/* The category slugs first: a category's page and a product's share /<slug>. */}
         <script id="shelves" dangerouslySetInnerHTML={{ __html: shelvesScript(shelves) }} />
         <script id="sidebar-state" dangerouslySetInnerHTML={{ __html: SIDEBAR_SCRIPT }} />

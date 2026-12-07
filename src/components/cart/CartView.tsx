@@ -118,7 +118,14 @@ function refreshProfile() {
 /** The cart page's least height in every state (see the loading branch). */
 const CART_MIN_HEIGHT = "min-h-[100svh]";
 
-export function CartView({ checkoutStep = false }: { checkoutStep?: boolean } = {}) {
+export function CartView({
+  checkoutStep = false,
+  serverEmpty = false,
+}: {
+  checkoutStep?: boolean;
+  /** No lines by the cart cookie (lib/cartHint): the empty page drawn before hydration. */
+  serverEmpty?: boolean;
+} = {}) {
   const router = useRouter();
   const to = useLocalePath();
   const locale = useLocale();
@@ -710,6 +717,15 @@ export function CartView({ checkoutStep = false }: { checkoutStep?: boolean } = 
   // fold while the saved cart loads, so nothing visible jumps when the lines, the
   // empty-cart note or the add-on row arrive (/cart CLS 0.22–0.39 before 2026-12-07).
   if (!cartHydrated) {
+    // An empty cart by the cookie is drawn by the server at once (its LCP),
+    // the same page the browser's copy then confirms.
+    if (serverEmpty && !checkoutStep) {
+      return (
+        <main className={`flex-1 px-4 ${CART_MIN_HEIGHT}`}>
+          <EmptyCart />
+        </main>
+      );
+    }
     return <main className={`flex-1 ${CART_MIN_HEIGHT}`} aria-busy />;
   }
 

@@ -161,7 +161,6 @@ export function Navbar({
                 suggestions first, so a tap always shows an answer. */}
             <Link
               href="/"
-              prefetch
               aria-label={t.nav.homeAria}
               onClick={(event) => {
                 openDrawer(false);

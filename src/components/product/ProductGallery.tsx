@@ -129,7 +129,9 @@ export function ProductGallery({
         {/* A photo opens full screen from anywhere on it (photos come first
             among the slides, so the slide's index is the photo's); the expand
             button in the corner says so. Outside the dimmed media, under the
-            arrows. */}
+            arrows. In the top start corner: the bottom end is where the
+            floating WhatsApp button sits on a phone (it covered this one,
+            2026-12-07) and the top end holds the "Kargo Bedava" badge. */}
         {current.kind === "image" && (
           <button
             type="button"
@@ -139,7 +141,7 @@ export function ProductGallery({
           >
             <span
               aria-hidden
-              className="absolute bottom-3 end-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-zinc-900 shadow-md ring-1 ring-inset ring-black/[0.06] backdrop-blur transition-transform duration-200 motion-safe:group-hover/zoom:scale-110"
+              className="absolute start-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-zinc-900 shadow-md ring-1 ring-inset ring-black/[0.06] backdrop-blur transition-transform duration-200 motion-safe:group-hover/zoom:scale-110"
             >
               <Expand className="h-4 w-4" />
             </span>

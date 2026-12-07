@@ -69,6 +69,15 @@ const nextConfig: NextConfig = {
   htmlLimitedBots: /.*/,
 
   /*
+   * The stylesheet (Tailwind, ~41 KB) in the HTML's <head> instead of a
+   * render-blocking <link>: a first visit on a phone — most of the shop's
+   * search traffic — paints without a second round trip. Returning visitors
+   * download it with each page instead of from cache; measured as a net gain
+   * on mobile LCP (Lighthouse, 2026-12-07, exports/audit-2026-12-07/…/faz2).
+   */
+  experimental: { inlineCss: true },
+
+  /*
    * The browser's one way to the API (API_PROXY_PATH in src/lib/config.ts):
    * the page's own origin, so HTTPS whenever the page is, forwarded from here
    * to the API's plain-http address. The API's answer comes back as it is, so
