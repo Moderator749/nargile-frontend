@@ -164,10 +164,10 @@ function Cell({ row, tier, label, prefs }: { row: TierMarginRow; tier: TierMargi
   const [standard, step] = tier.havale as [HavaleScenario | undefined, HavaleScenario | undefined];
   const listStatus = statusOf(tier.margin_percent, tier.min_margin_percent);
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex min-w-[9.5rem] flex-col items-end gap-1">
       <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-zinc-400">{priceOf(tier, prefs.price)}</span>
       <Badge status={listStatus}>{ratioOf(tier, prefs.ratio)}</Badge>
-      <span className="font-mono text-[11px] font-semibold tabular-nums">Net Kâr: {signedLira(tier.profit)}</span>
+      <span className="whitespace-nowrap font-mono text-[11px] font-semibold tabular-nums">Net Kâr: {signedLira(tier.profit)}</span>
       {standard && (
         <Badge status={statusOf(standard.margin_percent, tier.min_margin_percent)} title={`Havale ile net kâr ${signedLira(standard.profit)}`}>
           <span className="font-sans font-medium">{havaleLabel(standard, false)}:</span> {ratioOf(standard, prefs.ratio)}
@@ -180,7 +180,7 @@ function Cell({ row, tier, label, prefs }: { row: TierMarginRow; tier: TierMargi
         </span>
       )}
       {tier.status && tier.status !== "ok" && (
-        <span className={`rounded px-1.5 text-[10px] font-semibold ${tier.status === "loss" ? "text-red-700 dark:text-red-400" : "text-orange-700 dark:text-orange-300"}`}>
+        <span className={`whitespace-nowrap rounded px-1.5 text-[10px] font-semibold ${tier.status === "loss" ? "text-red-700 dark:text-red-400" : "text-orange-700 dark:text-orange-300"}`}>
           {STATUS_LABEL[tier.status]} (asgari %{Number(tier.min_margin_percent)})
         </span>
       )}
