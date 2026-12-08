@@ -11,8 +11,8 @@
 export const ROOT_ROUTES: readonly string[] = [
   "en", "ar", "tr", "api", "_next", "_",
   "abonelikten-cik", "account", "admin", "bilgi", "blog", "cart", "catalog", "checkout", "erisim-kisitli", "firsat-urunleri", "fiyat-katalogu", "images",
-  "kargo-takip", "login", "magazalar", "marka", "onizleme", "order", "orders", "product", "register", "sifre-yenile",
-  "sifremi-unuttum", "sozlesmeler", "sss", "toptan-satis", "opengraph-image",
+  "kargo-takip", "login", "magazalar", "marka", "onizleme", "order", "orders", "product", "register", "rehber", "sifre-yenile",
+  "sifremi-unuttum", "sozlesmeler", "sss", "toptan-satis", "yorum", "opengraph-image",
 ];
 
 const ROUTES = new Set(ROOT_ROUTES);

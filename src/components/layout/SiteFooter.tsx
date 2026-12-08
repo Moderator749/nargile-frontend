@@ -10,6 +10,7 @@ import { ContactBar } from "@/components/layout/ContactBar";
 import { PaymentBadges } from "@/components/payment/PaymentBadges";
 import { footerMessages } from "@/lib/i18n/messages/layout";
 import { WHOLESALE_HREF, wholesaleMessages } from "@/lib/i18n/messages/wholesale";
+import { GUIDE_COPY, GUIDES_HREF } from "@/lib/guides";
 import { DISTANCE_SALES_HREF, RETURNS_HREF, legalHref } from "@/lib/legalPages";
 import { storeForBranch, storeHref } from "@/lib/stores";
 import { getMessages } from "@/lib/i18n/server";
@@ -235,6 +236,8 @@ export async function SiteFooter({ footer }: { footer: HomeFooter }) {
             always={[
               // The trade-supply page and its application form (B2B leads).
               { href: WHOLESALE_HREF, label: wholesale.footerLink },
+              // The buying guides (/rehber), in Turkish.
+              { href: GUIDES_HREF, label: GUIDE_COPY.footerLink },
               { href: DISTANCE_SALES_HREF, label: m.distanceSales },
               { href: RETURNS_HREF, label: m.returns },
               { href: legalHref("PRIVACY"), label: m.kvkk },

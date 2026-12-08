@@ -1,5 +1,6 @@
 "use client";
 
+import { Stars, ratingText } from "@/components/reviews/Stars";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Check, Hourglass, Minus, Plus, Truck } from "lucide-react";
 
@@ -363,8 +364,21 @@ export function ProductCard({ product, category, isLoggedIn, publicPrices, price
               </>
             )}
           </p>
-          <p className="h-4 truncate font-mono text-xs leading-4 text-slate-500 @max-[13rem]:text-[11px] dark:text-zinc-400" title={product.base_code}>
-            {product.base_code}
+          {/* The code, and on the same fixed line the approved reviews' stars (none: nothing). */}
+          <p className="flex h-4 items-center justify-between gap-2 font-mono text-xs leading-4 text-slate-500 @max-[13rem]:text-[11px] dark:text-zinc-400">
+            <span className="truncate" title={product.base_code}>
+              {product.base_code}
+            </span>
+            {(product.rating_count ?? 0) > 0 && product.rating_average && (
+              <span
+                className="flex shrink-0 items-center gap-1 font-sans text-[11px] font-semibold text-slate-700 dark:text-zinc-300"
+                title={t.ratingTitle(ratingText(product.rating_average), product.rating_count ?? 0)}
+              >
+                <Stars value={Number(product.rating_average)} size={11} />
+                {ratingText(product.rating_average)}
+                <span className="font-normal text-slate-400">({product.rating_count})</span>
+              </span>
+            )}
           </p>
         </div>
         <h3 className="mt-2 line-clamp-2 min-h-10 text-[15px] font-semibold leading-5 tracking-tight text-foreground @max-[13rem]:mt-1.5 @max-[13rem]:min-h-9 @max-[13rem]:text-[13px] @max-[13rem]:leading-[1.125rem]">

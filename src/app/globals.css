@@ -534,3 +534,24 @@ html[data-sidebar="collapsed"] .category-sidebar {
     font-size: 16px;
   }
 }
+
+/* A buying guide's comparison tables (/rehber): ruled, scrolling sideways on a phone rather than squeezing. */
+.rich-text table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.rich-text :is(th, td) {
+  border: 1px solid var(--border);
+  padding: 0.5rem 0.75rem;
+  text-align: start;
+  vertical-align: top;
+  min-width: 7rem;
+}
+.rich-text th {
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  color: var(--foreground);
+  font-weight: 600;
+}

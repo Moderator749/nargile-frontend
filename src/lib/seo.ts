@@ -6,6 +6,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { htmlToText } from "@/lib/richText";
 import { schemaSku } from "@/lib/schemaSku";
 import { collectionPageJsonLd } from "@/lib/collectionJsonLd";
+import { ratingJsonLd, type RatingInput } from "@/lib/reviewJsonLd";
 import { DEFAULT_OG_IMAGE, INDEXING_ALLOWED, SITE_NAME, SITE_URL, canonicalMedia } from "@/lib/site";
 import { publishedStores, storeHref } from "@/lib/stores";
 import { displayVariant, soldOut } from "@/lib/variants";
@@ -452,6 +453,8 @@ export function listingJsonLd(
 export interface ProductTerms {
   /** The retail free-shipping limit in TRY; null when it is not known. */
   freeShippingFrom: number | null;
+  /** Approved customer reviews (lib/reviewJsonLd): stars only from at least one. */
+  reviews?: RatingInput | null;
 }
 
 /**
@@ -510,6 +513,7 @@ export function productJsonLd(
     ...(product.description ? { description: htmlToText(product.description) } : {}),
     ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
     ...(category ? { category: category.name } : {}),
+    ...ratingJsonLd(terms.reviews),
   };
 
   if (product.variants.length > 1) {

@@ -4,12 +4,13 @@ import { BILGI_HREF } from "@/lib/bilgi";
 import { ARTICLES, BLOG_HREF, articleHref } from "@/lib/blog";
 import { FAQ_HREF } from "@/lib/faq";
 import { WHOLESALE_HREF } from "@/lib/i18n/messages/wholesale";
+import { GUIDES_HREF, guideHref } from "@/lib/guides";
 import { DEALS_HREF } from "@/lib/flashSale";
 import { INFO_LINKS } from "@/lib/footer";
 import { DEFAULT_LOCALE, LOCALES, localePath, type Locale } from "@/lib/i18n/config";
 import { sitemapCategories } from "@/lib/categoryTree";
 import { brandHref, productHref, categoryHref } from "@/lib/seo";
-import { getBrandProducts, getBrands, getCategories, getPublicProducts } from "@/lib/server/catalog";
+import { getBrandProducts, getBrands, getCategories, getPublicProducts, getGuides } from "@/lib/server/catalog";
 import { MEDIA_PATH, SITE_URL, canonicalMedia } from "@/lib/site";
 import { STORES_HREF, publishedStores, storeHref } from "@/lib/stores";
 import type { CatalogProduct } from "@/types";
@@ -74,7 +75,7 @@ const latest = (dates: (string | null | undefined)[]): Date | undefined => {
  * teaches search engines to ignore the field.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [categories, brands, products] = await Promise.all([getCategories(), getBrands(), allProducts()]);
+  const [categories, brands, products, guides] = await Promise.all([getCategories(), getBrands(), allProducts(), getGuides()]);
   const newest = latest(products.map((p) => p.updated_at));
 
   // Each category as its page sees it (subcategories and second categories
@@ -125,6 +126,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // The stores the shop has confirmed (a draft is noindex), and their list.
     ...(publishedStores().length > 0 ? [STORES_HREF, ...publishedStores().map(storeHref)] : []).flatMap((href) =>
       inLanguages(href, "all", { changeFrequency: "monthly", priority: 0.6 }),
+    ),
+    // The buying guides (Turkish only), dated by their last edit.
+    ...inLanguages(GUIDES_HREF, ["tr"], { changeFrequency: "weekly", priority: 0.6 }),
+    ...(guides ?? []).flatMap((g) =>
+      inLanguages(guideHref(g.slug), ["tr"], { lastModified: new Date(g.updated_at), changeFrequency: "monthly", priority: 0.6 }),
     ),
     // Toptan Satış, the trade-supply page and its application form.
     ...inLanguages(WHOLESALE_HREF, "all", { changeFrequency: "monthly", priority: 0.7 }),

@@ -515,6 +515,9 @@ export interface CatalogProduct extends Product {
    * Always false for a guest and a retail account (theirs is cart-wide).
    */
   segment_havale?: boolean;
+  /** Approved customer reviews only: the average (one decimal) and how many; none = no stars shown. */
+  rating_average?: DecimalString | null;
+  rating_count?: number;
 }
 
 /** `GET /products/{id}`: the product plus its "birlikte satılanlar". */

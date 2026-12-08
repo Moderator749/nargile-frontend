@@ -23,7 +23,7 @@ import {
   Users,
   Landmark,
   RotateCcw,
-  type LucideIcon, Handshake } from "lucide-react";
+  type LucideIcon, Handshake, MessageSquareText, BookOpenText } from "lucide-react";
 
 import { OrderAlerts } from "@/components/admin/OrderAlerts";
 import { SortableList } from "@/components/admin/SortableList";
@@ -67,6 +67,10 @@ const NAV: NavItem[] = [
   { href: "/admin/customers", label: "Müşteriler", icon: Users },
   // The /toptan-satis page's applications (cafés, shops, dealers), by status.
   { href: "/admin/wholesale", label: "Toptan Başvurular", icon: Handshake },
+  // Customer reviews: approve before they reach the product page and its stars.
+  { href: "/admin/reviews", label: "Yorumlar", icon: MessageSquareText },
+  // /rehber: the buying guides.
+  { href: "/admin/guides", label: "Rehberler", icon: BookOpenText },
   // The hub; its editors that keep pages of their own light it up too.
   {
     href: "/admin/homepage",

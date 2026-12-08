@@ -6,6 +6,8 @@ import { ProductInStockAlternatives } from "@/components/catalog/InStockAlternat
 import { ProductDetail } from "@/components/product/ProductDetail";
 import { ProductHubLinks } from "@/components/product/ProductHubLinks";
 import { RelatedCategories } from "@/components/product/RelatedCategories";
+import { ProductReviews, RatingSummary } from "@/components/reviews/ProductReviews";
+import { reviewMessages } from "@/lib/i18n/messages/reviews";
 import { SimilarProducts } from "@/components/product/SimilarProducts";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ancestorsOf, categoryCopy, hasCategoryCopy } from "@/lib/categories";
@@ -23,6 +25,7 @@ import {
   getCategoryProducts,
   getFreeShippingFrom,
   getProduct,
+  getProductReviews,
   required,
 } from "@/lib/server/catalog";
 import { getHomepage } from "@/lib/server/homepage";
@@ -204,12 +207,14 @@ async function ProductPage(slug: string, { locale, t }: Awaited<ReturnType<typeo
   // Internal links under the product: its category's other products, and the
   // categories (and brand) a shopper goes on to. Cached reads, the category's
   // list shared by every product page of that category.
-  const [categoryList, brands, freeShippingFrom] = await Promise.all([
+  const [categoryList, brands, freeShippingFrom, reviews] = await Promise.all([
     category ? getCategoryProducts(category.slug) : Promise.resolve([]),
     getBrands(),
     getFreeShippingFrom(),
+    getProductReviews(product.id),
   ]);
   const similar = pickSimilar(categoryList, product);
+  const reviewLabels = reviewMessages[locale];
   const related = relatedCategories(product, categories, brands ?? [], undefined, locale);
 
   // Ana Sayfa > (Grup > (Alt kategori >)) Kategori > Ürün: the path a visitor takes from a menu to here.
@@ -223,7 +228,8 @@ async function ProductPage(slug: string, { locale, t }: Awaited<ReturnType<typeo
   return (
     // White, the same white the product photos are shot on.
     <main className="flex flex-1 flex-col bg-white dark:bg-background">
-      <JsonLd data={productJsonLd(product, category, locale, { freeShippingFrom })} />
+      {/* Stars in the markup only from approved reviews, at least one (lib/reviewJsonLd). */}
+      <JsonLd data={productJsonLd(product, category, locale, { freeShippingFrom, reviews })} />
       <JsonLd data={breadcrumbJsonLd(crumbs, locale)} />
       <ProductDetail
         initialProduct={product}
@@ -235,6 +241,7 @@ async function ProductPage(slug: string, { locale, t }: Awaited<ReturnType<typeo
         sidebar={<CategorySidebar key="sidebar" items={resolveNav(home.navigation.sidebar, categories, brands ?? [])} fit />}
         advantages={advantageSources(home)}
         alternatives={<ProductInStockAlternatives key="alternatives" product={product} category={category} categories={categories} />}
+        rating={<RatingSummary key="rating" summary={reviews} label={reviewLabels.summary} />}
       />
       {/* Its category, brand and group, linked in a sentence under the details. */}
       <ProductHubLinks
@@ -244,6 +251,7 @@ async function ProductPage(slug: string, { locale, t }: Awaited<ReturnType<typeo
         brand={(brands ?? []).find((b) => b.is_active && b.slug === product.brand_slug && b.slug !== category?.slug)}
         locale={locale}
       />
+      <ProductReviews productId={product.id} summary={reviews} />
       {(similar.length > 0 || related.length > 0) && (
         <div className={`${PAGE_CONTAINER} -mt-6 pb-10 sm:-mt-8`}>
           {category && <SimilarProducts products={similar} categories={categories} category={category} />}

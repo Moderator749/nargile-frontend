@@ -58,6 +58,8 @@ interface ProductDetailProps {
   alternatives?: ReactNode;
   /** The homepage's advantages, as it words them, for the perks line under the button. */
   advantages: AdvantageSources;
+  /** Under the name: the approved reviews' stars, linking down to them; none without one. */
+  rating?: ReactNode;
 }
 
 /**
@@ -85,6 +87,7 @@ export function ProductDetail({
   sidebar,
   advantages,
   alternatives,
+  rating,
 }: ProductDetailProps) {
   const hydrated = useAuthHydrated();
   const token = useAuthStore((s) => s.token);
@@ -320,6 +323,7 @@ export function ProductDetail({
           <h1 className="mt-3 text-balance text-2xl font-bold leading-snug tracking-tight text-foreground sm:text-[26px]">
             {product.name}
           </h1>
+          {rating}
           {variant && <p className="mt-2 font-mono text-xs text-muted-foreground">{t.productCode(variant.sku)}</p>}
           {/* A business account's price before VAT sits in the price table,
               beside the gross price (`net`); the price it is reduced from, and

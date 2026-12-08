@@ -1007,3 +1007,74 @@ export async function adminListImportAliases(signal?: AbortSignal): Promise<Pric
 export async function adminDeleteImportAlias(id: number): Promise<void> {
   await api.delete(`/admin/pricing/import-aliases/${id}`);
 }
+
+// ── Müşteri yorumları ───────────────────────────────────────────────────────
+
+export type ReviewStatus = "pending" | "approved" | "rejected";
+
+export interface AdminReview {
+  id: number;
+  product_id: string;
+  product_name: string;
+  product_slug: string;
+  author_name: string;
+  rating: number;
+  comment: string;
+  is_verified_purchase: boolean;
+  status: ReviewStatus;
+  admin_reply: string | null;
+  order_number: string | null;
+  created_at: string;
+  approved_at: string | null;
+}
+
+export async function adminListReviews(
+  status: ReviewStatus | null,
+  signal?: AbortSignal,
+): Promise<{ items: AdminReview[]; total: number; pending_count: number }> {
+  const { data } = await api.get("/admin/reviews", { params: status ? { status } : {}, signal });
+  return data;
+}
+
+export async function adminUpdateReview(id: number, body: { status?: ReviewStatus; admin_reply?: string | null }): Promise<AdminReview> {
+  const { data } = await api.patch<AdminReview>(`/admin/reviews/${id}`, body);
+  return data;
+}
+
+// ── Rehberler (/rehber) ─────────────────────────────────────────────────────
+
+export interface AdminGuide {
+  id: number;
+  slug: string;
+  title: string;
+  meta_title: string | null;
+  meta_description: string | null;
+  excerpt: string | null;
+  body_html: string;
+  faq: { q: string; a: string }[];
+  target_category_slug: string | null;
+  featured_product_skus: string | null;
+  featured_product_ids: string[];
+  is_published: boolean;
+  published_at: string | null;
+  updated_at: string;
+  created_at: string;
+}
+
+export type GuideWrite = Omit<AdminGuide, "id" | "featured_product_ids" | "published_at" | "updated_at" | "created_at">;
+
+export async function adminListGuides(signal?: AbortSignal): Promise<AdminGuide[]> {
+  const { data } = await api.get<AdminGuide[]>("/admin/guides", { signal });
+  return data;
+}
+
+export async function adminSaveGuide(id: number | null, body: GuideWrite): Promise<AdminGuide> {
+  const { data } = id
+    ? await api.put<AdminGuide>(`/admin/guides/${id}`, body)
+    : await api.post<AdminGuide>("/admin/guides", body);
+  return data;
+}
+
+export async function adminDeleteGuide(id: number): Promise<void> {
+  await api.delete(`/admin/guides/${id}`);
+}

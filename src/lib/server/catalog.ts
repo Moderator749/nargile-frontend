@@ -375,3 +375,55 @@ async function getLiveStoreParameters(): Promise<StoreParameters> {
     return DEFAULT_STORE_PARAMETERS;
   }
 }
+
+// ── Reviews and guides ──────────────────────────────────────────────────────
+
+export interface PublicReview {
+  id: number;
+  author_name: string;
+  rating: number;
+  comment: string;
+  is_verified_purchase: boolean;
+  admin_reply: string | null;
+  created_at: string;
+}
+
+export interface ReviewSummary {
+  product_id: string;
+  average: string | null;
+  count: number;
+  reviews: PublicReview[];
+}
+
+/** A product's approved reviews and their summary (cached as the catalog; a panel decision drops it). */
+export function getProductReviews(productId: string): Promise<ReviewSummary | null> {
+  return getJson<ReviewSummary>(`/reviews/product/${encodeURIComponent(productId)}`);
+}
+
+export interface GuideListItem {
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  target_category_slug: string | null;
+  published_at: string | null;
+  updated_at: string;
+}
+
+export interface Guide extends GuideListItem {
+  meta_title: string | null;
+  meta_description: string | null;
+  body_html: string;
+  faq: { q: string; a: string }[];
+  featured_product_ids: string[];
+}
+
+/** The published buying guides (/rehber), newest first. */
+export function getGuides(): Promise<GuideListItem[] | null> {
+  return getJson<GuideListItem[]>("/guides");
+}
+
+/** A published guide; null when there is none by that address. */
+export function getGuide(slug: string): Promise<Guide | null> {
+  if (!/^[a-z0-9-]{3,160}$/.test(slug)) return Promise.resolve(null);
+  return getJsonOrNotFound<Guide>(`/guides/${slug}`);
+}

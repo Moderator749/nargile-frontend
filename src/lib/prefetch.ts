@@ -38,7 +38,7 @@ export function prefetchByDefault(path: string): boolean {
  * products (a ~1 KB shell each) still go on sight. /toptan-satis (the
  * footer's link on every page) is a page few visitors open: on intent too.
  */
-const ON_INTENT = ["/", "/catalog", "/toptan-satis"];
+const ON_INTENT = ["/", "/catalog", "/toptan-satis", "/rehber"];
 
 /** Whether a site path is prefetched on intent instead of on sight. */
 export function prefetchOnIntent(path: string): boolean {
