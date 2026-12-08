@@ -24,7 +24,7 @@ import {
   type Segment,
 } from "@/lib/tierMargins";
 
-import { DataTable, Figure, ProductCell, type Column } from "./DataTable";
+import { DataTable, ProductCell, type Column } from "./DataTable";
 import { ExportButton } from "./ExportButton";
 import { ReportPanel } from "./ReportPanel";
 import { Segmented } from "./Segmented";
@@ -40,6 +40,11 @@ const PRICE_MODES = (["incl", "excl"] as const).map((value) => ({ value, label: 
 const RATIO_MODES = (["margin", "markup"] as const).map((value) => ({ value, label: RATIO_MODE_LABEL[value] }));
 /** Rows drawn at once; the counts and the Excel file cover all of them. */
 const SHOWN = 200;
+/** "Ürün" and "Maliyet" keep these widths (and stay put on a narrow window). */
+const PRODUCT_WIDTH = 210;
+const COST_WIDTH = 96;
+/** A group's column never narrower than this: below it the table scrolls (Ürün and Maliyet stay put). */
+const GROUP_MIN_WIDTH = 158;
 const FETCHED = 3000;
 const PREFS_KEY = "nm_tier_margins";
 
@@ -53,8 +58,11 @@ interface Prefs {
   price: PriceMode;
   ratio: RatioMode;
   minimums: Record<Segment, number>;
+  /** The groups shown as columns; all four by default. */
+  groups: Segment[];
 }
-const DEFAULT_PREFS: Prefs = { price: "excl", ratio: "margin", minimums: DEFAULT_MINIMUMS };
+const ALL_GROUPS: Segment[] = SEGMENTS.map((s) => s.segment);
+const DEFAULT_PREFS: Prefs = { price: "excl", ratio: "margin", minimums: DEFAULT_MINIMUMS, groups: ALL_GROUPS };
 
 /** The bar's choices, kept in this browser (a convenience; the defaults stand without it). */
 function readPrefs(): Prefs {
@@ -65,6 +73,9 @@ function readPrefs(): Prefs {
       price: raw.price === "incl" ? "incl" : "excl",
       ratio: raw.ratio === "markup" ? "markup" : "margin",
       minimums: { ...DEFAULT_MINIMUMS, ...(raw.minimums ?? {}) },
+      groups: Array.isArray(raw.groups) && raw.groups.some((g) => ALL_GROUPS.includes(g))
+        ? ALL_GROUPS.filter((g) => raw.groups!.includes(g))
+        : ALL_GROUPS,
     };
   } catch {
     return DEFAULT_PREFS;
@@ -80,15 +91,26 @@ function savePrefs(prefs: Prefs) {
 }
 
 /** A margin badge in the cell's colour: its status against the group's own minimum. */
-function Badge({ status, children, title }: { status: MarginStatus | null; children: React.ReactNode; title?: string }) {
+function Badge({
+  status,
+  children,
+  title,
+  icon = false,
+}: {
+  status: MarginStatus | null;
+  children: React.ReactNode;
+  title?: string;
+  /** The warning sign on a loss: on the product's own label, not in the narrow cells. */
+  icon?: boolean;
+}) {
   return (
     <span
       title={title}
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-xs font-semibold tabular-nums ${
+      className={`inline-flex items-center gap-0.5 whitespace-nowrap rounded-full px-1.5 text-[11px] font-semibold tabular-nums ${
         status ? TONE[status] : "text-slate-500"
       }`}
     >
-      {status === "loss" && <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden />}
+      {icon && status === "loss" && <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden />}
       {children}
     </span>
   );
@@ -128,10 +150,11 @@ function Breakdown({ row, tier, label }: { row: TierMarginRow; tier: TierMargin;
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex items-center gap-1 rounded text-[11px] font-medium text-slate-500 underline-offset-2 hover:text-slate-900 hover:underline focus-visible:outline-2 focus-visible:outline-red-500 dark:text-zinc-400 dark:hover:text-zinc-100"
+        title="Hesap dökümü"
+        className="inline-flex h-4 w-4 items-center justify-center rounded-full text-slate-400 transition-colors hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-red-500 dark:text-zinc-500 dark:hover:text-zinc-100"
       >
-        <Info className="h-3 w-3" aria-hidden /> Hesap
-        <span className="sr-only"> dökümü: {label}</span>
+        <Info className="h-3.5 w-3.5" aria-hidden />
+        <span className="sr-only">Hesap dökümü: {label}</span>
       </button>
       {open && (
         <div
@@ -163,28 +186,71 @@ function Cell({ row, tier, label, prefs }: { row: TierMarginRow; tier: TierMargi
   if (!tier || tier.price_excl_vat === null) return <span className="text-slate-400 dark:text-zinc-500">{DASH}</span>;
   const [standard, step] = tier.havale as [HavaleScenario | undefined, HavaleScenario | undefined];
   const listStatus = statusOf(tier.margin_percent, tier.min_margin_percent);
+  const minimum = `asgari %${Number(tier.min_margin_percent)}`;
+  const said = (s: MarginStatus | null) => (s ? `${STATUS_LABEL[s]} (${minimum})` : undefined);
   return (
-    <div className="flex min-w-[9.5rem] flex-col items-end gap-1">
-      <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-zinc-400">{priceOf(tier, prefs.price)}</span>
-      <Badge status={listStatus}>{ratioOf(tier, prefs.ratio)}</Badge>
-      <span className="whitespace-nowrap font-mono text-[11px] font-semibold tabular-nums">Net Kâr: {signedLira(tier.profit)}</span>
-      {standard && (
-        <Badge status={statusOf(standard.margin_percent, tier.min_margin_percent)} title={`Havale ile net kâr ${signedLira(standard.profit)}`}>
-          <span className="font-sans font-medium">{havaleLabel(standard, false)}:</span> {ratioOf(standard, prefs.ratio)}
-          <span className="font-sans font-normal opacity-80">· {signedLira(standard.profit)}</span>
+    // Three lines at most: the price (and the working, ⓘ), the list margin and
+    // net profit, then the havale price's — Perakende's ≥30.000 TL step is a
+    // "%7" mark here and in full in the working.
+    <div className="flex flex-col items-end gap-0.5 text-[11px] leading-tight tabular-nums">
+      <span className="flex items-center gap-1 whitespace-nowrap">
+        <span className="text-[12px] font-medium text-slate-700 dark:text-zinc-200">{priceOf(tier, prefs.price)}</span>
+        {step && (
+            <span
+              title={`${havaleLabel(step, true)}: ${ratioOf(step, prefs.ratio)}, net kâr ${signedLira(step.profit)}`}
+              className="rounded bg-slate-100 px-1 text-[10px] font-semibold text-slate-600 dark:bg-white/10 dark:text-zinc-300"
+            >
+              %{Number(step.rate_percent)}
+            </span>
+          )}
+        <Breakdown row={row} tier={tier} label={label} />
+      </span>
+      <span className="flex items-center gap-1 whitespace-nowrap">
+        <Badge status={listStatus} title={said(listStatus)}>
+          {ratioOf(tier, prefs.ratio)}
         </Badge>
-      )}
-      {step && (
-        <span className="whitespace-nowrap font-mono text-[11px] text-slate-500 tabular-nums dark:text-zinc-400">
-          {havaleLabel(step, true)}: {ratioOf(step, prefs.ratio)} · {signedLira(step.profit)}
+        <span className="font-semibold">{signedLira(tier.profit)}</span>
+      </span>
+      {standard && (
+        <span className="flex items-center gap-1 whitespace-nowrap">
+          <Badge
+            status={statusOf(standard.margin_percent, tier.min_margin_percent)}
+            title={`${havaleLabel(standard, false)} ile: ${ratioOf(standard, prefs.ratio)}, net kâr ${signedLira(standard.profit)}`}
+          >
+            H(%{Number(standard.rate_percent)}):{ratioOf(standard, prefs.ratio)}
+          </Badge>
+          <span className="text-slate-600 dark:text-zinc-300">{signedLira(standard.profit)}</span>
         </span>
       )}
-      {tier.status && tier.status !== "ok" && (
-        <span className={`whitespace-nowrap rounded px-1.5 text-[10px] font-semibold ${tier.status === "loss" ? "text-red-700 dark:text-red-400" : "text-orange-700 dark:text-orange-300"}`}>
-          {STATUS_LABEL[tier.status]} (asgari %{Number(tier.min_margin_percent)})
-        </span>
-      )}
-      <Breakdown row={row} tier={tier} label={label} />
+    </div>
+  );
+}
+
+/**
+ * "Tüm Gruplar" or any of the four, toggled on and off: a price manager can
+ * look at one channel alone. At least one group always stays on.
+ */
+function GroupFilter({ value, onChange }: { value: Segment[]; onChange: (groups: Segment[]) => void }) {
+  const all = value.length === ALL_GROUPS.length;
+  const chip = (on: boolean) =>
+    `h-8 rounded-md px-2.5 text-xs font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-red-500 ${
+      on ? "bg-white text-slate-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100" : "text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-100"
+    }`;
+  const toggle = (segment: Segment) => {
+    // From "all", a click picks that group alone; otherwise it switches it on or off.
+    const next = all ? [segment] : value.includes(segment) ? value.filter((g) => g !== segment) : [...value, segment];
+    onChange(next.length ? ALL_GROUPS.filter((g) => next.includes(g)) : ALL_GROUPS);
+  };
+  return (
+    <div role="group" aria-label="Gösterilen fiyat grupları" className="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 dark:bg-white/5">
+      <button type="button" aria-pressed={all} onClick={() => onChange(ALL_GROUPS)} className={chip(all)}>
+        Tüm Gruplar
+      </button>
+      {SEGMENTS.map(({ segment, label }) => (
+        <button key={segment} type="button" aria-pressed={!all && value.includes(segment)} onClick={() => toggle(segment)} className={chip(!all && value.includes(segment))}>
+          {label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -248,19 +314,24 @@ export function TierMarginsPanel({ base }: { base: Params }) {
   const alerts = data?.filter((r) => r.alert).length ?? 0;
   const losses = data?.filter((r) => r.status === "loss").length ?? 0;
   const tier = (r: TierMarginRow, s: Segment) => r.tiers.find((t) => t.segment === s);
-  const priceLabel = PRICE_MODE_LABEL[prefs.price];
 
   const columns: Column<TierMarginRow>[] = [
     {
       key: "name",
       header: "Ürün",
+      width: PRODUCT_WIDTH,
       render: (r) => (
         <ProductCell
           code={r.code}
           name={r.name}
+          lines={2}
           note={
             <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400">
-              {r.status && r.status !== "ok" && <Badge status={r.status}>{STATUS_LABEL[r.status]}</Badge>}
+              {r.status && r.status !== "ok" && (
+                <Badge status={r.status} icon>
+                  {STATUS_LABEL[r.status]}
+                </Badge>
+              )}
               {r.brand}
             </span>
           }
@@ -270,16 +341,23 @@ export function TierMarginsPanel({ base }: { base: Params }) {
     },
     {
       key: "cost",
-      header: "Maliyet (KDV hariç)",
+      header: "Maliyet",
       align: "right",
-      render: (r) => <Figure muted>{formatMoney(r.cost)}</Figure>,
+      width: COST_WIDTH,
+      render: (r) => (
+        <span className="whitespace-nowrap text-[11.5px] tabular-nums text-slate-500 dark:text-zinc-400" title="Maliyet (KDV hariç)">
+          {formatMoney(r.cost)}
+        </span>
+      ),
       sortValue: (r) => Number(r.cost),
     },
-    ...SEGMENTS.map(
+    ...SEGMENTS.filter(({ segment }) => prefs.groups.includes(segment)).map(
       ({ segment, label }): Column<TierMarginRow> => ({
         key: segment,
-        header: `${label} · ${priceLabel} · ${RATIO_MODE_LABEL[prefs.ratio]}`,
+        // The mode is the bar's (selected above); the header is the group alone.
+        header: label,
         align: "right",
+        className: "!px-1.5",
         render: (r) => <Cell row={r} tier={tier(r, segment)} label={label} prefs={prefs} />,
         sortValue: (r) => {
           const t = tier(r, segment);
@@ -309,6 +387,7 @@ export function TierMarginsPanel({ base }: { base: Params }) {
             <Segmented label="Gösterilen ürünler" value={show} options={SHOW} onChange={setShow} />
             <Segmented label="Fiyat görünümü" value={prefs.price} options={PRICE_MODES} onChange={(price) => update({ price })} />
             <Segmented label="Oran görünümü" value={prefs.ratio} options={RATIO_MODES} onChange={(ratio) => update({ ratio })} />
+            <GroupFilter value={prefs.groups} onChange={(groups) => update({ groups })} />
           </div>
           <fieldset className="flex flex-wrap items-center gap-3">
             <legend className="sr-only">Grup bazlı asgari marj</legend>
@@ -334,6 +413,9 @@ export function TierMarginsPanel({ base }: { base: Params }) {
         rows={data ? data.slice(0, SHOWN) : null}
         rowKey={(r) => r.product_id}
         loading={loading}
+        compact
+        stickyColumns={2}
+        minWidth={PRODUCT_WIDTH + COST_WIDTH + GROUP_MIN_WIDTH * prefs.groups.length}
         empty={show === "alerts" ? "Asgari marjın altında ürün yok." : "Maliyeti girilmiş ürün yok."}
         rowClassName={(r) =>
           r.status === "loss" ? "bg-red-50/70 dark:bg-red-500/[0.07]" : r.status === "low" ? "bg-orange-50/50 dark:bg-orange-500/[0.05]" : ""

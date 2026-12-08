@@ -35,6 +35,8 @@ test("figures are written the way the shop writes them", () => {
   assert.equal(signedLira("631.25"), "+631 TL");
   assert.equal(signedLira("875.00"), "+875 TL");
   assert.equal(signedLira("-12.4"), "−12 TL");
+  assert.equal(signedLira("6643"), "+6.643 TL");
+  assert.equal(signedLira("-38512.75"), "−38,5 bin TL");
 });
 
 test("the bar's switches pick the price and the ratio", () => {

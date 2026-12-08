@@ -1,5 +1,7 @@
 "use client";
 
+import type React from "react";
+
 import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
 
 import type { SortDirection } from "@/types";
@@ -34,6 +36,7 @@ export function SortableHeader<Column extends string>({
   onSort,
   align = "left",
   className = "",
+  style,
 }: {
   column: Column;
   label: string;
@@ -41,6 +44,8 @@ export function SortableHeader<Column extends string>({
   onSort: (next: SortState<Column>) => void;
   align?: "left" | "center" | "right";
   className?: string;
+  /** e.g. a sticky column's `left` offset. */
+  style?: React.CSSProperties;
 }) {
   const active = sort.by === column;
   const Icon = !active ? ChevronsUpDown : sort.dir === "asc" ? ChevronUp : ChevronDown;
@@ -50,6 +55,7 @@ export function SortableHeader<Column extends string>({
     <th
       scope="col"
       aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
+      style={style}
       className={`px-3 py-3 ${className}`}
     >
       <button

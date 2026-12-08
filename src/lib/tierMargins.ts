@@ -77,11 +77,17 @@ export function signedPercent(value: Num): string {
   return `${n < 0 ? MINUS : "+"}%${ONE.format(Math.abs(n))}`;
 }
 
-/** Net profit per unit, whole lira and signed: "+631 TL", "−12 TL". */
+/**
+ * Net profit per unit, whole lira and signed: "+631 TL", "−12 TL"; from
+ * ₺10,000 in thousands ("+12,3 bin TL") so a cell keeps its width. The
+ * working (ⓘ) has the figure to the kuruş.
+ */
 export function signedLira(value: Num): string {
   if (isNone(value)) return DASH;
   const n = Math.round(Number(value));
-  return `${n < 0 ? MINUS : "+"}${WHOLE.format(Math.abs(n))} TL`;
+  const sign = n < 0 ? MINUS : "+";
+  const abs = Math.abs(n);
+  return abs >= 10_000 ? `${sign}${ONE.format(abs / 1000)} bin TL` : `${sign}${WHOLE.format(abs)} TL`;
 }
 
 /** To the kuruş: "4.631,25 TL". */

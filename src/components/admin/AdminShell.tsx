@@ -308,7 +308,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
     (exact ? pathname === href : under(href)) || also.some(under);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:gap-10 lg:py-10">
+    // Raporlar' wide tables take the desktop's whole width (up to 1680px); the
+    // other pages keep the narrower column they were laid out for.
+    <div
+      className={`mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:py-10 ${
+        under("/admin/reports") ? "max-w-[1680px] lg:gap-6" : "max-w-7xl lg:gap-10"
+      }`}
+    >
       {/* The same card the content area is made of, so navigation sits in the
           layout rather than on top of it: white, a hairline border, soft shadow. */}
       <aside className="h-fit rounded-2xl border border-slate-200/80 bg-white p-2 shadow-sm lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:w-64 lg:shrink-0 lg:p-3 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-none">
