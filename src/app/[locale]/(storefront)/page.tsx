@@ -20,6 +20,7 @@ import { StorePerks } from "@/components/home/StorePerks";
 import { advantageSources } from "@/lib/storeAdvantages";
 import { SultanPuanShowcase } from "@/components/home/SultanPuanShowcase";
 import { CategorySidebar } from "@/components/layout/CategorySidebar";
+import { MoneyCategoryLinks } from "@/components/home/MoneyCategoryLinks";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { campaignBannerLive } from "@/lib/campaign";
 import { FEATURED_PRODUCTS_COUNT } from "@/lib/config";
@@ -544,6 +545,8 @@ export default async function HomePage() {
               </div>
             )),
         )}
+        {/* The main categories as plain links, with the words they are searched by. */}
+        <MoneyCategoryLinks categories={allCategories} locale={locale} />
       </main>
     </>
   );

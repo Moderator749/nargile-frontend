@@ -9,7 +9,7 @@ import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
 import { categoryHead } from "@/lib/listingSeo";
 import type { getI18n } from "@/lib/i18n/server";
 import { textToHtml } from "@/lib/richText";
-import { getBrands, getCategories, getPublicProducts } from "@/lib/server/catalog";
+import { getBrands, getCategories, getPublicProducts, leanCategory } from "@/lib/server/catalog";
 import { categoryDescription, categoryHref, leadParagraph, metaDescription, pageMetadata } from "@/lib/seo";
 import type { Category } from "@/types";
 
@@ -88,7 +88,8 @@ export async function CategoryPage({
       family={categoryFamily(category, categories)}
       banner={category.banner_url}
       categories={categories}
-      activeCategory={category}
+      // Light: the long fields are drawn here, on the server, not shipped to the grid.
+      activeCategory={leanCategory(category)}
       products={products}
       brands={brands ?? []}
       // A shelf with (almost) nothing in stock offers what is, under its grid.

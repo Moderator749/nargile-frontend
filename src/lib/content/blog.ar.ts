@@ -13,6 +13,7 @@ export const LULE_ARTICLES_AR: Article[] = [
     slug: "nargile-lulesi-nedir",
     // "راس اركيلة" / "راس شيشة" (2026-11-30: 250 impressions in 28 days at position 7.4, no clicks): the searched words lead.
     title: "راس الأركيلة (رأس الشيشة): ما هو وما أنواعه؟",
+    shop: { href: "/luleler", label: "تصفّح جميع موديلات رؤوس الأركيلة" },
     description:
       "ما هو راس الأركيلة أو رأس الشيشة؟ وظيفته وموادّه وأنواعه: فخار، سيراميك، فانل وKiller، وكيف تختار الرأس المناسب.",
     datePublished: "2026-04-10",

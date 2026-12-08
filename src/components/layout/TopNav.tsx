@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { ArrowLeft, ChevronDown, LayoutGrid, X } from "lucide-react";
 
 import { usePagePath } from "@/components/i18n/navigation";
@@ -87,14 +87,10 @@ function CategoryDrawer({ categories, links = [] }: { categories: ResolvedNav[];
           one hairline between every row. */}
       {barOnly.length > 0 && (
         <nav aria-label={t.nav.mainMenu} className="border-b border-border md:hidden">
-          <Suspense fallback={null}>
-            <CategoryList items={barOnly} onNavigate={() => setOpen(false)} />
-          </Suspense>
+          <CategoryList items={barOnly} onNavigate={() => setOpen(false)} />
         </nav>
       )}
-      <Suspense fallback={null}>
-        <CategoryList items={categories} onNavigate={() => setOpen(false)} />
-      </Suspense>
+      <CategoryList items={categories} onNavigate={() => setOpen(false)} />
       {/* A phone's language picker and theme switch: the header has no room for them there. */}
       <div className="flex items-center justify-between gap-3 border-t border-border px-3 py-2.5 md:hidden">
         <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{t.nav.language}</p>

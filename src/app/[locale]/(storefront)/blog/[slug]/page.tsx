@@ -64,6 +64,17 @@ export default async function ArticlePage(props: PageProps<"/[locale]/blog/[slug
   return (
     <InfoPage title={article.title} href={articleHref(article)}>
       <JsonLd data={articleJsonLd(article, locale)} />
+      {article.shop && (
+        <p className="mb-6">
+          <Link
+            href={article.shop.href}
+            className="inline-flex items-center gap-2 rounded-full bg-neutral-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+          >
+            {article.shop.label}
+            <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden />
+          </Link>
+        </p>
+      )}
       {article.intro && <p className="mb-6 text-base leading-7 text-slate-700 dark:text-zinc-300">{article.intro}</p>}
       <LegalText body={article.body} headingLevel={2} />
 

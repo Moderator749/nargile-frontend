@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { CategorySidebar } from "@/components/layout/CategorySidebar";
 import { ProductInStockAlternatives } from "@/components/catalog/InStockAlternatives";
 import { ProductDetail } from "@/components/product/ProductDetail";
+import { ProductHubLinks } from "@/components/product/ProductHubLinks";
 import { RelatedCategories } from "@/components/product/RelatedCategories";
 import { SimilarProducts } from "@/components/product/SimilarProducts";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -69,7 +70,10 @@ export async function generateStaticParams() {
  */
 async function findShelf(slug: string) {
   const [categories, brands] = await Promise.all([required(await getCategories(), "/categories"), getBrands()]);
-  const shelf = categories.find((c) => c.slug === slug) ?? null;
+  const listed = categories.find((c) => c.slug === slug) ?? null;
+  // The list is light (lib/server/catalog getCategories): the page's own
+  // category is read in full — description, closing passage, SEO fields.
+  const shelf = listed ? ((await getCategoryBySlug(listed.slug)) ?? listed) : null;
   const brand = shelf ? null : ((brands ?? []).find((b) => b.is_active && b.slug === slug) ?? null);
   return { categories, brands: brands ?? [], shelf, brand };
 }
@@ -231,6 +235,14 @@ async function ProductPage(slug: string, { locale, t }: Awaited<ReturnType<typeo
         sidebar={<CategorySidebar key="sidebar" items={resolveNav(home.navigation.sidebar, categories, brands ?? [])} fit />}
         advantages={advantageSources(home)}
         alternatives={<ProductInStockAlternatives key="alternatives" product={product} category={category} categories={categories} />}
+      />
+      {/* Its category, brand and group, linked in a sentence under the details. */}
+      <ProductHubLinks
+        category={category}
+        categories={categories}
+        // The brand's page (/<slug>: where a category holds the slug, that category is it), unless it is the product's own category.
+        brand={(brands ?? []).find((b) => b.is_active && b.slug === product.brand_slug && b.slug !== category?.slug)}
+        locale={locale}
       />
       {(similar.length > 0 || related.length > 0) && (
         <div className={`${PAGE_CONTAINER} -mt-6 pb-10 sm:-mt-8`}>

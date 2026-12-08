@@ -1,8 +1,9 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Loader2, Search, X } from "lucide-react";
+
+import { useLocationSearch } from "@/hooks/useLocationSearch";
 
 import { useMessages } from "@/components/i18n/LocaleProvider";
 import { catalogMessages } from "@/lib/i18n/messages/catalog";
@@ -84,7 +85,7 @@ function CatalogSearchField({
 }
 
 function CatalogSearchFromUrl(props: CatalogSearchProps) {
-  const q = (useSearchParams().get("q") ?? "").trim();
+  const q = (useLocationSearch().get("q") ?? "").trim();
   // Keyed on ?q: a new URL search remounts the field with it.
   return <CatalogSearchField key={q} {...props} initial={q} />;
 }
@@ -95,9 +96,5 @@ function CatalogSearchFromUrl(props: CatalogSearchProps) {
  */
 export function CatalogSearch(props: CatalogSearchProps) {
   if (props.initial !== undefined) return <CatalogSearchField {...props} initial={props.initial} />;
-  return (
-    <Suspense fallback={<CatalogSearchField {...props} initial="" />}>
-      <CatalogSearchFromUrl {...props} />
-    </Suspense>
-  );
+  return <CatalogSearchFromUrl {...props} />;
 }

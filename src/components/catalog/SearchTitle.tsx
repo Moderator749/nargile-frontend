@@ -1,7 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useLocationSearch } from "@/hooks/useLocationSearch";
 
 import { useMessages } from "@/components/i18n/LocaleProvider";
 import { catalogMessages } from "@/lib/i18n/messages/catalog";
@@ -13,15 +12,11 @@ import { useSearchCount } from "@/lib/searchCount";
  * is what the page is rendered with; the search is read in the browser.
  */
 export function SearchTitle({ title }: { title: string }) {
-  return (
-    <Suspense fallback={title}>
-      <TitleFromUrl title={title} />
-    </Suspense>
-  );
+  return <TitleFromUrl title={title} />;
 }
 
 function TitleFromUrl({ title }: { title: string }) {
-  const query = (useSearchParams().get("q") ?? "").trim();
+  const query = (useLocationSearch().get("q") ?? "").trim();
   const found = useSearchCount();
   const t = useMessages(catalogMessages).grid;
   if (!query) return title;

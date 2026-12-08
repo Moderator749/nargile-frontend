@@ -1,15 +1,16 @@
 "use client";
 
-import { Suspense, useEffect, useRef } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
+
+import { useLocationSearch } from "@/hooks/useLocationSearch";
 
 import { useT } from "@/components/i18n/LocaleProvider";
 import { SearchField } from "@/components/search/SearchField";
 import { useSearchSheet } from "@/store/useSearchSheet";
 
 function FieldFromUrl({ onDone }: { onDone: () => void }) {
-  const q = useSearchParams().get("q") ?? "";
+  const q = useLocationSearch().get("q") ?? "";
   return <SearchField key={q} id="sheet-search" q={q} inline autoFocus onDone={onDone} />;
 }
 
@@ -47,9 +48,7 @@ export function SearchSheet() {
       <div className="flex items-start gap-2 border-b border-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         {/* Mounted with the sheet, so the field takes the focus as it opens. */}
         {open && (
-          <Suspense fallback={null}>
-            <FieldFromUrl onDone={() => setOpen(false)} />
-          </Suspense>
+          <FieldFromUrl onDone={() => setOpen(false)} />
         )}
         <button
           type="button"

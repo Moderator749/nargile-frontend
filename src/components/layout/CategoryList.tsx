@@ -1,10 +1,11 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 import { useLocale } from "@/components/i18n/LocaleProvider";
 import { usePagePath } from "@/components/i18n/navigation";
 import Link from "@/components/i18n/Link";
+import { useLocationSearch } from "@/hooks/useLocationSearch";
 import { localePath } from "@/lib/i18n/config";
 import { navLabel, type ResolvedNav } from "@/lib/storefrontNav";
 
@@ -46,7 +47,12 @@ export function CategoryList({
   // Without its language (/en/cart is /cart), as every check below expects.
   const pathname = usePagePath();
   const locale = useLocale();
-  const query = useSearchParams().get("q");
+  // The search a brand row links with (?q=), read from the address without
+  // useSearchParams: that hook bails a static page out to client rendering,
+  // which left this whole list — every category and brand link — out of the
+  // server's HTML (2026-12-08). On the server, and on the first paint, there
+  // is no query: only a brand row's highlight waits for the browser.
+  const query = useLocationSearch().get("q");
   const router = useRouter();
   // prefetch={false} also stops next/link's own hover prefetch: done here instead.
   const warm = (href: string) => router.prefetch(localePath(locale, href));

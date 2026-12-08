@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLocationReady, useLocationSearch } from "@/hooks/useLocationSearch";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { SearchX } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 
 import { AdminCatalogPdf, useIsAdmin } from "@/components/catalog/AdminCatalogPdf";
 import { useLocale, useMessages } from "@/components/i18n/LocaleProvider";
@@ -76,11 +76,12 @@ interface CatalogViewProps {
  *
  * The dock has no search box — the header's one, and the brand rows in the
  * category column, both navigate to `?q=…` — but the term still has to reach
- * the grid. Reading it needs a Suspense boundary on a statically rendered
- * page; only the small reader (`UrlWatcher`) sits in one, never the grid. A
- * grid in the boundary's fallback was replaced by the real one at hydration:
- * every card, photo included, mounted anew, and the first row's photo — the
- * page's LCP — counted only then (~1.2 s later on a phone, 2026-11-19).
+ * the grid. The small reader (`UrlWatcher`) reads it with useLocationSearch —
+ * no Suspense boundary, so nothing is bailed out to the client (2026-12-08).
+ * The grid itself never waits on it: a grid in a boundary's fallback was
+ * replaced by the real one at hydration — every card, photo included, mounted
+ * anew, and the first row's photo (the page's LCP) counted only then (~1.2 s
+ * later on a phone, 2026-11-19).
  */
 export function CatalogView(props: CatalogViewProps) {
   // The page's frame, heading (its one <h1>) and category column stay outside
@@ -122,13 +123,16 @@ interface UrlState {
 
 const urlKey = (u: UrlState) => `${u.query}\n${filtersToParams(u.filters, new URLSearchParams()).toString()}\n${u.group ?? ""}`;
 
-/** Reads the address (which needs Suspense on a static page) and reports it; draws nothing. */
+/** Reads the address (useLocationSearch: no Suspense, no client-only bail-out) and reports it; draws nothing. */
 function UrlWatcher({
   brand,
   groups,
   onChange,
 }: Pick<CatalogViewProps, "brand" | "groups"> & { onChange: (url: UrlState) => void }) {
-  const params = useSearchParams();
+  const params = useLocationSearch();
+  // Not before the address is read: the hydration render's empty query would
+  // be taken for the address's, and a ?sort / ?stok / ?q it carries never restored.
+  const ready = useLocationReady();
   const group = params.get(GROUP_PARAM);
   const url: UrlState = {
     query: brand ? brandQuery(brand) : (params.get("q") ?? "").trim(),
@@ -136,8 +140,10 @@ function UrlWatcher({
     group: groups?.some((g) => g.slug === group) ? group : null,
   };
   const key = urlKey(url);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `url`
-  useEffect(() => onChange(url), [key, onChange]);
+  useEffect(() => {
+    if (ready) onChange(url);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `url`
+  }, [key, onChange, ready]);
   return null;
 }
 
@@ -161,9 +167,7 @@ function CatalogGridFromUrl(props: CatalogViewProps) {
   );
   return (
     <>
-      <Suspense fallback={null}>
-        <UrlWatcher brand={props.brand} groups={props.groups} onChange={onChange} />
-      </Suspense>
+      <UrlWatcher brand={props.brand} groups={props.groups} onChange={onChange} />
       {/* Keyed on the term: a new search starts the grid over. */}
       <CatalogGrid
         key={`${url.query}\n${restored}`}

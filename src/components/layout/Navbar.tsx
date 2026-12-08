@@ -1,8 +1,9 @@
 "use client";
 
-import { Suspense, useEffect, useRef } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { Menu, PackageSearch, ShoppingCart } from "lucide-react";
+
+import { useLocationSearch } from "@/hooks/useLocationSearch";
 
 import Link from "@/components/i18n/Link";
 import { Logo } from "@/components/brand/Logo";
@@ -33,18 +34,14 @@ interface SearchProps {
 }
 
 function SearchFromUrl(props: SearchProps) {
-  const q = useSearchParams().get("q") ?? "";
+  const q = useLocationSearch().get("q") ?? "";
   // Keyed on ?q: remounts with the current search instead of syncing state.
   return <SearchField key={q} {...props} q={q} />;
 }
 
-/** Statically rendered pages have no search params at build time: render an empty field until they're known. */
+/** Empty on the server and while hydrating; the address's search right after (useLocationSearch). */
 function HeaderSearch(props: SearchProps) {
-  return (
-    <Suspense fallback={<SearchField {...props} q="" />}>
-      <SearchFromUrl {...props} />
-    </Suspense>
-  );
+  return <SearchFromUrl {...props} />;
 }
 
 /**

@@ -27,12 +27,21 @@ export interface Article {
   /** A lead paragraph over the body, when it has one. */
   intro?: string;
   body: string;
+  /**
+   * The shop's own category for what the article is about, linked at its top:
+   * the article answers the question, the category sells the thing — so the
+   * two do not compete for the same search (2026-12-08: /blog/nargile-lulesi-nedir
+   * and /luleler split "nargile lülesi").
+   */
+  shop?: { href: string; label: string };
 }
 
 export const ARTICLES: Article[] = [
   {
     slug: "nargile-lulesi-nedir",
-    title: "Nargile lülesi nedir, çeşitleri var mıdır?",
+    // Informational, so /luleler ("Nargile Lülesi Modelleri ve Fiyatları") keeps the buying search.
+    title: "Nargile Lülesi Nedir? Çeşitleri ve Seçim Rehberi",
+    shop: { href: "/luleler", label: "Tüm Nargile Lülesi Modellerini İncele" },
     description:
       "Nargile lülesi nedir, ne işe yarar ve hangi malzemelerden üretilir? Lüle çeşitlerine ve Phunnel ile Killer tasarımlarına kısa bir bakış.",
     datePublished: "2026-04-10",

@@ -3,7 +3,7 @@
 // A client component for its label in the page's language. The pages that
 // draw it are server components, and the header imports its widths.
 
-import { Suspense, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import { useT } from "@/components/i18n/LocaleProvider";
 import { CategoryList } from "@/components/layout/CategoryList";
@@ -103,23 +103,11 @@ export function CategorySidebar({ items, fit = false }: { items: ResolvedNav[]; 
             : "scroll-sidebar lg:absolute lg:inset-0 lg:overflow-y-auto lg:overscroll-contain"
         }
       >
-        {/* The list reads the current search to mark a brand row; on a static
-            page that is known after hydration, so it waits for it. */}
-        <Suspense fallback={<CategoryListSkeleton count={items.length} />}>
-          <CategoryList items={items} />
-        </Suspense>
+        {/* Drawn on the server, links and all (a crawler's first look at the
+            page has every category and brand); only a brand row's highlight
+            waits for the browser (CategoryList). */}
+        <CategoryList items={items} />
       </div>
     </nav>
-  );
-}
-
-/** The same rows at the same heights, so nothing moves when they arrive. */
-function CategoryListSkeleton({ count }: { count: number }) {
-  return (
-    <ul aria-hidden>
-      {Array.from({ length: count }, (_, i) => (
-        <li key={i} className="h-11 border-b border-border last:border-0" />
-      ))}
-    </ul>
   );
 }

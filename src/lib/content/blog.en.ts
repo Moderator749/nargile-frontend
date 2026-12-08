@@ -12,6 +12,7 @@ export const LULE_ARTICLES_EN: Article[] = [
   {
     slug: "nargile-lulesi-nedir",
     title: "What is a hookah bowl, and what types are there?",
+    shop: { href: "/luleler", label: "See every hookah bowl model" },
     description:
       "What a hookah bowl is, what it does and what it is made of: a short look at the types of bowls and the two designs, Phunnel and Killer.",
     datePublished: "2026-04-10",

@@ -127,8 +127,31 @@ export function getBrandSeo(slug: string): Promise<{ seo_title: string | null; s
   return getJson(`/brands/${encodeURIComponent(slug)}/seo`);
 }
 
-export function getCategories(): Promise<Category[] | null> {
-  return getJson<Category[]>("/categories");
+/**
+ * Every visible category, light: what menus, trails, chips and the sitemap
+ * need (id, name, slug, parent, order, tile photo, languages, product count,
+ * last edit). The list reaches every page's client components (the category
+ * column, the catalog's filters), so the long fields — description, closing
+ * passage, SEO overrides, banner — are left out: on 2026-12-08 they made each
+ * page's HTML ~1 MB. A category page reads its own in full (getCategoryBySlug).
+ */
+export async function getCategories(): Promise<Category[] | null> {
+  const list = await getJson<Category[]>("/categories");
+  return list ? list.map(leanCategory) : null;
+}
+
+export function leanCategory(c: Category): Category {
+  return {
+    id: c.id,
+    name: c.name,
+    slug: c.slug,
+    parent_id: c.parent_id,
+    sort_order: c.sort_order,
+    image_url: c.image_url,
+    locales: c.locales,
+    product_count: c.product_count,
+    updated_at: c.updated_at,
+  };
 }
 
 /**

@@ -16,11 +16,13 @@ import { SITE_NAME } from "@/lib/site";
 
 const tr = {
   meta: {
-    siteTitle: "Nargile Malzemeleri: Nargile Takımı, Lüle, Kömür ve Aksesuar",
+    // The shop, not "nargile takımı": that search is /nargile-takimlari's alone
+    // (2026-12-08: the homepage and the hub split it, both at position 20+).
+    siteTitle: "Nargile Malzemeleri: Orijinal Takım, Lüle, Kömür ve Aksesuar",
     /** The homepage's <h1> where the first slide has no title of its own: the page's subject, not its <title>. */
-    homeHeading: "Nargile Takımı, Lüle, Nargile Kömürü ve Aksesuarları",
+    homeHeading: "Nargile Malzemeleri: Orijinal Takım, Lüle ve Aksesuarlar",
     defaultDescription:
-      "Orijinal nargile takımı modelleri, lüle, nargile kömürü, közlük ve marpuç çeşitleri. Kafe, toptancı ve bayilere özel fiyatlar, 3.000 TL üzeri ücretsiz kargo.",
+      "Orijinal nargile malzemeleri: takım, lüle, nargile kömürü, közlük ve marpuç çeşitleri. Kafe, toptancı ve bayilere özel fiyatlar, 3.000 TL üzeri ücretsiz kargo.",
     shopPromise: "Kafe, toptancı ve bayilere özel fiyatlar, 3.000 TL üzeri ücretsiz kargo.",
     genuine: "Orijinal ürünler, güvenli ödeme.",
     categoryTitle: (name: string) => `${name} Modelleri ve Fiyatları`,
