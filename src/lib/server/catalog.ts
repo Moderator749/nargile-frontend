@@ -42,13 +42,24 @@ async function inLanguage(path: string): Promise<string> {
   return locale === DEFAULT_LOCALE ? path : `${path}${path.includes("?") ? "&" : "?"}lang=${locale}`;
 }
 
+/**
+ * A product in a list (a grid, a rail, a showcase) without its description:
+ * no card shows it, and the list reaches client components, so each one's
+ * HTML rode along in every listing page's payload (~130 KB on a 48-product
+ * category page, 2026-12-08). A product's own page reads it whole (getProduct).
+ */
+function leanList<T>(path: string, data: T): T {
+  if (!Array.isArray(data) || !/^\/products(?:[/?]|$)/.test(path)) return data;
+  return data.map((p) => (p && typeof p === "object" && "description" in p ? { ...p, description: null } : p)) as T;
+}
+
 async function getJson<T>(path: string): Promise<T | null> {
   try {
     const res = await fetch(`${API_URL}${await inLanguage(path)}`, {
       next: { revalidate: CATALOG_REVALIDATE, tags: ["catalog"] },
       signal: AbortSignal.timeout(API_TIMEOUT_MS),
     });
-    return res.ok ? ((await res.json()) as T) : null;
+    return res.ok ? leanList(path, (await res.json()) as T) : null;
   } catch {
     // Backend unreachable, hanging, or not JSON (e.g. during a build): the
     // client fetches on mount instead.
@@ -245,7 +256,7 @@ export async function getFlashSaleProducts(): Promise<CatalogProduct[] | null> {
       next: { revalidate: 60, tags: ["catalog"] },
       signal: AbortSignal.timeout(API_TIMEOUT_MS),
     });
-    return res.ok ? ((await res.json()) as CatalogProduct[]) : null;
+    return res.ok ? leanList("/products/flash-sales", (await res.json()) as CatalogProduct[]) : null;
   } catch {
     return null;
   }
