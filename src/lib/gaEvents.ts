@@ -118,13 +118,13 @@ export function trackStockAlertSignup(itemId: string, itemName: string, channel:
 }
 
 /**
- * A /toptan-satis application sent: the business type, volume band, product
- * groups and the campaign tags it came with — never the business or the person.
+ * A /toptan-satis application sent: the business type, the volume band
+ * ("(none)" when left empty) and the campaign tags it came with — never the
+ * business or the person. Product groups left the form on 2026-12-08.
  */
 export function trackWholesaleLead(params: {
   business_type: string;
   monthly_volume: string;
-  product_groups: string;
   utm_source?: string;
   utm_medium?: string;
   utm_campaign?: string;

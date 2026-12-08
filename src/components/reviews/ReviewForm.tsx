@@ -109,8 +109,8 @@ export function ReviewForm({ productId, endpoint, onDone }: { productId: string;
         />
         <p className="text-xs text-slate-500 dark:text-zinc-400">{m.nameHint}</p>
       </div>
-      {/* The honeypot: off-screen and out of the tab order; a person never fills it. */}
-      <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+      {/* The honeypot: invisible and out of the tab order; a person never fills it (not pushed off-screen: that widened the RTL page). */}
+      <div aria-hidden className="pointer-events-none absolute h-px w-px overflow-hidden opacity-0 [clip-path:inset(50%)]">
         <label htmlFor={`${id}-website`}>Website</label>
         <input id={`${id}-website`} name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
       </div>

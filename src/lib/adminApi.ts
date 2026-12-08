@@ -865,7 +865,7 @@ export interface WholesaleApplication {
   district: string | null;
   business_type: string;
   product_groups: string[];
-  monthly_volume: string;
+  monthly_volume: string | null;
   tax_number: string | null;
   tax_office: string | null;
   note: string | null;

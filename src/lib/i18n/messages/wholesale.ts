@@ -51,6 +51,8 @@ interface WholesaleMessages {
     taxOffice: string;
     note: string;
     optional: string;
+    /** The closed panel holding district, volume and tax details. */
+    more: string;
   };
   businessTypes: Record<BusinessType, string>;
   groups: Record<ProductGroup, string>;
@@ -116,8 +118,8 @@ export const wholesaleMessages = defineMessages<WholesaleMessages>({
     formTitle: "Başvuru formu",
     formIntro: "Zorunlu alanlar işaretlidir. Bilgileriniz yalnızca başvurunuzu değerlendirmek için kullanılır.",
     fields: {
-      company: "İşletme / firma adı",
-      contact: "Yetkili ad soyad",
+      company: "İşletme / Firma Adı",
+      contact: "Yetkili Adı Soyadı",
       phone: "Telefon",
       email: "E-posta",
       city: "İl",
@@ -129,6 +131,7 @@ export const wholesaleMessages = defineMessages<WholesaleMessages>({
       taxOffice: "Vergi dairesi",
       note: "Not",
       optional: "isteğe bağlı",
+      more: "Ek işletme ve vergi bilgileri (isteğe bağlı)",
     },
     businessTypes: {
       CAFE: "Kafe / Lounge",
@@ -232,6 +235,7 @@ export const wholesaleMessages = defineMessages<WholesaleMessages>({
       taxOffice: "Tax office",
       note: "Note",
       optional: "optional",
+      more: "More business and tax details (optional)",
     },
     businessTypes: {
       CAFE: "Café / lounge",
@@ -332,6 +336,7 @@ export const wholesaleMessages = defineMessages<WholesaleMessages>({
       taxOffice: "مكتب الضرائب",
       note: "ملاحظة",
       optional: "اختياري",
+      more: "معلومات إضافية عن النشاط والضرائب (اختياري)",
     },
     businessTypes: {
       CAFE: "مقهى / صالة",

@@ -154,15 +154,20 @@ function Details({ application: a, onSaved }: { application: WholesaleApplicatio
     }
   }
 
+  // Optional since 2026-12-08 (and always for district, tax, note): shown as "—" when empty.
+  const EMPTY = "—";
   const rows: [string, string | null][] = [
     ["Yetkili", a.contact_name],
     ["Telefon", `+${a.phone}`],
     ["E-posta", a.email],
-    ["İl / İlçe", [a.city, a.district].filter(Boolean).join(" / ")],
-    ["Tahmini aylık hacim", tr.volumes[a.monthly_volume as keyof typeof tr.volumes] ?? a.monthly_volume],
-    ["Ürün grupları", a.product_groups.map((g) => tr.groups[g as keyof typeof tr.groups] ?? g).join(", ")],
-    ["Vergi no / dairesi", [a.tax_number, a.tax_office].filter(Boolean).join(" / ") || null],
-    ["Not", a.note],
+    ["İl", a.city],
+    ["İlçe", a.district || EMPTY],
+    ["Tahmini aylık hacim", a.monthly_volume ? (tr.volumes[a.monthly_volume as keyof typeof tr.volumes] ?? a.monthly_volume) : EMPTY],
+    // Asked until 2026-12-08 only: older applications still show theirs.
+    ["Ürün grupları", a.product_groups?.length ? a.product_groups.map((g) => tr.groups[g as keyof typeof tr.groups] ?? g).join(", ") : null],
+    ["Vergi no", a.tax_number || EMPTY],
+    ["Vergi dairesi", a.tax_office || EMPTY],
+    ["Not", a.note || EMPTY],
     ["Kaynak (UTM)", [a.utm_source, a.utm_medium, a.utm_campaign].some(Boolean) ? [a.utm_source, a.utm_medium, a.utm_campaign].map((x) => x ?? "-").join(" / ") : null],
     ["Geldiği sayfa", a.referrer],
     ["Dil", a.locale.toUpperCase()],

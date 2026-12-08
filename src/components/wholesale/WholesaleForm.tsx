@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import axios from "axios";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, ChevronDown } from "lucide-react";
 
 import { useLocale, useMessages } from "@/components/i18n/LocaleProvider";
 import Link from "@/components/i18n/Link";
@@ -12,11 +12,9 @@ import { api } from "@/lib/api";
 import { trackWholesaleLead } from "@/lib/gaEvents";
 import {
   BUSINESS_TYPES,
-  PRODUCT_GROUPS,
   VOLUME_BANDS,
   wholesaleMessages,
   type BusinessType,
-  type ProductGroup,
   type VolumeBand,
 } from "@/lib/i18n/messages/wholesale";
 import { readUtm, rememberUtm, type Utm } from "@/lib/utm";
@@ -32,7 +30,6 @@ interface Values {
   city: string;
   district: string;
   businessType: BusinessType | "";
-  groups: ProductGroup[];
   volume: VolumeBand | "";
   taxNumber: string;
   taxOffice: string;
@@ -50,7 +47,6 @@ const EMPTY: Values = {
   city: "",
   district: "",
   businessType: "",
-  groups: [],
   volume: "",
   taxNumber: "",
   taxOffice: "",
@@ -63,6 +59,9 @@ const SELECT =
   "block h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 shadow-sm focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/20 dark:border-white/15 dark:bg-zinc-900 dark:text-zinc-100";
 const LABEL = "block text-sm font-medium text-slate-700 dark:text-zinc-300";
 
+/** Fields kept in the closed "more details" panel: an error there opens it. */
+const IN_PANEL: (keyof Values)[] = ["district", "volume", "taxNumber", "taxOffice"];
+
 /** What the form checks before sending (the server checks it all again). */
 function problemsOf(v: Values): Partial<Record<keyof Values, Problem>> {
   const out: Partial<Record<keyof Values, Problem>> = {};
@@ -71,8 +70,6 @@ function problemsOf(v: Values): Partial<Record<keyof Values, Problem>> {
   if (digits.length < 10 || digits.length > 15) out.phone = "phone";
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email.trim())) out.email = "email";
   if (!v.businessType) out.businessType = "required";
-  if (!v.volume) out.volume = "required";
-  if (v.groups.length === 0) out.groups = "groups";
   const tax = v.taxNumber.replace(/\D/g, "");
   if (tax && tax.length !== 10 && tax.length !== 11) out.taxNumber = "taxNumber";
   if (!v.consent) out.consent = "consent";
@@ -91,6 +88,7 @@ export function WholesaleForm() {
   const id = useId();
   const [values, setValues] = useState<Values>(EMPTY);
   const [shown, setShown] = useState<Partial<Record<keyof Values, Problem>>>({});
+  const [more, setMore] = useState(false);
   const [status, setStatus] = useState<"idle" | "busy" | "done" | "tooMany" | "failed">("idle");
   const utm = useRef<Utm>({});
   const done = useRef<HTMLDivElement>(null);
@@ -114,7 +112,8 @@ export function WholesaleForm() {
     const problems = problemsOf(values);
     if (Object.values(problems).some(Boolean)) {
       setShown(problems);
-      const first = Object.keys(problems)[0];
+      const first = Object.keys(problems)[0] as keyof Values;
+      if (IN_PANEL.includes(first)) setMore(true);
       event.currentTarget.querySelector<HTMLElement>(`[data-field="${first}"]`)?.focus();
       return;
     }
@@ -128,8 +127,7 @@ export function WholesaleForm() {
         city: values.city.trim(),
         district: values.district.trim() || null,
         business_type: values.businessType,
-        product_groups: values.groups,
-        monthly_volume: values.volume,
+        monthly_volume: values.volume || null,
         tax_number: values.taxNumber.trim() || null,
         tax_office: values.taxOffice.trim() || null,
         note: values.note.trim() || null,
@@ -143,8 +141,7 @@ export function WholesaleForm() {
       });
       trackWholesaleLead({
         business_type: values.businessType as BusinessType,
-        monthly_volume: values.volume as VolumeBand,
-        product_groups: values.groups.join(","),
+        monthly_volume: values.volume || "(none)",
         utm_source: utm.current.source,
         utm_medium: utm.current.medium,
         utm_campaign: utm.current.campaign,
@@ -180,7 +177,6 @@ export function WholesaleForm() {
         <Input data-field="phone" label={`${m.fields.phone} *`} type="tel" inputMode="tel" value={values.phone} maxLength={30} autoComplete="tel" placeholder="05xx xxx xx xx" onChange={(e) => set("phone", e.target.value)} error={error("phone")} />
         <Input data-field="email" label={`${m.fields.email} *`} type="email" inputMode="email" value={values.email} maxLength={254} autoComplete="email" onChange={(e) => set("email", e.target.value)} error={error("email")} />
         <Input data-field="city" label={`${m.fields.city} *`} value={values.city} maxLength={60} autoComplete="address-level1" onChange={(e) => set("city", e.target.value)} error={error("city")} />
-        <Input label={optional(m.fields.district)} value={values.district} maxLength={60} autoComplete="address-level2" onChange={(e) => set("district", e.target.value)} />
         <div className="space-y-1.5">
           <label htmlFor={`${id}-type`} className={LABEL}>{`${m.fields.businessType} *`}</label>
           <select
@@ -200,55 +196,40 @@ export function WholesaleForm() {
           </select>
           {shown.businessType && <p className="text-xs text-red-600 dark:text-red-400">{m.problems.required}</p>}
         </div>
-        <div className="space-y-1.5">
-          <label htmlFor={`${id}-volume`} className={LABEL}>{`${m.fields.volume} *`}</label>
-          <select
-            id={`${id}-volume`}
-            data-field="volume"
-            value={values.volume}
-            onChange={(e) => set("volume", e.target.value as VolumeBand)}
-            aria-invalid={!!shown.volume || undefined}
-            className={SELECT}
-          >
-            <option value="">{m.choose}</option>
-            {VOLUME_BANDS.map((band) => (
-              <option key={band} value={band}>
-                {m.volumes[band]}
-              </option>
-            ))}
-          </select>
-          {shown.volume && <p className="text-xs text-red-600 dark:text-red-400">{m.problems.required}</p>}
-        </div>
       </div>
 
-      <fieldset>
-        <legend className={LABEL}>{`${m.fields.groups} *`}</legend>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          {PRODUCT_GROUPS.map((group, i) => (
-            <label
-              key={group}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-slate-200 px-3 text-sm text-slate-800 transition-colors duration-150 has-[:checked]:border-neutral-900 dark:border-white/10 dark:text-zinc-200 dark:has-[:checked]:border-white"
+      {/* Optional details, closed by default: opening it is the visitor's own click, so it shifts nothing on its own. */}
+      <details
+        open={more}
+        onToggle={(e) => setMore(e.currentTarget.open)}
+        className="group rounded-lg border border-slate-200 dark:border-white/10"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3 text-sm font-medium text-slate-700 select-none dark:text-zinc-300 [&::-webkit-details-marker]:hidden">
+          {m.fields.more}
+          <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-150 group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="grid gap-4 border-t border-slate-200 p-3 sm:grid-cols-2 dark:border-white/10">
+          <Input label={optional(m.fields.district)} value={values.district} maxLength={60} autoComplete="address-level2" onChange={(e) => set("district", e.target.value)} />
+          <div className="space-y-1.5">
+            <label htmlFor={`${id}-volume`} className={LABEL}>{optional(m.fields.volume)}</label>
+            <select
+              id={`${id}-volume`}
+              value={values.volume}
+              onChange={(e) => set("volume", e.target.value as VolumeBand | "")}
+              className={SELECT}
             >
-              <input
-                type="checkbox"
-                data-field={i === 0 ? "groups" : undefined}
-                checked={values.groups.includes(group)}
-                onChange={(e) =>
-                  set("groups", e.target.checked ? [...values.groups, group] : values.groups.filter((g) => g !== group))
-                }
-                className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-red-600"
-              />
-              {m.groups[group]}
-            </label>
-          ))}
+              <option value="">{m.choose}</option>
+              {VOLUME_BANDS.map((band) => (
+                <option key={band} value={band}>
+                  {m.volumes[band]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Input data-field="taxNumber" label={optional(m.fields.taxNumber)} inputMode="numeric" value={values.taxNumber} maxLength={20} onChange={(e) => set("taxNumber", e.target.value)} error={error("taxNumber")} />
+          <Input label={optional(m.fields.taxOffice)} value={values.taxOffice} maxLength={80} onChange={(e) => set("taxOffice", e.target.value)} />
         </div>
-        {shown.groups && <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">{m.problems.groups}</p>}
-      </fieldset>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Input data-field="taxNumber" label={optional(m.fields.taxNumber)} inputMode="numeric" value={values.taxNumber} maxLength={20} onChange={(e) => set("taxNumber", e.target.value)} error={error("taxNumber")} />
-        <Input label={optional(m.fields.taxOffice)} value={values.taxOffice} maxLength={80} onChange={(e) => set("taxOffice", e.target.value)} />
-      </div>
+      </details>
 
       <div className="space-y-1.5">
         <label htmlFor={`${id}-note`} className={LABEL}>{optional(m.fields.note)}</label>
@@ -262,8 +243,8 @@ export function WholesaleForm() {
         />
       </div>
 
-      {/* The honeypot: off-screen and out of the tab order; a person never fills it. */}
-      <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+      {/* The honeypot: invisible and out of the tab order; a person never fills it. Not pushed off-screen: on the RTL (ar) page a far-left box widened the page to ~10,000px. */}
+      <div aria-hidden className="pointer-events-none absolute h-px w-px overflow-hidden opacity-0 [clip-path:inset(50%)]">
         <label htmlFor={`${id}-website`}>Website</label>
         <input
           id={`${id}-website`}
