@@ -855,6 +855,50 @@ export async function adminRejectB2B(id: number, note: string): Promise<B2BAppli
   return data;
 }
 
+export interface WholesaleApplication {
+  id: string;
+  company_name: string;
+  contact_name: string;
+  phone: string;
+  email: string;
+  city: string;
+  district: string | null;
+  business_type: string;
+  product_groups: string[];
+  monthly_volume: string;
+  tax_number: string | null;
+  tax_office: string | null;
+  note: string | null;
+  locale: string;
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+  referrer: string | null;
+  status: WholesaleStatus;
+  admin_note: string | null;
+  consent_at: string;
+  created_at: string;
+  updated_at: string | null;
+  updated_by_name: string | null;
+}
+export type WholesaleStatus = "NEW" | "REVIEWING" | "APPROVED" | "REJECTED";
+
+export async function adminListWholesale(
+  status: WholesaleStatus | null,
+  signal?: AbortSignal,
+): Promise<{ items: WholesaleApplication[]; total: number; new_count: number }> {
+  const { data } = await api.get("/admin/wholesale-applications", { params: status ? { status } : {}, signal });
+  return data;
+}
+
+export async function adminUpdateWholesale(
+  id: string,
+  body: { status?: WholesaleStatus; admin_note?: string | null },
+): Promise<WholesaleApplication> {
+  const { data } = await api.patch<WholesaleApplication>(`/admin/wholesale-applications/${id}`, body);
+  return data;
+}
+
 export async function adminGetLegalDocuments(signal?: AbortSignal): Promise<LegalDocument[]> {
   const { data } = await api.get<LegalDocument[]>("/admin/settings/legal", { signal });
   return data;

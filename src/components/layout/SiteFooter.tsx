@@ -9,6 +9,7 @@ import { CookiePreferencesButton } from "@/components/common/CookiePreferencesBu
 import { ContactBar } from "@/components/layout/ContactBar";
 import { PaymentBadges } from "@/components/payment/PaymentBadges";
 import { footerMessages } from "@/lib/i18n/messages/layout";
+import { WHOLESALE_HREF, wholesaleMessages } from "@/lib/i18n/messages/wholesale";
 import { DISTANCE_SALES_HREF, RETURNS_HREF, legalHref } from "@/lib/legalPages";
 import { storeForBranch, storeHref } from "@/lib/stores";
 import { getMessages } from "@/lib/i18n/server";
@@ -97,6 +98,7 @@ function LinkColumn({
  */
 export async function SiteFooter({ footer }: { footer: HomeFooter }) {
   const m = await getMessages(footerMessages);
+  const wholesale = await getMessages(wholesaleMessages);
   return (
     <footer className="dark relative overflow-hidden bg-[#0b0b0c] text-foreground">
       {/* The ruby glow behind the contact cards; decoration only. */}
@@ -231,6 +233,8 @@ export async function SiteFooter({ footer }: { footer: HomeFooter }) {
             id="footer-info"
             column={footer.info}
             always={[
+              // The trade-supply page and its application form (B2B leads).
+              { href: WHOLESALE_HREF, label: wholesale.footerLink },
               { href: DISTANCE_SALES_HREF, label: m.distanceSales },
               { href: RETURNS_HREF, label: m.returns },
               { href: legalHref("PRIVACY"), label: m.kvkk },

@@ -48,6 +48,11 @@ interface FormState {
   /** The passage closing the page, in place of the shop's "Alt SEO Metni". */
   seoTitle: string;
   seoText: string;
+  /** "SEO": the Turkish page's <title>, meta description, H1 and short summary above the grid; blank = the shop's own. */
+  metaTitle: string;
+  metaDescription: string;
+  h1: string;
+  summary: string;
   /** "Çeviriler": English and Arabic name, description and closing passage; no name = not saved. */
   translations: Record<
     TranslatedLocale,
@@ -83,6 +88,10 @@ const EMPTY: FormState = {
   description: "",
   seoTitle: "",
   seoText: "",
+  metaTitle: "",
+  metaDescription: "",
+  h1: "",
+  summary: "",
   translations: NO_TRANSLATIONS,
 };
 
@@ -211,6 +220,10 @@ export function AdminCategoriesView({
       description: c.description ?? "",
       seoTitle: c.seo_title ?? "",
       seoText: c.seo_text ?? "",
+      metaTitle: c.meta_title ?? "",
+      metaDescription: c.meta_description ?? "",
+      h1: c.h1 ?? "",
+      summary: c.summary ?? "",
       translations: {
         // A draft (Claude's) keeps its flag and source until "Onayla".
         en: translationForm(c.translations?.en),
@@ -241,6 +254,10 @@ export function AdminCategoriesView({
       description: form.description.trim() || null,
       seo_title: form.seoTitle.trim() || null,
       seo_text: blankHtml(form.seoText) ? null : form.seoText.trim(),
+      meta_title: form.metaTitle.trim() || null,
+      meta_description: form.metaDescription.trim() || null,
+      h1: form.h1.trim() || null,
+      summary: form.summary.trim() || null,
       // Only the languages with a name; one emptied here is removed.
       translations: Object.fromEntries(
         (["en", "ar"] as const)
@@ -464,6 +481,42 @@ export function AdminCategoriesView({
               İlk cümleler arama sonuçlarındaki açıklama olarak da kullanılır. Boş bırakılırsa hazır metin gösterilir.
             </p>
           </div>
+          {/* Search snippet, heading and the short summary over the grid. */}
+          <fieldset className="space-y-3 rounded-lg border border-slate-200 p-3 dark:border-white/10">
+            <legend className="px-1 text-sm font-medium text-slate-700 dark:text-zinc-300">SEO</legend>
+            <p className="text-xs text-slate-500 dark:text-zinc-400">
+              Türkçe sayfa için. Boş bırakılan alanda sitenin kendi başlık ve açıklaması kullanılır.
+            </p>
+            <Input
+              label={`Meta başlık (${form.metaTitle.trim().length}/70)`}
+              value={form.metaTitle}
+              maxLength={70}
+              onChange={(e) => set("metaTitle", e.target.value)}
+              placeholder="boş: “<Kategori> Modelleri ve Fiyatları | Nargile Malzemesi”"
+            />
+            <Input
+              label={`Meta açıklama (${form.metaDescription.trim().length}/160)`}
+              value={form.metaDescription}
+              maxLength={160}
+              onChange={(e) => set("metaDescription", e.target.value)}
+              placeholder="boş: kategori açıklamasının ilk paragrafı"
+            />
+            <Input
+              label="Sayfa başlığı (H1)"
+              value={form.h1}
+              maxLength={120}
+              onChange={(e) => set("h1", e.target.value)}
+              placeholder="boş: kategori adı"
+            />
+            <Input
+              label={`Kısa özet, ürünlerin üstünde (${form.summary.trim().length}/300)`}
+              value={form.summary}
+              maxLength={300}
+              onChange={(e) => set("summary", e.target.value)}
+              placeholder="1–2 cümle; uzun rehber metni aşağıdaki “Sayfa sonu metni”ne yazılır"
+            />
+            <Law4207Notice texts={[form.metaTitle, form.metaDescription, form.h1, form.summary]} />
+          </fieldset>
           {/* The passage at the foot of the page, in place of the shop's own. */}
           <fieldset className="space-y-3 rounded-lg border border-slate-200 p-3 dark:border-white/10">
             <legend className="px-1 text-sm font-medium text-slate-700 dark:text-zinc-300">Sayfa sonu metni</legend>

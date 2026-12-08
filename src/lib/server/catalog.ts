@@ -119,6 +119,14 @@ export async function getBrandProducts(
   return { products: await getPublicProducts(undefined, 100, 0, brand.search_term), byRelation: false };
 }
 
+/**
+ * The passage closing a brand's page (heading, HTML), kept out of the brand
+ * list every page's menu reads. Null when it has none or the API is down.
+ */
+export function getBrandSeo(slug: string): Promise<{ seo_title: string | null; seo_text: string | null } | null> {
+  return getJson(`/brands/${encodeURIComponent(slug)}/seo`);
+}
+
 export function getCategories(): Promise<Category[] | null> {
   return getJson<Category[]>("/categories");
 }

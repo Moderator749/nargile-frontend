@@ -1,0 +1,384 @@
+import { defineMessages } from "@/lib/i18n/messages";
+
+/**
+ * /toptan-satis: the trade-supply page and its application form.
+ *
+ * Law 4207: every line is about supply — stock, invoices, carriage, price
+ * groups, compatibility — and nothing invites use. No "keyif", "zevk",
+ * "duman", tobacco or flavour wording, in any language.
+ */
+
+export const BUSINESS_TYPES = ["CAFE", "RETAIL", "WHOLESALE", "ECOMMERCE", "OTHER"] as const;
+export type BusinessType = (typeof BUSINESS_TYPES)[number];
+export const PRODUCT_GROUPS = [
+  "nargile-takimlari",
+  "luleler",
+  "marpuclar",
+  "komurler",
+  "kozlukler",
+  "siseler",
+  "malzemeler",
+  "bitkisel-urunler",
+] as const;
+export type ProductGroup = (typeof PRODUCT_GROUPS)[number];
+export const VOLUME_BANDS = ["lt10k", "10k-50k", "50k-150k", "gt150k"] as const;
+export type VolumeBand = (typeof VOLUME_BANDS)[number];
+
+export const WHOLESALE_HREF = "/toptan-satis";
+
+interface WholesaleMessages {
+  metaTitle: string;
+  metaDescription: string;
+  heading: string;
+  crumb: string;
+  intro: string;
+  points: { title: string; text: string }[];
+  stepsTitle: string;
+  steps: { title: string; text: string }[];
+  formTitle: string;
+  formIntro: string;
+  fields: {
+    company: string;
+    contact: string;
+    phone: string;
+    email: string;
+    city: string;
+    district: string;
+    businessType: string;
+    groups: string;
+    volume: string;
+    taxNumber: string;
+    taxOffice: string;
+    note: string;
+    optional: string;
+  };
+  businessTypes: Record<BusinessType, string>;
+  groups: Record<ProductGroup, string>;
+  volumes: Record<VolumeBand, string>;
+  choose: string;
+  consent: { before: string; link: string; after: string };
+  submit: string;
+  sending: string;
+  problems: {
+    required: string;
+    phone: string;
+    email: string;
+    groups: string;
+    taxNumber: string;
+    consent: string;
+    tooMany: string;
+    failed: string;
+  };
+  done: { title: string; text: string };
+  otherWays: string;
+  call: string;
+  whatsapp: string;
+  account: { text: string; link: string };
+  footerLink: string;
+}
+
+export const wholesaleMessages = defineMessages<WholesaleMessages>({
+  tr: {
+    metaTitle: "Toptan Nargile Malzemeleri ve Bayi Başvurusu | Nargile Malzemesi",
+    metaDescription:
+      "Kafe, lounge, mağaza ve bayiler için toptan nargile malzemesi tedariki: işletmeye özel fiyat grubu, faturalı satış, anlaşmalı kargo. Başvuru formu.",
+    heading: "Toptan Satış ve Bayi Başvurusu",
+    crumb: "Toptan Satış",
+    intro:
+      "Kafe, lounge, perakende mağaza, toptancı ve e-ticaret işletmelerine nargile takımı, lüle, marpuç, kömür, közlük ve yedek parça tedarik ediyoruz. Başvurunuz incelendikten sonra işletmenize özel fiyat grubu tanımlanır ve siparişlerinizi online hesabınızdan verirsiniz.",
+    points: [
+      {
+        title: "İstanbul stoğundan tedarik",
+        text: "2008'den bu yana İstanbul'da faaliyet gösteriyoruz. Sultan Nargile ve Legend Hookah üretimi ile Oduman distribütörlüğü stoklarımızdan karşılanır; stok bilgisi her ürün sayfasında güncel gösterilir.",
+      },
+      {
+        title: "İşletmeye özel fiyat grupları",
+        text: "Kafe, Toptan ve Bayi fiyat grupları ayrı tanımlıdır. Hesabınız onaylandığında size tanımlanan fiyatlar giriş yaptığınızda tüm katalogda görünür.",
+      },
+      {
+        title: "Anlaşmalı kargo ve toplu sevkiyat",
+        text: "Türkiye geneline anlaşmalı kargo ile gönderim yapılır. Yüksek hacimli siparişlerde koli veya palet sevkiyatı ekibimizle birlikte planlanır.",
+      },
+      {
+        title: "Faturalı çalışma",
+        text: "Tüm satışlar firma unvanınıza faturalandırılır. Vergi levhası ve gerekli belgeler başvuru doğrulama aşamasında istenir.",
+      },
+    ],
+    stepsTitle: "Süreç",
+    steps: [
+      { title: "Başvuru", text: "Aşağıdaki formu doldurun; işletme bilgileriniz ekibimize iletilir." },
+      {
+        title: "İşletme doğrulama ve fiyat grubu",
+        text: "Ekibimiz sizinle iletişime geçer, belgelerinizi kontrol eder ve işletmenize uygun fiyat grubunu tanımlar.",
+      },
+      { title: "Online bayi panelinden sipariş", text: "Hesabınızla giriş yaparak size özel fiyatlarla sipariş verir, faturanızı ve kargo takibinizi izlersiniz." },
+    ],
+    formTitle: "Başvuru formu",
+    formIntro: "Zorunlu alanlar işaretlidir. Bilgileriniz yalnızca başvurunuzu değerlendirmek için kullanılır.",
+    fields: {
+      company: "İşletme / firma adı",
+      contact: "Yetkili ad soyad",
+      phone: "Telefon",
+      email: "E-posta",
+      city: "İl",
+      district: "İlçe",
+      businessType: "İşletme türü",
+      groups: "İlgilenilen ürün grupları",
+      volume: "Tahmini aylık alım hacmi",
+      taxNumber: "Vergi no / TCKN",
+      taxOffice: "Vergi dairesi",
+      note: "Not",
+      optional: "isteğe bağlı",
+    },
+    businessTypes: {
+      CAFE: "Kafe / Lounge",
+      RETAIL: "Perakende Mağaza",
+      WHOLESALE: "Toptancı / Bayi",
+      ECOMMERCE: "E-ticaret",
+      OTHER: "Diğer",
+    },
+    groups: {
+      "nargile-takimlari": "Nargile takımları",
+      luleler: "Lüleler",
+      marpuclar: "Marpuçlar",
+      komurler: "Nargile kömürleri",
+      kozlukler: "Közlükler ve ısı yönetimi",
+      siseler: "Şişeler",
+      malzemeler: "Yedek parça ve malzemeler",
+      "bitkisel-urunler": "Bitkisel ürünler",
+    },
+    volumes: {
+      lt10k: "10.000 TL altı",
+      "10k-50k": "10.000 – 50.000 TL",
+      "50k-150k": "50.000 – 150.000 TL",
+      gt150k: "150.000 TL üzeri",
+    },
+    choose: "Seçin",
+    consent: {
+      before: "",
+      link: "KVKK Aydınlatma Metni",
+      after: "'ni okudum; başvurumun değerlendirilmesi için bilgilerimin işlenmesini kabul ediyorum.",
+    },
+    submit: "Başvuruyu gönder",
+    sending: "Gönderiliyor…",
+    problems: {
+      required: "Bu alanı doldurun.",
+      phone: "Geçerli bir telefon numarası yazın.",
+      email: "Geçerli bir e-posta adresi yazın.",
+      groups: "En az bir ürün grubu seçin.",
+      taxNumber: "Vergi numarası 10 (VKN) veya 11 (TCKN) haneli olmalı.",
+      consent: "Devam etmek için KVKK aydınlatma metnini onaylayın.",
+      tooMany: "Çok fazla başvuru gönderildi. Lütfen daha sonra tekrar deneyin veya bizi telefonla arayın.",
+      failed: "Başvuru gönderilemedi. Lütfen tekrar deneyin veya bizi telefonla arayın.",
+    },
+    done: {
+      title: "Başvurunuz alındı",
+      text: "Ekibimiz işletme bilgilerinizi inceleyip en kısa sürede sizinle iletişime geçecek.",
+    },
+    otherWays: "Sorularınız için:",
+    call: "Telefon",
+    whatsapp: "WhatsApp",
+    account: { text: "Doğrudan kurumsal hesap açmak isterseniz:", link: "Kurumsal üyelik" },
+    footerLink: "Toptan Satış",
+  },
+  en: {
+    metaTitle: "Wholesale Hookah Supplies & Dealer Application | Nargile Malzemesi",
+    metaDescription:
+      "Wholesale hookah equipment supply for cafés, lounges, shops and dealers: a price group for your business, invoiced sales, contracted shipping. Apply online.",
+    heading: "Wholesale & Dealer Application",
+    crumb: "Wholesale",
+    intro:
+      "We supply hookah sets, bowls, hoses, charcoal, heat management devices and spare parts to cafés, lounges, retail shops, wholesalers and online stores. Once your application is reviewed, a price group is set for your business and you order from your online account.",
+    points: [
+      {
+        title: "Supplied from our Istanbul stock",
+        text: "In business in Istanbul since 2008: Sultan Nargile and Legend Hookah manufacturing and Oduman distribution are supplied from our stock; each product page shows current availability.",
+      },
+      {
+        title: "Price groups for businesses",
+        text: "Café, Wholesale and Dealer price groups are set separately. Once your account is approved, your prices appear across the catalogue when you sign in.",
+      },
+      {
+        title: "Contracted shipping and bulk dispatch",
+        text: "Orders ship across Turkey with our contracted carrier. Large orders can be dispatched by carton or pallet, planned with our team.",
+      },
+      {
+        title: "Invoiced sales",
+        text: "Every sale is invoiced to your company. A tax certificate and the required documents are requested during verification.",
+      },
+    ],
+    stepsTitle: "How it works",
+    steps: [
+      { title: "Application", text: "Fill in the form below; your business details reach our team." },
+      {
+        title: "Business verification and price group",
+        text: "Our team contacts you, checks your documents and sets the price group that fits your business.",
+      },
+      { title: "Order from your dealer account", text: "Sign in to order at your prices and follow your invoices and shipments." },
+    ],
+    formTitle: "Application form",
+    formIntro: "Required fields are marked. Your details are used only to review your application.",
+    fields: {
+      company: "Business / company name",
+      contact: "Contact person",
+      phone: "Phone",
+      email: "E-mail",
+      city: "City / province",
+      district: "District",
+      businessType: "Business type",
+      groups: "Product groups of interest",
+      volume: "Estimated monthly purchase volume",
+      taxNumber: "Tax number / TC Kimlik",
+      taxOffice: "Tax office",
+      note: "Note",
+      optional: "optional",
+    },
+    businessTypes: {
+      CAFE: "Café / lounge",
+      RETAIL: "Retail shop",
+      WHOLESALE: "Wholesaler / dealer",
+      ECOMMERCE: "Online store",
+      OTHER: "Other",
+    },
+    groups: {
+      "nargile-takimlari": "Hookah sets",
+      luleler: "Bowls",
+      marpuclar: "Hoses",
+      komurler: "Hookah charcoal",
+      kozlukler: "Heat management devices",
+      siseler: "Bases",
+      malzemeler: "Spare parts and supplies",
+      "bitkisel-urunler": "Herbal products",
+    },
+    volumes: {
+      lt10k: "Under 10,000 TL",
+      "10k-50k": "10,000 – 50,000 TL",
+      "50k-150k": "50,000 – 150,000 TL",
+      gt150k: "Over 150,000 TL",
+    },
+    choose: "Select",
+    consent: {
+      before: "I have read the ",
+      link: "privacy notice (KVKK)",
+      after: " and agree to my details being processed to review my application.",
+    },
+    submit: "Send application",
+    sending: "Sending…",
+    problems: {
+      required: "Fill in this field.",
+      phone: "Enter a valid phone number.",
+      email: "Enter a valid e-mail address.",
+      groups: "Select at least one product group.",
+      taxNumber: "A tax number has 10 (VKN) or 11 (TCKN) digits.",
+      consent: "Please confirm the privacy notice to continue.",
+      tooMany: "Too many applications were sent. Please try again later or call us.",
+      failed: "The application could not be sent. Please try again or call us.",
+    },
+    done: {
+      title: "Application received",
+      text: "Our team will review your business details and contact you shortly.",
+    },
+    otherWays: "Questions:",
+    call: "Phone",
+    whatsapp: "WhatsApp",
+    account: { text: "To open a business account directly:", link: "Business sign-up" },
+    footerLink: "Wholesale",
+  },
+  ar: {
+    metaTitle: "مستلزمات النرجيلة بالجملة وطلب الوكالة | Nargile Malzemesi",
+    metaDescription:
+      "توريد معدات النرجيلة بالجملة للمقاهي والمتاجر والوكلاء: مجموعة أسعار خاصة بنشاطك، مبيعات بفاتورة، شحن متعاقد عليه. قدّم طلبك عبر الإنترنت.",
+    heading: "البيع بالجملة وطلب الوكالة",
+    crumb: "البيع بالجملة",
+    intro:
+      "نورّد أطقم النرجيلة والرؤوس واللّيات والفحم وأدوات إدارة الحرارة وقطع الغيار للمقاهي والمتاجر وتجار الجملة والمتاجر الإلكترونية. بعد مراجعة طلبك تُحدَّد مجموعة أسعار لنشاطك وتطلب من حسابك عبر الإنترنت.",
+    points: [
+      {
+        title: "توريد من مخزوننا في إسطنبول",
+        text: "نعمل في إسطنبول منذ 2008: إنتاج Sultan Nargile و Legend Hookah وتوزيع Oduman يُورَّد من مخزوننا، وتعرض كل صفحة منتج حالة التوفر الحالية.",
+      },
+      {
+        title: "مجموعات أسعار للأنشطة التجارية",
+        text: "مجموعات أسعار المقاهي والجملة والوكلاء محددة بشكل منفصل. بعد اعتماد حسابك تظهر أسعارك في الكتالوج كاملاً عند تسجيل الدخول.",
+      },
+      {
+        title: "شحن متعاقد عليه وإرسال بالجملة",
+        text: "يتم الشحن إلى جميع أنحاء تركيا عبر شركة شحن متعاقد معها. تُخطَّط الطلبات الكبيرة بالكرتون أو المنصّة مع فريقنا.",
+      },
+      {
+        title: "مبيعات بفاتورة",
+        text: "تصدر فاتورة كل عملية بيع باسم شركتك. تُطلب شهادة الضريبة والمستندات اللازمة أثناء التحقق.",
+      },
+    ],
+    stepsTitle: "خطوات العمل",
+    steps: [
+      { title: "تقديم الطلب", text: "املأ النموذج أدناه لتصل بيانات نشاطك إلى فريقنا." },
+      { title: "التحقق ومجموعة الأسعار", text: "يتواصل معك فريقنا ويراجع مستنداتك ويحدد مجموعة الأسعار المناسبة لنشاطك." },
+      { title: "الطلب من حساب الوكيل", text: "سجّل الدخول لتطلب بأسعارك وتتابع فواتيرك وشحناتك." },
+    ],
+    formTitle: "نموذج الطلب",
+    formIntro: "الحقول الإلزامية مُعلَّمة. تُستخدم بياناتك لمراجعة طلبك فقط.",
+    fields: {
+      company: "اسم النشاط / الشركة",
+      contact: "الشخص المسؤول",
+      phone: "الهاتف",
+      email: "البريد الإلكتروني",
+      city: "المدينة / الولاية",
+      district: "المنطقة",
+      businessType: "نوع النشاط",
+      groups: "مجموعات المنتجات المطلوبة",
+      volume: "حجم الشراء الشهري التقديري",
+      taxNumber: "الرقم الضريبي",
+      taxOffice: "مكتب الضرائب",
+      note: "ملاحظة",
+      optional: "اختياري",
+    },
+    businessTypes: {
+      CAFE: "مقهى / صالة",
+      RETAIL: "متجر تجزئة",
+      WHOLESALE: "تاجر جملة / وكيل",
+      ECOMMERCE: "متجر إلكتروني",
+      OTHER: "أخرى",
+    },
+    groups: {
+      "nargile-takimlari": "أطقم النرجيلة",
+      luleler: "الرؤوس",
+      marpuclar: "اللّيات",
+      komurler: "فحم النرجيلة",
+      kozlukler: "أدوات إدارة الحرارة",
+      siseler: "القواعد الزجاجية",
+      malzemeler: "قطع الغيار والمستلزمات",
+      "bitkisel-urunler": "المنتجات العشبية",
+    },
+    volumes: {
+      lt10k: "أقل من 10,000 ليرة",
+      "10k-50k": "10,000 – 50,000 ليرة",
+      "50k-150k": "50,000 – 150,000 ليرة",
+      gt150k: "أكثر من 150,000 ليرة",
+    },
+    choose: "اختر",
+    consent: {
+      before: "قرأت ",
+      link: "إشعار الخصوصية (KVKK)",
+      after: " وأوافق على معالجة بياناتي لمراجعة طلبي.",
+    },
+    submit: "إرسال الطلب",
+    sending: "جارٍ الإرسال…",
+    problems: {
+      required: "املأ هذا الحقل.",
+      phone: "أدخل رقم هاتف صحيحاً.",
+      email: "أدخل بريداً إلكترونياً صحيحاً.",
+      groups: "اختر مجموعة منتجات واحدة على الأقل.",
+      taxNumber: "يتكون الرقم الضريبي من 10 أو 11 رقماً.",
+      consent: "يرجى تأكيد إشعار الخصوصية للمتابعة.",
+      tooMany: "تم إرسال طلبات كثيرة. حاول لاحقاً أو اتصل بنا.",
+      failed: "تعذّر إرسال الطلب. حاول مرة أخرى أو اتصل بنا.",
+    },
+    done: { title: "تم استلام طلبك", text: "سيراجع فريقنا بيانات نشاطك ويتواصل معك قريباً." },
+    otherWays: "للاستفسار:",
+    call: "الهاتف",
+    whatsapp: "واتساب",
+    account: { text: "لفتح حساب تجاري مباشرة:", link: "تسجيل الأعمال" },
+    footerLink: "البيع بالجملة",
+  },
+});

@@ -260,6 +260,15 @@ export interface Category {
   /** The passage closing its page (heading, HTML), in place of the shop's "Alt SEO Metni"; Turkish only. */
   seo_title?: string | null;
   seo_text?: string | null;
+  /**
+   * The panel's SEO fields, in the page's language (none of the Turkish on
+   * /en or /ar): the whole <title>, the meta description, the H1 and one or
+   * two plain sentences above the grid. Null = the shop's own.
+   */
+  meta_title?: string | null;
+  meta_description?: string | null;
+  h1?: string | null;
+  summary?: string | null;
   /** `GET /categories/` only: published products its page lists, subcategories included. */
   product_count?: number;
   /** `GET /categories/` only: the newest last edit among them (the sitemap's <lastmod>). */
@@ -279,8 +288,14 @@ export interface Brand {
   search_term: string;
   /** Absolute URL of the uploaded logo; null = show the name as a wordmark. */
   logo_url: string | null;
-  /** A line or two for the brand's page (/marka/<slug>); null = none. */
+  /** A line or two for the brand's page (/<slug>), above its products; null = none. Turkish. */
   description?: string | null;
+  /** The panel's <title> and meta description for the brand's Turkish page; null = generated. */
+  meta_title?: string | null;
+  meta_description?: string | null;
+  /** The passage closing its page: in the admin's reads only (the storefront asks GET /brands/{slug}/seo). */
+  seo_title?: string | null;
+  seo_text?: string | null;
   is_active: boolean;
   sort_order: number;
   /** How many of its products the viewer can buy (its page's list); absent where not counted (the admin's views). */
@@ -345,6 +360,10 @@ export interface CategoryWrite {
   description?: string | null;
   seo_title?: string | null;
   seo_text?: string | null;
+  meta_title?: string | null;
+  meta_description?: string | null;
+  h1?: string | null;
+  summary?: string | null;
   parent_id: number | null;
   sort_order: number;
   is_active: boolean;
@@ -360,6 +379,10 @@ export interface BrandWrite {
   slug?: string | null;
   search_term?: string | null;
   description?: string | null;
+  meta_title?: string | null;
+  meta_description?: string | null;
+  seo_title?: string | null;
+  seo_text?: string | null;
   /** Only `null` means anything: it takes the logo off. A logo is put on by its own upload. */
   logo_url?: null;
   is_active: boolean;

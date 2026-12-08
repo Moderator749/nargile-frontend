@@ -5,6 +5,7 @@ import { colorLabel } from "@/lib/i18n/colors";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { htmlToText } from "@/lib/richText";
 import { schemaSku } from "@/lib/schemaSku";
+import { collectionPageJsonLd } from "@/lib/collectionJsonLd";
 import { DEFAULT_OG_IMAGE, INDEXING_ALLOWED, SITE_NAME, SITE_URL, canonicalMedia } from "@/lib/site";
 import { publishedStores, storeHref } from "@/lib/stores";
 import { displayVariant, soldOut } from "@/lib/variants";
@@ -419,6 +420,32 @@ export function productListJsonLd(products: CatalogProduct[], pageHref: string, 
       url: absolute(productHref(product), locale),
     })),
   };
+}
+
+/**
+ * A listing page (category, brand, deals, catalogue) as one graph:
+ * CollectionPage + BreadcrumbList + ItemList (lib/collectionJsonLd), the
+ * page's canonical address (no query string) as its URL.
+ */
+export function listingJsonLd(
+  {
+    name,
+    description,
+    breadcrumbs,
+    products,
+  }: { name: string; description?: string | null; breadcrumbs: Breadcrumb[]; products: CatalogProduct[] | null },
+  locale: Locale = DEFAULT_LOCALE,
+) {
+  const pageHref = breadcrumbs[breadcrumbs.length - 1].href;
+  return collectionPageJsonLd({
+    url: absolute(pageHref, locale),
+    name,
+    description,
+    inLanguage: IN_LANGUAGE[locale],
+    websiteId: `${absolute("/", locale)}#website`,
+    crumbs: breadcrumbs.map((c) => ({ name: c.name, url: absolute(c.href, locale) })),
+    items: (products ?? []).map((p) => absolute(productHref(p), locale)),
+  });
 }
 
 /** What the product page's markup needs to know about the shop's terms. */

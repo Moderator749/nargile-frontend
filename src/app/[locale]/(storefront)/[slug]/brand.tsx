@@ -7,7 +7,7 @@ import type { getI18n } from "@/lib/i18n/server";
 import { textToHtml } from "@/lib/richText";
 import { brandDescription, brandHref, metaDescription, pageMetadata } from "@/lib/seo";
 import { brandTitleName } from "@/lib/productSeo";
-import { getBrandProducts } from "@/lib/server/catalog";
+import { getBrandProducts, getBrandSeo } from "@/lib/server/catalog";
 import type { Brand, CatalogProduct, Category } from "@/types";
 
 /*
@@ -50,9 +50,15 @@ function groupsOf(products: CatalogProduct[], categories: Category[]) {
 
 export async function brandMetadata(brand: Brand, { locale, t }: I18n): Promise<Metadata> {
   const { products } = await getBrandProducts(brand);
+  // The panel's own <title> and meta description, written in Turkish: the Turkish page's only.
+  const turkish = locale === DEFAULT_LOCALE;
+  const metaTitle = turkish ? brand.meta_title?.trim() : undefined;
+  const ownMeta = turkish ? brand.meta_description?.trim() : undefined;
   return pageMetadata({
-    title: t.meta.brandTitle(brandTitleName(brand)),
-    description: ownDescription(brand, locale) ? metaDescription(brand.description) : brandDescription(brand, products, locale),
+    title: metaTitle || t.meta.brandTitle(brandTitleName(brand)),
+    absoluteTitle: metaTitle ? true : undefined,
+    description:
+      ownMeta || (ownDescription(brand, locale) ? metaDescription(brand.description) : brandDescription(brand, products, locale)),
     href: brandHref(brand.slug),
     locale,
     // A brand's page is in a language when its products are: a page of
@@ -73,12 +79,24 @@ export async function BrandPage({
   locale,
   t,
 }: { brand: Brand; brands: Brand[]; categories: Category[] } & I18n & { locale: Locale }) {
-  const { products, byRelation } = await getBrandProducts(brand);
+  const turkish = locale === DEFAULT_LOCALE;
+  const [{ products, byRelation }, seo] = await Promise.all([
+    getBrandProducts(brand),
+    // Its closing passage is written in Turkish: the Turkish page's only.
+    turkish ? getBrandSeo(brand.slug) : Promise.resolve(null),
+  ]);
   return (
     <CatalogScreen
       title={t.meta.brandHeading(brand.name)}
       // Plain text as the admin wrote it: escaped into paragraphs, never markup.
       intro={ownDescription(brand, locale) ? textToHtml(brand.description ?? "") : null}
+      seoDescription={(turkish && brand.meta_description?.trim()) || null}
+      // The brand's own guide under its products, as a category's "Alt SEO Metni".
+      closing={
+        seo?.seo_title?.trim() || seo?.seo_text?.trim()
+          ? { title: seo.seo_title?.trim() || brand.name, html: seo.seo_text?.trim() || null }
+          : null
+      }
       breadcrumbs={[
         { name: t.nav.crumbHome, href: "/" },
         { name: brand.name, href: brandHref(brand.slug) },

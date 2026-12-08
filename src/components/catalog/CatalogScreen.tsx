@@ -9,7 +9,7 @@ import { CatalogView } from "@/components/catalog/CatalogView";
 import { CategorySidebar } from "@/components/layout/CategorySidebar";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { getLocale } from "@/lib/i18n/server";
-import { breadcrumbJsonLd, productListJsonLd, type Breadcrumb } from "@/lib/seo";
+import { listingJsonLd, type Breadcrumb } from "@/lib/seo";
 import type { CategoryFamily } from "@/lib/categories";
 import { getHomepage } from "@/lib/server/homepage";
 import { resolveNav } from "@/lib/storefrontNav";
@@ -34,6 +34,8 @@ interface CatalogScreenProps {
   groups?: { slug: string; name: string; ids: number[] }[];
   /** The page's introduction, plain muted text under its title; clamped, the full text in the page. */
   intro?: string | null;
+  /** What the page is, for its CollectionPage markup (the meta description); none = left out. */
+  seoDescription?: string | null;
   /** A category's description, under the grid with "Devamını Oku"; none = nothing there. */
   description?: string | null;
   /** A category's own passage at the page's foot; none = the page ends at the grid. */
@@ -65,6 +67,7 @@ export async function CatalogScreen({
   brandByRelation = false,
   groups,
   intro,
+  seoDescription,
   description,
   closing,
   searchable,
@@ -73,15 +76,12 @@ export async function CatalogScreen({
   afterGrid,
 }: CatalogScreenProps) {
   const [home, locale] = await Promise.all([getHomepage(), getLocale()]);
-  const pageHref = breadcrumbs[breadcrumbs.length - 1].href;
 
   return (
     // White under the grid; the grey header and category column frame it.
     <main className="flex flex-1 flex-col bg-white text-foreground dark:bg-background">
-      <JsonLd data={breadcrumbJsonLd(breadcrumbs, locale)} />
-      {products && products.length > 0 && (
-        <JsonLd data={productListJsonLd(products, pageHref, locale)} />
-      )}
+      {/* One graph: the CollectionPage, its trail and the products shown. */}
+      <JsonLd data={listingJsonLd({ name: h1 || title, description: seoDescription, breadcrumbs, products }, locale)} />
 
       <CatalogView
         categories={categories}

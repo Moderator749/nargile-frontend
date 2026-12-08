@@ -3,6 +3,7 @@ import type { MetadataRoute } from "next";
 import { BILGI_HREF } from "@/lib/bilgi";
 import { ARTICLES, BLOG_HREF, articleHref } from "@/lib/blog";
 import { FAQ_HREF } from "@/lib/faq";
+import { WHOLESALE_HREF } from "@/lib/i18n/messages/wholesale";
 import { DEALS_HREF } from "@/lib/flashSale";
 import { INFO_LINKS } from "@/lib/footer";
 import { DEFAULT_LOCALE, LOCALES, localePath, type Locale } from "@/lib/i18n/config";
@@ -125,6 +126,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(publishedStores().length > 0 ? [STORES_HREF, ...publishedStores().map(storeHref)] : []).flatMap((href) =>
       inLanguages(href, "all", { changeFrequency: "monthly", priority: 0.6 }),
     ),
+    // Toptan Satış, the trade-supply page and its application form.
+    ...inLanguages(WHOLESALE_HREF, "all", { changeFrequency: "monthly", priority: 0.7 }),
     // The Bilgi Sayfaları, the FAQ and the blog, in every language (each has
     // its English and Arabic, lib/content).
     ...[BILGI_HREF, ...INFO_LINKS.map((l) => l.href), FAQ_HREF, BLOG_HREF, ...ARTICLES.map(articleHref)].flatMap((href) =>

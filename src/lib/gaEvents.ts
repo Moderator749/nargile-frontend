@@ -117,6 +117,21 @@ export function trackStockAlertSignup(itemId: string, itemName: string, channel:
   track("stock_alert_signup", { item_id: itemId, item_name: itemName, channel });
 }
 
+/**
+ * A /toptan-satis application sent: the business type, volume band, product
+ * groups and the campaign tags it came with — never the business or the person.
+ */
+export function trackWholesaleLead(params: {
+  business_type: string;
+  monthly_volume: string;
+  product_groups: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+}): void {
+  track("wholesale_lead_submit", { ...params, utm_source: params.utm_source ?? "(none)", utm_medium: params.utm_medium ?? "(none)", utm_campaign: params.utm_campaign ?? "(none)" });
+}
+
 // ---------------------------------------------------------------- lists
 
 /** A product list as GA reports it: a stable id and a Turkish name, whatever the page's language. */

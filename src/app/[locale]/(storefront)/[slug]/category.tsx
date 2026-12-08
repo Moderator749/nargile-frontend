@@ -6,7 +6,9 @@ import { ancestorsOf, categoryCopy, categoryFamily, hasCategoryCopy } from "@/li
 import { canonicalCategorySlug, indexableListing } from "@/lib/categoryTree";
 import { CATEGORY_SEO, categorySeo } from "@/lib/categorySeo";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
+import { categoryHead } from "@/lib/listingSeo";
 import type { getI18n } from "@/lib/i18n/server";
+import { textToHtml } from "@/lib/richText";
 import { getBrands, getCategories, getPublicProducts } from "@/lib/server/catalog";
 import { categoryDescription, categoryHref, leadParagraph, metaDescription, pageMetadata } from "@/lib/seo";
 import type { Category } from "@/types";
@@ -37,10 +39,13 @@ export async function categoryMetadata(category: Category, { locale, t }: I18n):
       : categoryDescription(category, products, locale);
   // A category with its own title and description for this language's page (lib/categorySeo).
   const own = categorySeo(category.slug, locale);
+  // The panel's own <title> and meta description (Kategoriler › SEO) come
+  // first: written whole, so the title is used as it stands.
+  const head = categoryHead(category, own, { title: t.meta.categoryTitle(category.name), description });
   return pageMetadata({
-    title: own?.title ?? t.meta.categoryTitle(category.name),
-    absoluteTitle: own?.absolute,
-    description: own?.description ?? description,
+    title: head.title,
+    absoluteTitle: head.absolute,
+    description: head.description,
     href: categoryHref(category.slug),
     locale,
     locales: category.locales,
@@ -67,8 +72,13 @@ export async function CategoryPage({
   return (
     <CatalogScreen
       title={name}
-      // The Turkish page's own heading where lib/categorySeo gives one; the name everywhere else.
-      heading={locale === DEFAULT_LOCALE ? CATEGORY_SEO[slug]?.h1 : undefined}
+      // The panel's H1, else the Turkish page's own heading where
+      // lib/categorySeo gives one; the name everywhere else.
+      heading={categoryHead(category, locale === DEFAULT_LOCALE ? CATEGORY_SEO[slug] : null, { title: name, description: "" }).h1}
+      // One or two sentences above the grid (the panel's "Kısa özet"), plain
+      // text: two lines at most before "Devamını Oku", so the products stay in view.
+      intro={category.summary?.trim() ? textToHtml(category.summary.trim()) : null}
+      seoDescription={category.meta_description?.trim() || categorySeo(slug, locale)?.description || null}
       breadcrumbs={[
         // Ana Sayfa > (Grup > (Alt kategori >)) Kategori, the first steps of the product's own trail.
         { name: t.nav.crumbHome, href: "/" },

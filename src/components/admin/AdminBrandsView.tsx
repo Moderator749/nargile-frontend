@@ -6,6 +6,8 @@ import { ImageUp, Pencil, Trash2, X } from "lucide-react";
 
 import { AdminPageHeader, panelClass } from "@/components/admin/AdminShell";
 import { ImageDropZone } from "@/components/admin/ImageDropZone";
+import { Law4207Notice } from "@/components/admin/Law4207Notice";
+import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { SortableList } from "@/components/admin/SortableList";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -34,18 +36,40 @@ interface FormState {
   slug: string;
   searchTerm: string;
   description: string;
+  /** SEO: the Turkish page's <title> and meta description, and the guide under its products. */
+  metaTitle: string;
+  metaDescription: string;
+  seoTitle: string;
+  seoText: string;
   /** Kept as it is: the order is set by dragging the list. */
   sortOrder: number;
   active: boolean;
 }
 
-const EMPTY: FormState = { name: "", slug: "", searchTerm: "", description: "", sortOrder: 0, active: true };
+const EMPTY: FormState = {
+  name: "",
+  slug: "",
+  searchTerm: "",
+  description: "",
+  metaTitle: "",
+  metaDescription: "",
+  seoTitle: "",
+  seoText: "",
+  sortOrder: 0,
+  active: true,
+};
+/** Rich text with no words in it is blank. */
+const blankHtml = (html: string) => !html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
 
 const toBody = (f: FormState): BrandWrite => ({
   name: f.name.trim(),
   slug: f.slug.trim() || null,
   search_term: f.searchTerm.trim() || null,
   description: f.description.trim() || null,
+  meta_title: f.metaTitle.trim() || null,
+  meta_description: f.metaDescription.trim() || null,
+  seo_title: f.seoTitle.trim() || null,
+  seo_text: blankHtml(f.seoText) ? null : f.seoText.trim(),
   is_active: f.active,
   sort_order: f.sortOrder,
 });
@@ -55,6 +79,10 @@ const fromBrand = (b: Brand): FormState => ({
   slug: b.slug,
   searchTerm: b.search_term,
   description: b.description ?? "",
+  metaTitle: b.meta_title ?? "",
+  metaDescription: b.meta_description ?? "",
+  seoTitle: b.seo_title ?? "",
+  seoText: b.seo_text ?? "",
   sortOrder: b.sort_order,
   active: b.is_active,
 });
@@ -207,7 +235,7 @@ export function AdminBrandsView({
       {!embedded && (
         <AdminPageHeader
           title="Markalar"
-          description="Ana sayfadaki kayan marka şeridi (logolarıyla), marka sayfaları (/marka/…) ve ürün formundaki marka listesi. Sırayı tutamaçtan sürükleyerek değiştirin; her taşıma hemen kaydedilir. Logo için şeffaf arka planlı PNG en iyi sonucu verir."
+          description="Ana sayfadaki kayan marka şeridi (logolarıyla), marka sayfaları (/…) ve ürün formundaki marka listesi. Sırayı tutamaçtan sürükleyerek değiştirin; her taşıma hemen kaydedilir. Logo için şeffaf arka planlı PNG en iyi sonucu verir."
         />
       )}
 
@@ -258,7 +286,7 @@ export function AdminBrandsView({
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{b.name}</p>
                     <p className="truncate text-xs text-slate-500 dark:text-zinc-400">
-                      /marka/{b.slug} · Arama: “{b.search_term}”{b.description ? " · açıklamalı" : ""}
+                      /{b.slug} · Arama: “{b.search_term}”{b.description ? " · açıklamalı" : ""}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -348,6 +376,47 @@ export function AdminBrandsView({
               className="block w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/20 dark:border-white/15 dark:bg-zinc-900 dark:text-zinc-100"
             />
           </div>
+          <fieldset className="space-y-3 rounded-lg border border-slate-200 p-3 dark:border-white/10">
+            <legend className="px-1 text-sm font-medium text-slate-700 dark:text-zinc-300">SEO</legend>
+            <p className="text-xs text-slate-500 dark:text-zinc-400">
+              Türkçe marka sayfası için. Boş bırakılırsa sitenin kendi başlık ve açıklaması kullanılır; sayfa sonu metni boşsa sayfa ürünlerle biter.
+            </p>
+            <Input
+              label={`Meta başlık (${form.metaTitle.trim().length}/70)`}
+              value={form.metaTitle}
+              maxLength={70}
+              onChange={(e) => set("metaTitle", e.target.value)}
+              placeholder="boş: “<Marka> Nargile Ürünleri ve Fiyatları”"
+            />
+            <Input
+              label={`Meta açıklama (${form.metaDescription.trim().length}/160)`}
+              value={form.metaDescription}
+              maxLength={160}
+              onChange={(e) => set("metaDescription", e.target.value)}
+              placeholder="boş: açıklamanın başı"
+            />
+            <Input
+              label="Sayfa sonu başlığı"
+              value={form.seoTitle}
+              maxLength={160}
+              onChange={(e) => set("seoTitle", e.target.value)}
+              placeholder="boş: marka adı"
+            />
+            <div className="space-y-1.5">
+              <p id="brand-seo-text-label" className="block text-sm font-medium text-slate-700 dark:text-zinc-300">
+                Sayfa sonu metni (ürünlerin altında)
+              </p>
+              <RichTextEditor
+                id="brand-seo-text"
+                labelledBy="brand-seo-text-label"
+                value={form.seoText}
+                onChange={(html) => set("seoText", html)}
+                minHeight="7rem"
+                placeholder="İlk paragraf görünür; devamı “Devamını Oku” ile açılır."
+              />
+            </div>
+            <Law4207Notice texts={[form.description, form.metaTitle, form.metaDescription, form.seoTitle, form.seoText]} />
+          </fieldset>
           <div className="flex items-center justify-between rounded-xl border border-slate-200 p-4 dark:border-white/10">
             <p id="brand-form-active" className="text-sm font-medium">
               Yayında (menü ve marka sayfası)

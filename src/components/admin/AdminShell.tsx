@@ -23,8 +23,7 @@ import {
   Users,
   Landmark,
   RotateCcw,
-  type LucideIcon,
-} from "lucide-react";
+  type LucideIcon, Handshake } from "lucide-react";
 
 import { OrderAlerts } from "@/components/admin/OrderAlerts";
 import { SortableList } from "@/components/admin/SortableList";
@@ -66,6 +65,8 @@ const NAV: NavItem[] = [
   // The homepage's English and Arabic texts and Claude's drafts awaiting approval, as two tabs.
   { href: "/admin/translations?sekme=ceviriler", label: "Çeviriler", icon: Languages, also: ["/admin/translations"] },
   { href: "/admin/customers", label: "Müşteriler", icon: Users },
+  // The /toptan-satis page's applications (cafés, shops, dealers), by status.
+  { href: "/admin/wholesale", label: "Toptan Başvurular", icon: Handshake },
   // The hub; its editors that keep pages of their own light it up too.
   {
     href: "/admin/homepage",
