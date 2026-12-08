@@ -123,14 +123,38 @@ export interface ProfitRow {
   below_threshold: boolean;
 }
 
+/** A group's price paid by havale/EFT at one rate it can get (backend app.services.havale). */
+export interface HavaleScenario {
+  rate_percent: DecimalString;
+  from_subtotal: DecimalString;
+  below_subtotal: DecimalString | null;
+  discount_incl_vat: DecimalString;
+  discount_excl_vat: DecimalString;
+  price_incl_vat: DecimalString;
+  price_excl_vat: DecimalString;
+  /** Net profit per unit before VAT. */
+  profit: DecimalString;
+  margin_percent: DecimalString | null;
+  markup_percent: DecimalString | null;
+}
+
+export type MarginStatus = "loss" | "low" | "ok";
+
 export interface TierMargin {
   segment: SegmentType;
+  price_incl_vat: DecimalString | null;
   price_excl_vat: DecimalString | null;
+  vat_rate_percent: DecimalString | null;
+  profit: DecimalString | null;
   margin_percent: DecimalString | null;
-  /** The ladder's highest havale rate, where this group's price takes it. */
+  markup_percent: DecimalString | null;
+  /** Perakende: 5% and, from ₺30,000, 7%. Kafe/Toptan/Bayi: a fixed 5% where the product's switch is on; else empty. */
+  havale: HavaleScenario[];
   havale_rate_percent: DecimalString | null;
   havale_price_excl_vat: DecimalString | null;
   havale_margin_percent: DecimalString | null;
+  min_margin_percent: DecimalString;
+  status: MarginStatus | null;
   below_threshold: boolean;
 }
 
@@ -143,6 +167,7 @@ export interface TierMarginRow {
   cost: DecimalString;
   tiers: TierMargin[];
   lowest_margin_percent: DecimalString | null;
+  status: MarginStatus | null;
   alert: boolean;
 }
 

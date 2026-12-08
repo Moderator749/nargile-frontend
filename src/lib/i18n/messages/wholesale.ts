@@ -96,8 +96,8 @@ export const wholesaleMessages = defineMessages<WholesaleMessages>({
         text: "Kafe, Toptan ve Bayi fiyat grupları ayrı tanımlıdır. Hesabınız onaylandığında size tanımlanan fiyatlar giriş yaptığınızda tüm katalogda görünür.",
       },
       {
-        title: "Anlaşmalı kargo ve toplu sevkiyat",
-        text: "Türkiye geneline anlaşmalı kargo ile gönderim yapılır. Yüksek hacimli siparişlerde koli veya palet sevkiyatı ekibimizle birlikte planlanır.",
+        title: "Anlaşmalı kargo ve koli sevkiyatı",
+        text: "Türkiye geneline anlaşmalı kargo ile gönderim yapılır. Yüksek hacimli siparişlerde koli sevkiyatı ekibimizle birlikte planlanır.",
       },
       {
         title: "Faturalı çalışma",
@@ -199,8 +199,8 @@ export const wholesaleMessages = defineMessages<WholesaleMessages>({
         text: "Café, Wholesale and Dealer price groups are set separately. Once your account is approved, your prices appear across the catalogue when you sign in.",
       },
       {
-        title: "Contracted shipping and bulk dispatch",
-        text: "Orders ship across Turkey with our contracted carrier. Large orders can be dispatched by carton or pallet, planned with our team.",
+        title: "Contracted shipping and carton dispatch",
+        text: "Orders ship across Turkey with our contracted carrier. Large orders are dispatched by carton, planned with our team.",
       },
       {
         title: "Invoiced sales",
@@ -302,8 +302,8 @@ export const wholesaleMessages = defineMessages<WholesaleMessages>({
         text: "مجموعات أسعار المقاهي والجملة والوكلاء محددة بشكل منفصل. بعد اعتماد حسابك تظهر أسعارك في الكتالوج كاملاً عند تسجيل الدخول.",
       },
       {
-        title: "شحن متعاقد عليه وإرسال بالجملة",
-        text: "يتم الشحن إلى جميع أنحاء تركيا عبر شركة شحن متعاقد معها. تُخطَّط الطلبات الكبيرة بالكرتون أو المنصّة مع فريقنا.",
+        title: "شحن متعاقد عليه وإرسال بالكرتون",
+        text: "يتم الشحن إلى جميع أنحاء تركيا عبر شركة شحن متعاقد معها. تُخطَّط الطلبات الكبيرة للإرسال بالكرتون مع فريقنا.",
       },
       {
         title: "مبيعات بفاتورة",

@@ -2,7 +2,6 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle } from "lucide-react";
 
 import { panelClass } from "@/components/admin/AdminShell";
 import { formatMoney } from "@/lib/format";
@@ -11,21 +10,18 @@ import { DASH, formatCount } from "@/lib/reportFormat";
 import {
   reportMissingCosts,
   reportProfitability,
-  reportTierMargins,
   type MissingCostRow,
   type ProfitBy,
   type ProfitRow,
   type ProfitSort,
-  type TierMargin,
-  type TierMarginRow,
 } from "@/lib/reportsApi";
-import type { SegmentType } from "@/types";
 
 import { DataTable, Figure, ProductCell, type Column } from "./DataTable";
 import { ExportButton } from "./ExportButton";
 import { MarginBadge } from "./MarginBadge";
 import { ReportPanel } from "./ReportPanel";
 import { Segmented } from "./Segmented";
+import { TierMarginsPanel } from "./TierMarginsPanel";
 import { useReport } from "./useReport";
 
 type Params = Record<string, string | number | boolean>;
@@ -38,16 +34,6 @@ const PROFIT_SORT: { value: ProfitSort; label: string }[] = [
   { value: "profit", label: "Kâra göre" },
   { value: "margin", label: "En düşük marj" },
   { value: "revenue", label: "Ciroya göre" },
-];
-const ALERTS = [
-  { value: "all", label: "Tüm ürünler" },
-  { value: "alerts", label: "Yalnız uyarılar" },
-] as const;
-const TIERS: { segment: SegmentType; label: string }[] = [
-  { segment: "RETAIL", label: "Perakende" },
-  { segment: "CAFE", label: "Kafe" },
-  { segment: "WHOLESALE", label: "Toptan" },
-  { segment: "DEALER", label: "Bayi" },
 ];
 
 /** "Marj eşiği": typed as a percent, applied on Enter or on leaving the box. */
@@ -84,7 +70,8 @@ function ThresholdControl({ threshold, onChange }: { threshold: number; onChange
         />
       </div>
       <p className="text-xs text-slate-500 dark:text-zinc-400">
-        Bu oranın altındaki marjlar kırmızı <strong className="font-semibold">Marj Erozyonu</strong> uyarısı alır; 5 puan üstüne kadar sarı.
+        &quot;Brüt Kâr ve Marj&quot; tablosu için: bu oranın altındaki marjlar kırmızı <strong className="font-semibold">Marj Erozyonu</strong> uyarısı alır; 5 puan üstüne kadar sarı.
+        Fiyat Grubu Marjları her grubu kendi asgari marjıyla ölçer.
       </p>
     </section>
   );
@@ -168,93 +155,6 @@ function ProfitPanel({ base, threshold }: { base: Params; threshold: number }) {
   );
 }
 
-function TierCell({ tier, threshold }: { tier: TierMargin | undefined; threshold: number }) {
-  if (!tier || tier.price_excl_vat === null) return <span className="text-slate-400 dark:text-zinc-500">{DASH}</span>;
-  return (
-    <div className="flex flex-col items-end gap-1">
-      <MarginBadge value={tier.margin_percent} threshold={threshold} />
-      {tier.havale_margin_percent !== null && (
-        <span title={`Havale/EFT ile %${tier.havale_rate_percent} indirim sonrası: ${formatMoney(tier.havale_price_excl_vat ?? 0)}`}>
-          <MarginBadge value={tier.havale_margin_percent} threshold={threshold} prefix="Havale" />
-        </span>
-      )}
-      <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-zinc-400">{formatMoney(tier.price_excl_vat)}</span>
-    </div>
-  );
-}
-
-function TierMarginsPanel({ base, threshold }: { base: Params; threshold: number }) {
-  const [show, setShow] = useState<"all" | "alerts">("alerts");
-  const params = { ...base, threshold, only_alerts: show === "alerts", limit: 200 };
-  const { data, error, loading } = useReport(`tiers|${JSON.stringify(params)}`, (signal) => reportTierMargins(params, signal));
-  const alerts = data?.filter((r) => r.alert).length ?? 0;
-  const tier = (r: TierMarginRow, s: SegmentType) => r.tiers.find((t) => t.segment === s);
-  const columns: Column<TierMarginRow>[] = [
-    {
-      key: "name",
-      header: "Ürün",
-      render: (r) => (
-        <ProductCell
-          code={r.code}
-          name={r.name}
-          note={
-            <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400">
-              {r.alert && (
-                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-red-600 px-1.5 py-px font-semibold text-white dark:bg-red-500">
-                  <AlertTriangle className="h-3 w-3" aria-hidden />
-                  Marj Erozyonu
-                </span>
-              )}
-              {r.brand}
-            </span>
-          }
-        />
-      ),
-      sortValue: (r) => r.name,
-    },
-    { key: "cost", header: "Maliyet", align: "right", render: (r) => <Figure muted>{formatMoney(r.cost)}</Figure>, sortValue: (r) => Number(r.cost) },
-    ...TIERS.map(
-      ({ segment, label }): Column<TierMarginRow> => ({
-        key: segment,
-        header: label,
-        align: "right",
-        render: (r) => <TierCell tier={tier(r, segment)} threshold={threshold} />,
-        sortValue: (r) => {
-          const t = tier(r, segment);
-          const m = t?.havale_margin_percent ?? t?.margin_percent;
-          return m == null ? null : Number(m);
-        },
-      }),
-    ),
-  ];
-  return (
-    <ReportPanel
-      id="tiers"
-      title="Fiyat Grubu Marjları"
-      description={
-        <>
-          Bugünkü liste fiyatları bugünkü maliyete karşı, KDV hariç. &quot;Havale&quot;: havale/EFT merdiveninin en yüksek indirimiyle
-          (Perakende her üründe, Kafe/Toptan/Bayi ürünün o grup için havale indirimi açıksa). Dönem ve müşteri grubu filtresi uygulanmaz.
-          {data && show === "alerts" && ` ${formatCount(alerts)} üründe uyarı.`}
-        </>
-      }
-      controls={<Segmented label="Gösterilen ürünler" value={show} options={ALERTS} onChange={setShow} />}
-      actions={<ExportButton report="tier-margins" params={{ ...base, threshold, only_alerts: show === "alerts" }} />}
-      error={error}
-    >
-      <DataTable
-        caption="Fiyat grubu marjları"
-        columns={columns}
-        rows={data}
-        rowKey={(r) => r.product_id}
-        loading={loading}
-        empty={show === "alerts" ? "Eşiğin altında marjı olan ürün yok." : "Maliyeti girilmiş ürün yok."}
-        rowClassName={(r) => (r.alert ? "bg-red-50/60 dark:bg-red-500/[0.06]" : "")}
-      />
-    </ReportPanel>
-  );
-}
-
 function MissingCostsPanel({ base }: { base: Params }) {
   const params = { ...base, limit: 200 };
   const { data, error, loading } = useReport(`missing|${JSON.stringify(params)}`, (signal) => reportMissingCosts(params, signal));
@@ -320,7 +220,7 @@ export function ProfitTab({
     <div className="space-y-6">
       <ThresholdControl threshold={threshold} onChange={onThresholdChange} />
       <ProfitPanel base={base} threshold={threshold} />
-      <TierMarginsPanel base={base} threshold={threshold} />
+      <TierMarginsPanel base={base} />
       <MissingCostsPanel base={base} />
     </div>
   );
