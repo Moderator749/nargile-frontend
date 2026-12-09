@@ -178,7 +178,7 @@ const WORD_DOCUMENTS: BilgiDocument[] = [
       },
       {
         type: "p",
-        text: "E-posta: destek@sultannargile.com",
+        text: "E-posta: destek@nargilemalzemesi.com",
       },
       {
         type: "p",
