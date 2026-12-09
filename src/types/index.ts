@@ -1664,9 +1664,11 @@ export interface AdminCustomerDetail {
   loyalty_history?: boolean;
   profile: AdminCustomerProfile | null;
   addresses: AdminCustomerAddress[];
-  /** Their standing Kafe/Toptan/Bayi request, decided from the applications queue. */
+  /** Their standing Kafe/Toptan/Bayi request, decided from the queue or from this page. */
   application_status: string | null;
   requested_segment: SegmentType | null;
+  /** The latest application in full (its id is what approve / reject take). */
+  application?: B2BApplication | null;
 }
 
 // ── Yöneticiler (the panel team, managed by the Sistem Yöneticisi) ────────────

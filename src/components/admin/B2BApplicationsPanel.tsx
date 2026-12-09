@@ -1,17 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Building2, CircleCheck, XCircle } from "lucide-react";
+import Link from "next/link";
+import { Building2, Search, XCircle } from "lucide-react";
 
 import { panelClass } from "@/components/admin/AdminShell";
 import { B2B_SEGMENT_LABELS } from "@/components/auth/B2BApplicationFields";
 import { Alert } from "@/components/ui/Alert";
-import { adminApproveB2B, adminListB2BApplications, adminRejectB2B } from "@/lib/adminApi";
+import { adminListB2BApplications, adminRejectB2B } from "@/lib/adminApi";
+import { reviewHref as customerReviewHref } from "@/lib/b2bGrant";
 import { getApiErrorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format";
 import type { B2BApplication, B2BSegment } from "@/types";
 
-/** Pending Kafe / Toptan / Bayi applications: approve (optionally as another segment) or reject. */
+/**
+ * Pending Kafe / Toptan / Bayi applications. Approval happens on the
+ * customer's own page ("İncele"), with everything they signed up with in view;
+ * the segment chosen here travels along as `?grant=`. Reject stays here too.
+ */
 export function B2BApplicationsPanel({ onDecided }: { onDecided?: () => void }) {
   const [items, setItems] = useState<B2BApplication[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -28,17 +34,15 @@ export function B2BApplicationsPanel({ onDecided }: { onDecided?: () => void }) 
     return () => controller.abort();
   }, []);
 
-  async function decide(a: B2BApplication, action: "approve" | "reject") {
-    let note = "";
-    if (action === "reject") {
-      note = window.prompt(`${a.company_title} başvurusu reddedilsin mi? Gerekçe (müşteri görür):`, "") ?? "";
-      if (note.trim().length < 3) return;
-    }
+  const reviewHref = (a: B2BApplication) => customerReviewHref(a.user_id, grant[a.id] ?? a.requested_segment);
+
+  async function reject(a: B2BApplication) {
+    const note = window.prompt(`${a.company_title} başvurusu reddedilsin mi? Gerekçe (müşteri görür):`, "") ?? "";
+    if (note.trim().length < 3) return;
     setBusy(a.id);
     setError(null);
     try {
-      if (action === "approve") await adminApproveB2B(a.id, grant[a.id] ?? (a.requested_segment as B2BSegment));
-      else await adminRejectB2B(a.id, note.trim());
+      await adminRejectB2B(a.id, note.trim());
       setItems((list) => list?.filter((x) => x.id !== a.id) ?? list);
       onDecided?.();
     } catch (err) {
@@ -67,13 +71,16 @@ export function B2BApplicationsPanel({ onDecided }: { onDecided?: () => void }) 
         <ul className="divide-y divide-slate-100 dark:divide-white/5">
           {items.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4" aria-busy={busy === a.id || undefined}>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{a.company_title}</p>
+              <Link
+                href={reviewHref(a)}
+                className="group min-w-0 flex-1 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
+              >
+                <p className="truncate text-sm font-medium group-hover:underline">{a.company_title}</p>
                 <p className="truncate text-xs text-slate-500 dark:text-zinc-400">
                   {a.full_name || a.email} · {a.email} · VKN/TCKN {a.tax_number}
                   {a.tax_office ? ` · ${a.tax_office}` : ""} · {formatDate(a.created_at)}
                 </p>
-              </div>
+              </Link>
               <label className="text-xs text-slate-500 dark:text-zinc-400">
                 <span className="sr-only">Tanımlanacak segment</span>
                 <select
@@ -90,17 +97,15 @@ export function B2BApplicationsPanel({ onDecided }: { onDecided?: () => void }) 
                 </select>
               </label>
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => void decide(a, "approve")}
-                  disabled={busy === a.id}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
+                <Link
+                  href={reviewHref(a)}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-amber-600 px-3 text-sm font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-amber-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
                 >
-                  <CircleCheck className="h-4 w-4" aria-hidden /> Onayla
-                </button>
+                  <Search className="h-4 w-4" aria-hidden /> İncele
+                </Link>
                 <button
                   type="button"
-                  onClick={() => void decide(a, "reject")}
+                  onClick={() => void reject(a)}
                   disabled={busy === a.id}
                   className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:text-zinc-300 dark:hover:bg-white/5"
                 >

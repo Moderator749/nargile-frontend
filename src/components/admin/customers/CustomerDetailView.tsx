@@ -17,6 +17,7 @@ import {
 } from "@/components/admin/customers/CustomerLabels";
 import { CustomerAccessRules } from "@/components/admin/access/CustomerAccessRules";
 import { AccountTypeEditor } from "@/components/admin/customers/AccountTypeEditor";
+import { ApplicationDecision, PendingApplicationBand } from "@/components/admin/customers/B2BApplicationReview";
 import { CustomerDeleteSection } from "@/components/admin/customers/CustomerDeleteSection";
 import { CustomerOrderHistory } from "@/components/admin/customers/CustomerOrderHistory";
 import { SegmentAssign } from "@/components/admin/customers/SegmentAssign";
@@ -28,7 +29,7 @@ import { Input } from "@/components/ui/Input";
 import { adminAdjustPoints, adminCustomerDetail, adminCustomerWallet } from "@/lib/adminApi";
 import { countryName } from "@/lib/countries";
 import { getApiErrorMessage } from "@/lib/errors";
-import type { AccountType, AdminCustomerAddress, AdminCustomerDetail, Wallet } from "@/types";
+import type { AccountType, AdminCustomerAddress, AdminCustomerDetail, B2BApplication, B2BSegment, Wallet } from "@/types";
 import { stepOnArrowKey } from "@/lib/numberStep";
 import { LOYALTY_OFF_NOTICE, adminLoyaltyView } from "@/lib/loyaltyAccess";
 
@@ -112,7 +113,7 @@ function AddressCard({ address }: { address: AdminCustomerAddress }) {
  * The points tool lives here too, with the wallet it corrects: both belong to
  * one customer, not to a list of them.
  */
-export function CustomerDetailView({ userId }: { userId: string }) {
+export function CustomerDetailView({ userId, initialGrant = null }: { userId: string; initialGrant?: B2BSegment | null }) {
   const [customer, setCustomer] = useState<AdminCustomerDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [wallet, setWallet] = useState<Wallet | null>(null);
@@ -121,6 +122,7 @@ export function CustomerDetailView({ userId }: { userId: string }) {
   const [saving, setSaving] = useState(false);
   const [pointsResult, setPointsResult] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [accessOpen, setAccessOpen] = useState(false);
+  const [decision, setDecision] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -142,6 +144,19 @@ export function CustomerDetailView({ userId }: { userId: string }) {
       : note.trim().length < 3
         ? "Bir gerekçe yazın (müşteri geçmişinde görünür)."
         : null;
+
+  /** An application decided on this page: reload the account (new price list, firm on the profile). */
+  async function applicationDecided(decided: B2BApplication, message: string) {
+    setDecision(message);
+    setCustomer((c) =>
+      c ? { ...c, application: decided, application_status: decided.status } : c,
+    );
+    try {
+      setCustomer(await adminCustomerDetail(userId));
+    } catch {
+      // The decision stands; the page shows it on the next load.
+    }
+  }
 
   async function adjust(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -196,6 +211,7 @@ export function CustomerDetailView({ userId }: { userId: string }) {
   // nothing says why, and nothing hints there would be any.
   const manageable = customer.can_manage ?? true;
   const loyalty = adminLoyaltyView(customer);
+  const pending = manageable && customer.application?.status === "PENDING" ? customer.application : null;
 
   return (
     <>
@@ -212,6 +228,18 @@ export function CustomerDetailView({ userId }: { userId: string }) {
           </span>
         }
       />
+
+      {pending && <PendingApplicationBand application={pending} />}
+      {decision && (
+        <div className="mb-6">
+          <Alert variant="success">
+            {decision}{" "}
+            <Link href="/admin/customers" className="font-semibold underline underline-offset-2">
+              Müşteriler listesine dön
+            </Link>
+          </Alert>
+        </div>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel title="Kimlik ve İletişim">
@@ -287,15 +315,21 @@ export function CustomerDetailView({ userId }: { userId: string }) {
 
         {manageable && (
           <Panel title="Fiyat Grubu">
-            <SegmentAssign customer={customer} onAssigned={setCustomer} />
-            {customer.application_status && (
+            {pending && (
+              <div className="mb-5">
+                <ApplicationDecision application={pending} initialGrant={initialGrant} onDecided={applicationDecided} />
+              </div>
+            )}
+            {/* Remounted when an application is decided, so it reselects the tier just granted. */}
+            <SegmentAssign key={customer.application?.status ?? "none"} customer={customer} onAssigned={setCustomer} />
+            {customer.application_status && !pending && (
               <p className="mt-4 rounded-lg border border-slate-200 px-3 py-2.5 text-xs text-slate-600 dark:border-white/10 dark:text-zinc-400">
                 Müşterinin başvurusu:{" "}
                 <strong className="font-semibold">
                   {customer.requested_segment ? SEGMENT_LABELS[customer.requested_segment] : "—"}
                 </strong>{" "}
-                · {APPLICATION_STATUS_LABELS[customer.application_status] ?? customer.application_status}. Başvurular
-                Müşteriler sayfasındaki kuyruktan onaylanır.
+                · {APPLICATION_STATUS_LABELS[customer.application_status] ?? customer.application_status}
+                {customer.application?.admin_note ? ` · ${customer.application.admin_note}` : ""}.
               </p>
             )}
           </Panel>
