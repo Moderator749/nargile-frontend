@@ -12,12 +12,7 @@ import { catalogParts } from "@/lib/catalogParts";
 import { isExportAccount } from "@/lib/exportAccount";
 import { INTL_LOCALE } from "@/lib/i18n/messages";
 import { catalogMessages } from "@/lib/i18n/messages/catalog";
-import {
-  CATALOG_CHOICES,
-  PRICE_LIST_MAX,
-  isB2BSegment,
-  storeCatalogRequest,
-} from "@/lib/priceList";
+import { type B2BSegment, PRICE_LIST_MAX, catalogGroupsFor, isB2BSegment, storeCatalogRequest } from "@/lib/priceList";
 import { useAuthStore } from "@/store/useAuthStore";
 import type { SegmentType } from "@/types";
 
@@ -28,10 +23,13 @@ import type { SegmentType } from "@/types";
  * catalogue for a B2B account to send its own customers; over 200 products,
  * in parts of 200, a button each.
  *
- * Only for Bayi, Toptan and Kafe accounts, and each is offered only the price
- * groups below its own (a dealer must not hand a café its dealer price): the
- * dialog shows those, one or several at once (each product's plate then lists
- * them one under another), and the server refuses anything else.
+ * Only for Bayi, Toptan and Kafe accounts. Each is offered its own group —
+ * first, ticked at the start, and named "Alış Fiyatınız", never by the
+ * group's name — and the dearer groups (a Toptan account: its own, Kafe,
+ * Perakende), one or several at once (each product's plate then lists them one
+ * under another). Unticking its own leaves a catalogue to send its customers
+ * with only the dearer groups. Never a cheaper group's price: the server
+ * refuses anything else.
  */
 export function PriceCatalogExport({ listing, collection }: { listing: CatalogListing; collection: string }) {
   const user = useAuthStore((s) => s.user);
@@ -58,7 +56,7 @@ export function PriceCatalogExport({ listing, collection }: { listing: CatalogLi
       {open &&
         createPortal(
           <ExportDialog
-            choice={CATALOG_CHOICES[segment]}
+            own={segment}
             listing={listing}
             collection={collection}
             onClose={() => setOpen(false)}
@@ -70,12 +68,12 @@ export function PriceCatalogExport({ listing, collection }: { listing: CatalogLi
 }
 
 function ExportDialog({
-  choice,
+  own,
   listing,
   collection,
   onClose,
 }: {
-  choice: (typeof CATALOG_CHOICES)[keyof typeof CATALOG_CHOICES];
+  own: B2BSegment;
   listing: CatalogListing;
   collection: string;
   onClose: () => void;
@@ -86,9 +84,11 @@ function ExportDialog({
   const to = useLocalePath();
   const router = useRouter();
   const t = useMessages(catalogMessages).priceCatalog;
-  const [picked, setPicked] = useState<ReadonlySet<SegmentType>>(() => new Set("pick" in choice ? choice.pick.slice(0, 1) : []));
-  // In the plate's order (Toptan, Kafe, Perakende), whatever order they were ticked in.
-  const groups = "fixed" in choice ? choice.fixed : choice.pick.filter((g) => picked.has(g));
+  const choices = catalogGroupsFor(own);
+  // Its own price ticked at the start.
+  const [picked, setPicked] = useState<ReadonlySet<SegmentType>>(() => new Set([own]));
+  // In the plate's order (own, then dearer up to Perakende), whatever order they were ticked in.
+  const groups = choices.filter((g) => picked.has(g));
   const state = useCatalogListing(listing);
   const products = state.status === "ready" ? state.products : [];
   const parts = catalogParts(products.length, PRICE_LIST_MAX);
@@ -112,7 +112,7 @@ function ExportDialog({
   /** Part `n` of the catalogue (the only one, up to 200 products); the preview can go on to the others. */
   function create(n: number) {
     if (groups.length === 0 || products.length === 0) return;
-    const key = storeCatalogRequest({ productIds: products.map((p) => p.id), groups, collection });
+    const key = storeCatalogRequest({ productIds: products.map((p) => p.id), groups, collection, own });
     // To the preview, in the page's language and in this tab (a phone handles a
     // second tab badly); "PDF İndir" there makes the file.
     onClose();
@@ -153,38 +153,32 @@ function ExportDialog({
           </button>
         </div>
 
-        {"pick" in choice ? (
-          <fieldset className="mt-4">
-            <legend className="text-sm text-muted-foreground">{t.whichGroup}</legend>
-            <p className="mt-0.5 text-xs text-muted-foreground">{t.severalGroups}</p>
-            <div className="mt-3 flex w-full flex-col gap-2">
-              {choice.pick.map((g) => {
-                const on = picked.has(g);
-                return (
-                  <label
-                    key={g}
-                    className={`flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-red-600 ${
-                      on ? "border-red-500 bg-red-50/60 dark:bg-red-500/10" : "border-border hover:bg-foreground/[0.03]"
-                    }`}
+        <fieldset className="mt-4">
+          <legend className="text-sm text-muted-foreground">{t.whichGroup}</legend>
+          <p className="mt-0.5 text-xs text-muted-foreground">{t.severalGroups}</p>
+          <div className="mt-3 flex w-full flex-col gap-2">
+            {choices.map((g) => {
+              const on = picked.has(g);
+              return (
+                <label
+                  key={g}
+                  className={`flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-red-600 ${
+                    on ? "border-red-500 bg-red-50/60 dark:bg-red-500/10" : "border-border hover:bg-foreground/[0.03]"
+                  }`}
+                >
+                  <input type="checkbox" value={g} checked={on} onChange={() => toggle(g)} className="sr-only" />
+                  <span
+                    aria-hidden
+                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${on ? "border-red-600 bg-red-600 text-white" : "border-slate-400"}`}
                   >
-                    <input type="checkbox" value={g} checked={on} onChange={() => toggle(g)} className="sr-only" />
-                    <span
-                      aria-hidden
-                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${on ? "border-red-600 bg-red-600 text-white" : "border-slate-400"}`}
-                    >
-                      {on && <Check className="h-3 w-3" strokeWidth={3} />}
-                    </span>
-                    <span className="min-w-0 break-words">{t.groupPrices(g)}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
-        ) : (
-          <p className="mt-4 rounded-xl bg-foreground/[0.04] px-4 py-3 text-sm leading-relaxed">
-            {t.cafeFixed}
-          </p>
-        )}
+                    {on && <Check className="h-3 w-3" strokeWidth={3} />}
+                  </span>
+                  <span className="min-w-0 break-words">{g === own ? t.ownGroup : t.groupPrices(g)}</span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
 
         <p className="mt-4 text-xs leading-relaxed text-muted-foreground" aria-live="polite">
           {state.status === "loading" ? (

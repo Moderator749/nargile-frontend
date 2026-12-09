@@ -15,7 +15,16 @@ import { formatDateParts } from "@/lib/format";
 import type { Locale } from "@/lib/i18n/config";
 import { INTL_LOCALE } from "@/lib/i18n/messages";
 import { catalogMessages } from "@/lib/i18n/messages/catalog";
-import { PRICE_LIST_MAX, fetchAdminCatalogGroups, fetchPriceList, readCatalogRequest, type PriceListItem } from "@/lib/priceList";
+import { catalogGroupName } from "@/lib/priceCatalogGroups";
+import {
+  type B2BSegment,
+  PRICE_LIST_MAX,
+  fetchAdminCatalogGroups,
+  fetchPriceList,
+  isB2BSegment,
+  readCatalogRequest,
+  type PriceListItem,
+} from "@/lib/priceList";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useAuthHydrated } from "@/store/useHasHydrated";
 import type { SegmentType } from "@/types";
@@ -29,12 +38,14 @@ import type { SegmentType } from "@/types";
  * currency the price was entered in (a USD price stays in USD); retail as a
  * shelf price, VAT-inclusive and in TL, its total only.
  */
-function plateOf(item: PriceListItem, groups: SegmentType[], locale: Locale): LookbookItem {
+function plateOf(item: PriceListItem, groups: SegmentType[], own: B2BSegment | null, locale: Locale): LookbookItem {
+  const m = catalogMessages[locale].priceCatalog;
   const lines = groups.flatMap<LookbookLine>((g) => {
     const p = item.prices[g];
     if (!p) return [];
     const price = listCatalogPrice(p);
-    const label = catalogMessages[locale].priceCatalog.groupLabel[g].toLocaleUpperCase(INTL_LOCALE[locale]);
+    // The account's own group is "ALIŞ FİYATINIZ", never its group's name.
+    const label = catalogGroupName(g, own, m.groupLabel, m.ownGroup).toLocaleUpperCase(INTL_LOCALE[locale]);
     const display = price.display ?? (g === "RETAIL" ? true : null);
     return [
       {
@@ -68,6 +79,7 @@ function plateOf(item: PriceListItem, groups: SegmentType[], locale: Locale): Lo
 export function PriceCatalogPage({ requestKey, part: asked }: { requestKey: string; part: number }) {
   const hydrated = useAuthHydrated();
   const token = useAuthStore((s) => s.token);
+  const segment = useAuthStore((s) => s.user?.segment_code);
   // Kept with the part they are for, so another part's never show while this one loads.
   const [loaded, setLoaded] = useState<{ part: number; items: PriceListItem[] | null; error: string | null } | null>(null);
   const locale = useLocale();
@@ -105,9 +117,14 @@ export function PriceCatalogPage({ requestKey, part: asked }: { requestKey: stri
       ? `${request.collection} - ${t.part(n, part.from.toLocaleString(INTL_LOCALE[locale]), part.to.toLocaleString(INTL_LOCALE[locale]))}`
       : collection;
 
+  // Whose "Alış Fiyatınız" this is: the account's group, as the dialog stored it
+  // (a request stored before it did: the signed-in account's). None in an admin's.
+  const own: B2BSegment | null = request?.admin ? null : (request?.own ?? (isB2BSegment(segment) ? segment : null));
+  const nameOf = (g: SegmentType) => (own && g === own ? t.ownGroup : t.groupPrices(g));
+
   const plates = useMemo(
-    () => (items && request ? items.map((i) => plateOf(i, request.groups, locale)).filter((p) => p.lines.length > 0) : []),
-    [items, request, locale],
+    () => (items && request ? items.map((i) => plateOf(i, request.groups, own, locale)).filter((p) => p.lines.length > 0) : []),
+    [items, request, own, locale],
   );
 
   /** Back to the grid the catalogue was made from, or to the catalog when this page was opened on its own. */
@@ -192,7 +209,7 @@ export function PriceCatalogPage({ requestKey, part: asked }: { requestKey: stri
         />
       </div>
       <p className="mb-5 text-sm text-muted-foreground">
-        {t.summary(plates.length.toLocaleString(INTL_LOCALE[locale]), request.groups)}
+        {t.summary(plates.length.toLocaleString(INTL_LOCALE[locale]), request.groups.map(nameOf))}
         {left > 0 && t.skipped(left)}
         {t.printHint}
       </p>
@@ -201,7 +218,7 @@ export function PriceCatalogPage({ requestKey, part: asked }: { requestKey: stri
           role="status"
           className="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
         >
-          {unpriced.map((m) => t.groupUnpriced(m.group, m.count, items.length)).join(" ")}
+          {unpriced.map((m) => t.groupUnpriced(nameOf(m.group), m.count, items.length)).join(" ")}
         </p>
       )}
       <LookbookPreview collection={collection} date={date} items={plates} />

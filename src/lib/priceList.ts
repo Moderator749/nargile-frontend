@@ -1,5 +1,6 @@
 import { api } from "@/lib/api";
 import type { ListedGroupPrice } from "@/lib/erpCatalog";
+import type { B2BSegment } from "@/lib/priceCatalogGroups";
 import type { CatalogPrice, SegmentType, UUID } from "@/types";
 
 /*
@@ -7,11 +8,12 @@ import type { CatalogPrice, SegmentType, UUID } from "@/types";
  * account may put in a catalogue for its own customers, the server call that
  * prices it, and the hand-off from the catalog page to the tab that prints it.
  *
- * The server enforces the same table (PRICE_LIST_GROUPS in
- * app/api/v1/products.py); this one only decides what the dialog offers.
+ * Which groups each account is offered, and how its own is named ("Alış
+ * Fiyatınız"), live in lib/priceCatalogGroups; the server enforces the same
+ * rule (PRICE_LIST_GROUPS in app/api/v1/products.py).
  */
 
-export type B2BSegment = "DEALER" | "WHOLESALE" | "CAFE";
+export { type B2BSegment, catalogGroupsFor, isB2BSegment } from "@/lib/priceCatalogGroups";
 
 export const CATALOG_GROUP_LABELS: Record<SegmentType, string> = {
   DEALER: "Bayi",
@@ -20,21 +22,11 @@ export const CATALOG_GROUP_LABELS: Record<SegmentType, string> = {
   RETAIL: "Perakende",
 };
 
-/** Bayi picks any of three, Toptan any of two (one or several); Kafe always gets its own price and retail. */
-export const CATALOG_CHOICES: Record<B2BSegment, { pick: SegmentType[] } | { fixed: SegmentType[] }> = {
-  DEALER: { pick: ["WHOLESALE", "CAFE", "RETAIL"] },
-  WHOLESALE: { pick: ["CAFE", "RETAIL"] },
-  CAFE: { fixed: ["CAFE", "RETAIL"] },
-};
-
 /**
  * An admin's catalogue from the storefront ("PDF Oluştur") takes any groups,
  * one or several: each product's plate then lists their prices in this order.
  */
 export const ADMIN_CATALOG_GROUPS: readonly SegmentType[] = ["DEALER", "WHOLESALE", "CAFE", "RETAIL"];
-
-export const isB2BSegment = (code: SegmentType | null | undefined): code is B2BSegment =>
-  code === "DEALER" || code === "WHOLESALE" || code === "CAFE";
 
 /** The most products one catalogue takes (the server's limit too). */
 export const PRICE_LIST_MAX = 200;
@@ -106,6 +98,8 @@ export interface PriceCatalogRequest {
   collection: string;
   /** An admin's, from a storefront section's "PDF Oluştur": any groups, one or several. */
   admin?: boolean;
+  /** The B2B account's own group: named "Alış Fiyatınız" on the plates, never by its group's name. */
+  own?: B2BSegment;
 }
 
 const PREFIX = "price-catalog:";

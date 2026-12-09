@@ -156,8 +156,8 @@ export const catalogMessages = defineMessages({
       severalGroups: "Birden fazla seçebilirsiniz: her ürünün kartında seçilen grupların fiyatları alt alta yer alır.",
       pickOne: "En az bir grup seçin",
       groupPrices: (segment: SegmentType) => `${TR_SEGMENT[segment]} Fiyatları`,
-      cafeFixed:
-        "Kafe alış fiyatlarınızı ve müşterileriniz için Perakende satış fiyatlarını içeren kataloğunuz hazırlanacaktır.",
+      /** The account's own group, never named by the group: in the dialog, the preview and the PDF. */
+      ownGroup: "Alış Fiyatınız",
       total: (scope: ListingScope, count: string) => `${TR_SCOPE[scope]} toplam ${count} ürün, gördüğünüz sırayla kataloğa ekleniyor.`,
       inParts: (max: number, parts: number) => ` Bir katalog en fazla ${max} ürün aldığı için ${parts} bölüm halinde hazırlanır.`,
       counting: "Ürünler sayılıyor…",
@@ -182,13 +182,12 @@ export const catalogMessages = defineMessages({
       savePdf: "PDF İndir",
       preparing: (done: number, total: number) => `PDF hazırlanıyor… ${done}/${total}`,
       pdfFailed: "PDF oluşturulamadı. Lütfen tekrar deneyin.",
-      summary: (count: string, groups: SegmentType[]) =>
-        `${count} ürün · ${listOf("tr", groups.map((g) => TR_SEGMENT[g]))} fiyatları.`,
+      summary: (count: string, names: string[]) => `${count} ürün · ${listOf("tr", names)}.`,
       skipped: (n: number) => ` Seçilen gruplarda fiyatı olmayan ${n} ürün kataloğa alınmadı.`,
-      groupUnpriced: (group: SegmentType, n: number, total: number) =>
+      groupUnpriced: (name: string, n: number, total: number) =>
         n === total
-          ? `${TR_SEGMENT[group]}: bu ürünlerin hiçbirinde ${TR_SEGMENT[group]} fiyatı tanımlı değil, kataloğa bu satır girmez.`
-          : `${TR_SEGMENT[group]}: ${n} üründe ${TR_SEGMENT[group]} fiyatı tanımlı değil; o ürünlerin kartında bu satır yer almaz.`,
+          ? `${name}: bu ürünlerin hiçbirinde fiyat tanımlı değil, kataloğa bu satır girmez.`
+          : `${name}: ${n} üründe fiyat tanımlı değil; o ürünlerin kartında bu satır yer almaz.`,
       printHint: " Dosya A4 sayfalar halinde, telefonda da bilgisayarda da aynı düzenle iner.",
     },
   },
@@ -288,7 +287,7 @@ export const catalogMessages = defineMessages({
       severalGroups: "You can pick more than one: each product's card lists the chosen groups' prices one under another.",
       pickOne: "Pick at least one group",
       groupPrices: (segment: SegmentType) => `${EN_SEGMENT[segment]} Prices`,
-      cafeFixed: "Your catalog will show your café purchase prices and the retail prices for your customers.",
+      ownGroup: "Your Purchase Price",
       total: (scope: ListingScope, count: string) => `All ${count} products ${EN_SCOPE[scope]} go into the catalog in the order you see them.`,
       inParts: (max: number, parts: number) => ` A catalog holds up to ${max} products, so it comes in ${parts} parts.`,
       counting: "Counting products…",
@@ -311,14 +310,13 @@ export const catalogMessages = defineMessages({
       savePdf: "Download PDF",
       preparing: (done: number, total: number) => `Preparing PDF… ${done}/${total}`,
       pdfFailed: "The PDF could not be created. Please try again.",
-      summary: (count: string, groups: SegmentType[]) =>
-        `${count} products · ${listOf("en", groups.map((g) => EN_SEGMENT[g]))} prices.`,
+      summary: (count: string, names: string[]) => `${count} products · ${listOf("en", names)}.`,
       skipped: (n: number) =>
         ` ${enCount(n, "product has", "products have")} no price in the selected groups and ${n === 1 ? "was" : "were"} left out.`,
-      groupUnpriced: (group: SegmentType, n: number, total: number) =>
+      groupUnpriced: (name: string, n: number, total: number) =>
         n === total
-          ? `${EN_SEGMENT[group]}: none of these products has a ${EN_SEGMENT[group]} price, so that row is left out.`
-          : `${EN_SEGMENT[group]}: ${enCount(n, "product has", "products have")} no ${EN_SEGMENT[group]} price; that row is left off ${n === 1 ? "its" : "their"} cards.`,
+          ? `${name}: none of these products has a price here, so that row is left out.`
+          : `${name}: ${enCount(n, "product has", "products have")} no price here; that row is left off ${n === 1 ? "its" : "their"} cards.`,
       printHint: " The file comes as A4 pages, with the same layout on a phone as on a computer.",
     },
   },
@@ -417,7 +415,7 @@ export const catalogMessages = defineMessages({
       severalGroups: "يمكنك اختيار أكثر من فئة: تظهر أسعار الفئات المختارة في بطاقة كل منتج واحدة تحت الأخرى.",
       pickOne: "اختر فئة واحدة على الأقل",
       groupPrices: (segment: SegmentType) => `أسعار ${AR_SEGMENT_PRICES[segment]}`,
-      cafeFixed: "سيتضمن الكتالوج أسعار الشراء الخاصة بمقهاكم وأسعار التجزئة لعملائكم.",
+      ownGroup: "سعر الشراء الخاص بك",
       total: (scope: ListingScope, count: string) => `تُضاف جميع ${AR_SCOPE[scope]} (${count}) إلى الكتالوج بالترتيب الذي تراه.`,
       inParts: (max: number, parts: number) => ` يتسع الكتالوج لـ ${max} منتج كحد أقصى، لذا يُجهَّز في ${parts} أجزاء.`,
       counting: "جارٍ عدّ المنتجات…",
@@ -440,13 +438,12 @@ export const catalogMessages = defineMessages({
       savePdf: "تنزيل PDF",
       preparing: (done: number, total: number) => `جارٍ تجهيز ملف PDF… ${done}/${total}`,
       pdfFailed: "تعذّر إنشاء ملف PDF. يُرجى المحاولة مرة أخرى.",
-      summary: (count: string, groups: SegmentType[]) =>
-        `${count} منتج · أسعار ${listOf("ar", groups.map((g) => AR_SEGMENT_PRICES[g]))}.`,
+      summary: (count: string, names: string[]) => `${count} منتج · ${listOf("ar", names)}.`,
       skipped: (n: number) => ` لم يُضف إلى الكتالوج ${n} منتج ليس لها سعر في الفئات المختارة.`,
-      groupUnpriced: (group: SegmentType, n: number, total: number) =>
+      groupUnpriced: (name: string, n: number, total: number) =>
         n === total
-          ? `${AR_SEGMENT[group]}: لا يوجد سعر ${AR_SEGMENT[group]} لأيٍّ من هذه المنتجات، فلن يظهر هذا السطر.`
-          : `${AR_SEGMENT[group]}: ${n} منتج بلا سعر ${AR_SEGMENT[group]}؛ لا يظهر هذا السطر في بطاقاتها.`,
+          ? `${name}: لا يوجد سعر لأيٍّ من هذه المنتجات، فلن يظهر هذا السطر.`
+          : `${name}: ${n} منتج بلا سعر؛ لا يظهر هذا السطر في بطاقاتها.`,
       printHint: " يُنزَّل الملف بصفحات A4، وبالتنسيق نفسه على الهاتف والحاسوب.",
     },
   },
