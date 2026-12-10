@@ -202,6 +202,15 @@ export function getPublicProducts(
 }
 
 /**
+ * How many products a category lists for an anonymous visitor, for its
+ * numbered pages (lib/catalogPager); null when the API cannot say.
+ */
+export async function getCategoryTotal(category: string): Promise<number | null> {
+  const summary = await getJson<{ total: number }>(`/products/summary?category=${encodeURIComponent(category)}`);
+  return typeof summary?.total === "number" ? summary.total : null;
+}
+
+/**
  * "Yeni Gelenler": the latest products added, newest first. A product saved in
  * the admin drops the catalog cache (`refreshStorefront`), so it shows at once.
  */
@@ -362,6 +371,23 @@ export async function getFreeShippingFrom(): Promise<number | null> {
   const params = await getJson<StoreParameters>("/settings/parameters");
   const limit = Number(params?.free_shipping_threshold);
   return params && Number.isFinite(limit) && limit >= 0 ? limit : null;
+}
+
+/**
+ * "Parametreler" for a cached page (/bilgi/ayricaliklar-ve-avantajlar): read
+ * at most five minutes old and dropped by any panel save (tag "catalog"); the
+ * server's own defaults when the API cannot say.
+ */
+export async function getStoreParametersCached(): Promise<StoreParameters> {
+  try {
+    const res = await fetch(`${API_URL}/settings/parameters`, {
+      next: { revalidate: 300, tags: ["catalog"] },
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
+    });
+    return res.ok ? ((await res.json()) as StoreParameters) : DEFAULT_STORE_PARAMETERS;
+  } catch {
+    return DEFAULT_STORE_PARAMETERS;
+  }
 }
 
 async function getLiveStoreParameters(): Promise<StoreParameters> {

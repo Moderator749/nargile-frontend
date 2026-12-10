@@ -20,4 +20,24 @@ export const GUIDE_COPY = {
   faqTitle: "Sık Sorulan Sorular",
   updated: "Güncellendi",
   footerLink: "Satın Alma Rehberleri",
+  /** Before the guide's title, at the foot of a category it is written for. */
+  categoryLead: "Satın alma rehberi:",
 } as const;
+
+/**
+ * Categories a guide is written for besides its own target category (the
+ * guide's target_category_slug, set in the panel, always counts): the steel
+ * and Russian sets are chosen with the same guide as every set.
+ */
+const GUIDE_ALSO_FOR: Record<string, string> = {
+  "celik-takimlar": "en-iyi-nargile-takimi-nasil-secilir",
+  "rus-takimlar": "en-iyi-nargile-takimi-nasil-secilir",
+};
+
+/** The published guide a category's page links to, if any: its target's own first. */
+export function guideForCategory<G extends { slug: string; target_category_slug: string | null }>(
+  slug: string,
+  guides: readonly G[],
+): G | undefined {
+  return guides.find((g) => g.target_category_slug === slug) ?? guides.find((g) => g.slug === GUIDE_ALSO_FOR[slug]);
+}

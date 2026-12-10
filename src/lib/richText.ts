@@ -64,3 +64,14 @@ export function shiftHeadings(html: string): string {
   if (!/<h2\b/i.test(html)) return html;
   return html.replace(/<(\/?)h([23])\b/gi, (_, slash: string, level: string) => `<${slash}h${Number(level) + 1}`);
 }
+
+/**
+ * The site's own links in a passage (href="/komurler") through `localize` — in
+ * practice `localePath(locale, …)`, so a Turkish passage shown on /en sends its
+ * readers (and crawlers) to /en/komurler, not to the Turkish page. External
+ * links, anchors and mailto: are not paths of ours and stay as they are.
+ * `localize` is passed in to keep this module free of imports (`npm test`).
+ */
+export function localizeLinks(html: string, localize: (path: string) => string): string {
+  return html.replace(/(<a\b[^>]*?\shref=")(\/(?!\/)[^"]*)"/gi, (_, open: string, path: string) => `${open}${localize(path)}"`);
+}

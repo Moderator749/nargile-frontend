@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { LEGACY_CATEGORIES, LEGACY_PAGES, LEGACY_PARENT, RETIRED_CATEGORIES } from "./lib/legacy/categories";
+import { LEGACY_CATEGORIES, LEGACY_PAGES, LEGACY_PARENT, LEGACY_PATHS, RETIRED_CATEGORIES } from "./lib/legacy/categories";
 import { ROOT_ROUTES, isRootSlugPath } from "./lib/rootRoutes";
+import { PAGE_PARAM, PAGE_SEGMENT, parsePage } from "./lib/catalogPager";
 import { SIGNED_IN_COOKIE } from "./lib/auth";
 import { OPENCART_CATEGORY_IDS, OPENCART_INFORMATION_IDS, OPENCART_PRODUCT_IDS, RETIRED_PRODUCTS } from "./lib/legacy/opencart";
 import { UNAVAILABLE, oldProductTarget, type Lookup } from "./lib/legacy/oldProduct";
@@ -91,19 +92,31 @@ const CANONICAL_HOST = (() => {
 const CATALOG_SORTS = new Set(["recommended", "price-asc", "price-desc", "name-asc"]);
 const OPENCART_LISTING = ["order", "limit", "page"];
 
-/** Takes the old store's listing parameters off `url`; whether it had any. */
-function dropOpenCartListing(url: URL): boolean {
+/**
+ * Takes the old store's listing parameters off `url`; whether it had any.
+ * `keepPage`: a category's own numbered page (?page=2, lib/catalogPager) stays,
+ * unless the old store's ?limit / ?order say the number is its, not ours.
+ */
+function dropOpenCartListing(url: URL, keepPage = false): boolean {
   const sort = url.searchParams.get("sort");
-  const stale = OPENCART_LISTING.filter((key) => url.searchParams.has(key));
+  const ours =
+    keepPage &&
+    parsePage(url.searchParams.get(PAGE_PARAM)) !== null &&
+    !url.searchParams.has("limit") &&
+    !url.searchParams.has("order");
+  const stale = OPENCART_LISTING.filter((key) => url.searchParams.has(key) && !(ours && key === PAGE_PARAM));
   if (sort !== null && !CATALOG_SORTS.has(sort)) stale.push("sort");
   for (const key of stale) url.searchParams.delete(key);
   return stale.length > 0;
 }
 
-/** The catalog address without the old store's listing parameters; null when it has none. */
-function withoutOpenCartListing(request: NextRequest) {
+/**
+ * The catalog address without the old store's listing parameters; null when it
+ * has none. `keepPage`: a category's ?page=N is ours (dropOpenCartListing).
+ */
+function withoutOpenCartListing(request: NextRequest, keepPage = false) {
   const url = request.nextUrl.clone();
-  return dropOpenCartListing(url) ? NextResponse.redirect(url, 301) : null;
+  return dropOpenCartListing(url, keepPage) ? NextResponse.redirect(url, 301) : null;
 }
 
 /**
@@ -228,6 +241,7 @@ function oldShelfOrPage(path: string, prefix: string): string | null {
   if (segments.length === 1 && LEGACY_CATEGORIES[first] && LEGACY_CATEGORIES[first] !== first) return `/${LEGACY_CATEGORIES[first]}`;
   if (segments.length === 2 && first === LEGACY_PARENT && LEGACY_CATEGORIES[second]) return `/${LEGACY_CATEGORIES[second]}`;
   if (segments.length === 1 && LEGACY_PAGES[segments[0]]) return LEGACY_PAGES[segments[0]];
+  if (segments.length === 2 && LEGACY_PATHS[`${first}/${second}`]) return LEGACY_PATHS[`${first}/${second}`];
   return null;
 }
 
@@ -398,7 +412,7 @@ export async function proxy(request: NextRequest) {
   // The catalog, a category or a product with the old store's listing
   // parameters: the same page without them.
   if (request.nextUrl.search && (path === "/catalog" || isRootSlugPath(path))) {
-    const clean = withoutOpenCartListing(request);
+    const clean = withoutOpenCartListing(request, path !== "/catalog");
     if (clean) {
       // An old product's slug with them (/<old-slug>?tag=…&limit=25): straight
       // to where it lives now, rather than to /<old-slug> and on from there.
@@ -409,6 +423,17 @@ export async function proxy(request: NextRequest) {
       }
       return clean;
     }
+  }
+
+  // The numbered pages' internal route (/<slug>/sayfa/N) asked for by its own
+  // address: the page's public one, /<slug>?page=N (page one: /<slug>).
+  const paged = new RegExp(`^/([^/]+)/${PAGE_SEGMENT}/([^/]+)/?$`).exec(path);
+  if (paged && isRootSlugPath(`/${paged[1]}`)) {
+    const url = request.nextUrl.clone();
+    url.pathname = `${language ? `/${language}` : ""}/${paged[1]}`;
+    const n = parsePage(paged[2]);
+    if (n) url.searchParams.set(PAGE_PARAM, String(n));
+    return NextResponse.redirect(url, 301);
   }
 
   const redirect = await productRedirect(request, path, language ? `/${language}` : "");
@@ -427,6 +452,17 @@ export async function proxy(request: NextRequest) {
     url.pathname = `/${language ?? "tr"}/erisim-kisitli`;
     url.search = "";
     return NextResponse.rewrite(url, { status: 403 });
+  }
+
+  // A category's numbered page (/<slug>?page=N, lib/catalogPager): drawn by
+  // its own cached route, the address unchanged. Not a category (a product or a
+  // brand)? That route sends it to the bare address.
+  const pageNumber = isRootSlugPath(path) ? parsePage(request.nextUrl.searchParams.get(PAGE_PARAM)) : null;
+  if (pageNumber) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/${language ?? "tr"}${path.replace(/\/$/, "")}/${PAGE_SEGMENT}/${pageNumber}`;
+    url.searchParams.delete(PAGE_PARAM);
+    return NextResponse.rewrite(url);
   }
 
   if (language) return NextResponse.next();

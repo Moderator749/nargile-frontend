@@ -175,3 +175,19 @@ test("a Sultan Nargile product's title carries the brand without a combining dot
   assert.ok(title.includes("Sultan Nargile"), title);
   assert.ok(!title.includes("\u0307"), title);
 });
+
+test("a variant named like another keeps its code, the brand going first", async () => {
+  const { productTitle, sharesName, withCode } = await import("./productSeo.ts");
+  const a = { id: "a", name: "Midi Cafe Çantalı Çelik Nargile Takımı" };
+  const b = { id: "b", name: "MIDI CAFE ÇANTALI ÇELİK NARGİLE TAKIMI " };
+  assert.equal(sharesName(a, [a, b]), true);
+  assert.equal(sharesName(a, [a, { id: "c", name: "Midi Cafe Gold" }]), false);
+  const coded = productTitle({ name: a.name, code: "MTS 06-1", brand: "Metsan Nargile", type: null, keepCode: true });
+  assert.match(coded, /\(MTS 06-1\)/);
+  // Not a twin: as before (code dropped first when long).
+  const plain = productTitle({ name: a.name, code: "MTS 06-1", brand: "Metsan Nargile", type: null });
+  assert.doesNotMatch(plain, /MTS 06-1/);
+  assert.equal(withCode("Oduman Cosmo Hookah Set", "COS 01 BK"), "Oduman Cosmo Hookah Set (COS 01 BK)");
+  assert.equal(withCode("Cosmo (COS 01 BK) set", "COS 01 BK"), "Cosmo (COS 01 BK) set");
+  assert.equal(withCode("Cosmo | Nargile Malzemesi", "COS 01 C", "Nargile Malzemesi"), "Cosmo (COS 01 C) | Nargile Malzemesi");
+});

@@ -46,6 +46,8 @@ interface CatalogViewProps {
   categories: Category[];
   activeCategory: Category | null;
   initialProducts: CatalogProduct[] | null;
+  /** Where in the listing `initialProducts` start: a category's numbered page (lib/catalogPager); 0 = the start. */
+  offset?: number;
   /** The category's name and its trail, server-rendered. */
   heading: ReactNode;
   /**
@@ -184,6 +186,7 @@ function CatalogGrid({
   categories,
   activeCategory,
   initialProducts,
+  offset = 0,
   brand,
   groups,
   query,
@@ -202,6 +205,8 @@ function CatalogGrid({
     query,
     brand: listingBrand,
     initialProducts,
+    // A numbered page's products, and "Daha fazla" after them, start further on.
+    offset: query ? 0 : offset,
     seedQuery: brandQuery(brand),
     // A brand's page has all its products at once (no brand has a hundred).
     ...(brand ? { pageSize: 100 } : {}),

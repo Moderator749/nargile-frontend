@@ -5,6 +5,8 @@ import { CategoryBanner } from "@/components/catalog/CategoryBanner";
 import { CategoryClosing } from "@/components/catalog/CategoryClosing";
 import { CategoryDescription } from "@/components/catalog/CategoryDescription";
 import { CategoryFamilyNav } from "@/components/catalog/CategoryFamilyNav";
+import { CategoryGuideLink } from "@/components/catalog/CategoryGuideLink";
+import { CatalogPager } from "@/components/catalog/CatalogPager";
 import { CatalogView } from "@/components/catalog/CatalogView";
 import { CategorySidebar } from "@/components/layout/CategorySidebar";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -46,6 +48,12 @@ interface CatalogScreenProps {
   family?: CategoryFamily | null;
   /** A category's wide banner under its heading; none = no space kept. */
   banner?: string | null;
+  /** A category's numbered pages (lib/catalogPager): links under the grid; none = one page. */
+  pager?: { base: string; current: number; last: number } | null;
+  /** Where in the listing the server's products start (a numbered page's (n−1)×size); 0 = the start. */
+  offset?: number;
+  /** The buying guide written for this shelf (/rehber/…): one link at the page's foot. */
+  guide?: { href: string; title: string } | null;
   /** Straight under the grid, before the description: e.g. in-stock alternatives on a sold-out shelf. */
   afterGrid?: ReactNode;
 }
@@ -74,6 +82,9 @@ export async function CatalogScreen({
   family,
   banner,
   afterGrid,
+  guide,
+  pager,
+  offset = 0,
 }: CatalogScreenProps) {
   const [home, locale] = await Promise.all([getHomepage(), getLocale()]);
 
@@ -87,6 +98,7 @@ export async function CatalogScreen({
         categories={categories}
         activeCategory={activeCategory}
         initialProducts={products}
+        offset={offset}
         brand={brand ? { name: brand.name, searchTerm: brand.search_term, slug: brand.slug, byRelation: brandByRelation } : undefined}
         groups={groups}
         // Breadcrumb and title, the description, the banner and the family's
@@ -106,11 +118,13 @@ export async function CatalogScreen({
         // the homepage's, and the same guide repeated on every listing would
         // be one text on fifty addresses.
         footer={
-          (afterGrid || description || closing) && (
+          (pager || afterGrid || description || closing || guide) && (
             <>
+              {pager && <CatalogPager base={pager.base} current={pager.current} last={pager.last} locale={locale} />}
               {afterGrid}
               {description && <CategoryDescription title={title} html={description} />}
               {closing && <CategoryClosing title={closing.title} html={closing.html} />}
+              {guide && <CategoryGuideLink href={guide.href} title={guide.title} />}
             </>
           )
         }

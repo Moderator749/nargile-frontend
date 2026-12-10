@@ -9,15 +9,15 @@ import type { Locale } from "@/lib/i18n/config";
 import { bilgiMessages, perksMessages } from "@/lib/i18n/messages/info";
 import { getI18n } from "@/lib/i18n/server";
 import { pageMetadata } from "@/lib/seo";
-import { getStoreParameters } from "@/lib/server/catalog";
+import { getStoreParametersCached } from "@/lib/server/catalog";
 import { formatRate } from "@/lib/storeParameters";
 import type { ParameterTier, StoreParameters } from "@/types";
 
-// Rendered per request, from parameters read fresh each time
-// (getStoreParameters): a change in "Parametreler" — saved in the panel or
-// not — shows on the next visit. Neither the render nor the read is cached,
-// so the page makes no ISR writes.
-export const revalidate = 0;
+// Cached for five minutes (ISR), its parameters read with the same window
+// (getStoreParametersCached, tag "catalog"): a change saved in "Parametreler"
+// refreshes the storefront's cache at once, any other within five minutes.
+// (Was per request, Cache-Control: no-store, until 2026-12-10.)
+export const revalidate = 300;
 
 /** "3000.00" → "3.000 TL", "29999.99" → "29.999,99 TL" — in every language, as the prices are. */
 const tl = (amount: string | number) =>
@@ -167,7 +167,7 @@ function perks(params: StoreParameters, m: PerksWords, locale: Locale): Perk[] {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [params, { locale }] = await Promise.all([getStoreParameters(), getI18n()]);
+  const [params, { locale }] = await Promise.all([getStoreParametersCached(), getI18n()]);
   const page = perksPage(locale);
   return pageMetadata({
     title: page.title,
@@ -191,7 +191,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * perk can be linked to directly (…#sultanpuan).
  */
 export default async function PerksPage() {
-  const [params, { locale, t }] = await Promise.all([getStoreParameters(), getI18n()]);
+  const [params, { locale, t }] = await Promise.all([getStoreParametersCached(), getI18n()]);
   const m = perksMessages[locale];
   const page = perksPage(locale);
   const list = perks(params, m, locale);

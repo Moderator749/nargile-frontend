@@ -9,7 +9,10 @@ import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
 import { categoryHead } from "@/lib/listingSeo";
 import type { getI18n } from "@/lib/i18n/server";
 import { textToHtml } from "@/lib/richText";
-import { getBrands, getCategories, getPublicProducts, leanCategory } from "@/lib/server/catalog";
+import { getBrands, getCategories, getCategoryTotal, getGuides, getPublicProducts, leanCategory } from "@/lib/server/catalog";
+import { CATALOG_PAGE_SIZE } from "@/lib/config";
+import { lastPage, pageHref } from "@/lib/catalogPager";
+import { guideForCategory, guideHref } from "@/lib/guides";
 import { categoryDescription, categoryHref, leadParagraph, metaDescription, pageMetadata } from "@/lib/seo";
 import type { Category } from "@/types";
 
@@ -21,9 +24,33 @@ import type { Category } from "@/types";
 
 type I18n = Awaited<ReturnType<typeof getI18n>>;
 
-export async function categoryMetadata(category: Category, { locale, t }: I18n): Promise<Metadata> {
+/** "Sayfa 2" in the page's language, after a numbered page's title. */
+const PAGE_WORD: Record<Locale, string> = { tr: "Sayfa", en: "Page", ar: "صفحة" };
+
+/** The products on page `page` of a category (one: the first CATALOG_PAGE_SIZE). */
+function pageProducts(slug: string, page: number) {
+  return page <= 1 ? getPublicProducts(slug) : getPublicProducts(slug, CATALOG_PAGE_SIZE, (page - 1) * CATALOG_PAGE_SIZE);
+}
+
+/**
+ * Whether a category draws numbered pages: not a twin's secondary (its
+ * canonical is its primary's first page), and only with more than one page.
+ */
+/**
+ * Shelves left as they are for now: /kozlukler runs a title test until
+ * 2026-12-21 (A5) and its page must not change under it. Take it out then.
+ */
+const PAGER_HELD = new Set(["kozlukler"]);
+
+export async function categoryPages(category: Category): Promise<number> {
+  if (canonicalCategorySlug(category.slug) !== category.slug || PAGER_HELD.has(category.slug)) return 1;
+  const total = await getCategoryTotal(category.slug);
+  return total === null ? 1 : lastPage(total, CATALOG_PAGE_SIZE);
+}
+
+export async function categoryMetadata(category: Category, { locale, t }: I18n, page = 1): Promise<Metadata> {
   // The same request the page makes, so the data cache answers it once.
-  const products = await getPublicProducts(category.slug);
+  const products = await pageProducts(category.slug, page);
   // A twin's secondary defers to its primary (lib/categoryTree TWIN_CANONICAL),
   // in the primary's languages; the page itself stays as it is.
   const primarySlug = canonicalCategorySlug(category.slug);
@@ -42,11 +69,14 @@ export async function categoryMetadata(category: Category, { locale, t }: I18n):
   // The panel's own <title> and meta description (Kategoriler › SEO) come
   // first: written whole, so the title is used as it stands.
   const head = categoryHead(category, own, { title: t.meta.categoryTitle(category.name), description });
+  // A numbered page is a page of its own: its own title, description and
+  // canonical (/<slug>?page=2), so no two of them read the same.
+  const numbered = page > 1 ? ` – ${PAGE_WORD[locale]} ${page}` : "";
   return pageMetadata({
-    title: head.title,
+    title: `${head.title}${numbered}`,
     absoluteTitle: head.absolute,
-    description: head.description,
-    href: categoryHref(category.slug),
+    description: page > 1 ? `${head.description.replace(/\.?\s*$/, "")} (${PAGE_WORD[locale]} ${page})` : head.description,
+    href: pageHref(categoryHref(category.slug), page),
     locale,
     locales: category.locales,
     // The category's own photo, else its first products' — a link shared on
@@ -65,9 +95,17 @@ export async function CategoryPage({
   categories,
   locale,
   t,
-}: { category: Category; categories: Category[] } & I18n & { locale: Locale }) {
+  page = 1,
+}: { category: Category; categories: Category[]; page?: number } & I18n & { locale: Locale }) {
   const slug = category.slug;
-  const [products, brands] = await Promise.all([getPublicProducts(slug), getBrands()]);
+  // The guides are Turkish only: an English or Arabic shelf links none.
+  const [products, brands, guides, pages] = await Promise.all([
+    pageProducts(slug, page),
+    getBrands(),
+    locale === DEFAULT_LOCALE ? getGuides() : Promise.resolve(null),
+    categoryPages(category),
+  ]);
+  const guide = guideForCategory(slug, guides ?? []);
   const name = category.name;
   return (
     <CatalogScreen
@@ -102,6 +140,12 @@ export async function CategoryPage({
       // Its own passage at the foot, in place of the shop's. The API gives
       // the page's language its own passage or none (never the Turkish one
       // on an English or Arabic page).
+      // Numbered pages under the grid (/<slug>?page=2 …): a crawler's way to
+      // every product past the first page; "Daha fazla" goes on from this one.
+      pager={pages > 1 ? { base: categoryHref(slug), current: page, last: pages } : null}
+      offset={(page - 1) * CATALOG_PAGE_SIZE}
+      // The buying guide written for this shelf, one plain link at its foot.
+      guide={guide ? { href: guideHref(guide.slug), title: guide.title } : null}
       closing={
         category.seo_title?.trim() || category.seo_text?.trim()
           ? { title: category.seo_title?.trim() || category.name, html: category.seo_text?.trim() || null }

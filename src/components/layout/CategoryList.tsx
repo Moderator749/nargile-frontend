@@ -70,7 +70,7 @@ export function CategoryList({
         const current = isCurrent(item);
         const label = navLabel(item, locale);
         return (
-          <li key={`${item.href}-${i}`} className="border-b border-border last:border-0">
+          <li key={`${i}:${item.href}`} className="border-b border-border last:border-0">
             <Link
               href={item.href}
               prefetch={false}

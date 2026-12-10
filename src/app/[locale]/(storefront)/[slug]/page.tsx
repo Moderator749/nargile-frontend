@@ -29,9 +29,10 @@ import {
   required,
 } from "@/lib/server/catalog";
 import { getHomepage } from "@/lib/server/homepage";
+import { SITE_NAME } from "@/lib/site";
 import { advantageSources } from "@/lib/storeAdvantages";
 import { nameWithCode } from "@/lib/slug";
-import { blockBreaks, cleanCode, leadText, productDescription, productTitle, productType, type ShippingPromise } from "@/lib/productSeo";
+import { blockBreaks, cleanCode, leadText, productDescription, productTitle, productType, sharesName, withCode, type ShippingPromise } from "@/lib/productSeo";
 import { formatMoneyCompact } from "@/lib/format";
 import { htmlToText } from "@/lib/richText";
 import { resolveNav } from "@/lib/storefrontNav";
@@ -100,7 +101,14 @@ export async function generateMetadata(props: PageProps<"/[locale]/[slug]">): Pr
   // back to the description, then to the category's standing copy.
   // A meta title the admin wrote is the whole <title>, suffix included if they
   // want one, so it bypasses the layout's "%s | <shop>" template (title.absolute).
-  const metaTitle = product.meta_title?.trim();
+  // A colour or model variant named like another product of its category (in
+  // this language): its title carries its code, or the two read the same
+  // (2026-12-10 crawl: 47 English, 44 Arabic, 4 Turkish groups of such twins).
+  // The page's own "similar products" read: the same cached request.
+  const siblings = category ? await getCategoryProducts(category.slug) : [];
+  const twin = sharesName(product, siblings);
+  const code = cleanCode(product.base_code, product.name) ?? product.base_code?.trim() ?? null;
+  const metaTitle = twin ? product.meta_title?.trim() && withCode(product.meta_title.trim(), code, SITE_NAME) : product.meta_title?.trim();
   // The admin's own description as written; otherwise the product's text,
   // topped up with the category's standing copy when it is too short to say
   // anything (a one-line "Ürün Kodu: …" is common in the imported catalogue).
@@ -143,7 +151,7 @@ export async function generateMetadata(props: PageProps<"/[locale]/[slug]">): Pr
     const amount = price ? Number(price.price_incl_tax) : null;
     const shipping: ShippingPromise =
       freeFrom === null ? "none" : amount !== null && amount >= freeFrom ? "free" : "threshold";
-    generatedTitle = productTitle({ name: product.name, code: cleanCode(product.base_code, product.name), brand: product.brand, type });
+    generatedTitle = productTitle({ name: product.name, code: cleanCode(product.base_code, product.name) ?? (twin ? code : null), brand: product.brand, type, keepCode: twin });
     generatedDescription = productDescription({
       lead: leadText(htmlToText(blockBreaks(product.description)), product.name, product.brand),
       name: product.name,

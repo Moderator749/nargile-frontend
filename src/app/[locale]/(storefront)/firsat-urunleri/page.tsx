@@ -12,9 +12,11 @@ import { getBrands, getCategories, getFlashSaleProducts } from "@/lib/server/cat
 import { getHomepage } from "@/lib/server/homepage";
 import { resolveNav } from "@/lib/storefrontNav";
 
-// Per request, like the homepage: a deal must show the moment it starts and
-// leave the moment the admin switches it off.
-export const revalidate = 0;
+// Cached for a minute, like the homepage (ISR, s-maxage=60) and the deals list
+// it reads (60 s, tag "catalog"): a panel save drops it at once, and a deal's
+// end needs no render — its card turns to "missed" when the countdown runs out.
+// (Was per request, Cache-Control: no-store, until 2026-12-10.)
+export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getI18n();

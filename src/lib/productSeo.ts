@@ -113,23 +113,33 @@ export function cleanCode(code: string | null | undefined, name: string): string
 /**
  * "<Ad> <tür> (<kod>) — <Marka>", the parts dropped in that order of least
  * use — the code, then the brand, then the type — until it fits.
+ *
+ * `keepCode`: another product in its category has the same name (a colour or
+ * model variant), so the code is what tells their titles apart — it is kept,
+ * the brand and then the type dropped first, and kept even past the limit.
  */
 export function productTitle({
   name,
   code,
   brand,
   type,
+  keepCode = false,
 }: {
   name: string;
   code: string | null;
   brand: string | null;
   type: string | null;
+  keepCode?: boolean;
 }): string {
   const n = tidyName(name);
   const b = tidyBrand(brand);
   const brandPart = b && !squash(n).includes(squash(b)) ? ` — ${b}` : "";
   const typePart = type ? ` ${type}` : "";
   const codePart = code ? ` (${code})` : "";
+  if (keepCode && code) {
+    const coded = [n + typePart + codePart + brandPart, n + typePart + codePart, n + codePart];
+    return coded.find((t) => t.length <= TITLE_MAX) ?? n + codePart;
+  }
   const tries = [
     n + typePart + codePart + brandPart,
     n + typePart + brandPart,
@@ -138,6 +148,26 @@ export function productTitle({
     n + brandPart,
   ];
   return tries.find((t) => t.length <= TITLE_MAX) ?? n;
+}
+
+/**
+ * Whether another product of the list has this one's name, as a reader sees
+ * it (case, spacing and Turkish letters aside): colour and model variants
+ * named alike, whose titles must then carry their codes to differ.
+ */
+export function sharesName(product: { id: string; name: string }, others: readonly { id: string; name: string }[]): boolean {
+  const own = squash(product.name);
+  return others.some((o) => o.id !== product.id && squash(o.name) === own);
+}
+
+/**
+ * A written title with the product's code in it, unless it already says it:
+ * before the shop's name where the title ends with it ("… (COS 01 BK) | Shop").
+ */
+export function withCode(title: string, code: string | null, siteName = ""): string {
+  if (!code || squash(title).includes(squash(code))) return title;
+  const tail = siteName ? ` | ${siteName}` : "";
+  return tail && title.endsWith(tail) ? `${title.slice(0, -tail.length)} (${code})${tail}` : `${title} (${code})`;
 }
 
 /** The trade's words in product names: lower case in a sentence, whatever the name does. */

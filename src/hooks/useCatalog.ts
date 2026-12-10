@@ -27,6 +27,8 @@ interface UseCatalogOptions {
   initialProducts: CatalogProduct[] | null;
   /** Products per page (must match the server-rendered page size). */
   pageSize?: number;
+  /** Where in the listing the server's page starts (a category's numbered page); 0 = the start. */
+  offset?: number;
   /**
    * The search term `initialProducts` were rendered for: "" for a category or
    * the whole catalog, a brand's term on its brand page. While `query` is that
@@ -48,6 +50,7 @@ export function useCatalog({
   brand = null,
   initialProducts,
   pageSize = CATALOG_PAGE_SIZE,
+  offset = 0,
   seedQuery = "",
 }: UseCatalogOptions) {
   const hydrated = useAuthHydrated();
@@ -71,7 +74,7 @@ export function useCatalog({
   useEffect(() => {
     if (key === null || seedIsFinal) return;
     const controller = new AbortController();
-    fetchProducts({ category, q: query, brand, limit: pageSize }, controller.signal)
+    fetchProducts({ category, q: query, brand, skip: offset || undefined, limit: pageSize }, controller.signal)
       .then((products) =>
         setPage({ key, products, error: null, hasMore: products.length === pageSize }),
       )
@@ -80,7 +83,7 @@ export function useCatalog({
         setPage({ key, products: [], error: getApiErrorMessage(err, loadError), hasMore: false });
       });
     return () => controller.abort();
-  }, [key, seedIsFinal, category, query, brand, pageSize, loadError]);
+  }, [key, seedIsFinal, category, query, brand, pageSize, offset, loadError]);
 
   // The listing as a whole — its size and price range for this viewer — asked
   // for beside the first page, so "48 / 312 ürün" is known before "Daha Fazla".
@@ -116,7 +119,7 @@ export function useCatalog({
     const base = view.products;
     setLoadingMore(true);
     try {
-      const next = await fetchProducts({ category, q: query, brand, skip: base.length, limit: pageSize });
+      const next = await fetchProducts({ category, q: query, brand, skip: offset + base.length, limit: pageSize });
       // Drop the page if the viewer, category or query changed meanwhile.
       if (keyRef.current !== requestKey) return;
       setPage({
@@ -131,7 +134,7 @@ export function useCatalog({
     } finally {
       setLoadingMore(false);
     }
-  }, [key, view, loadingMore, category, query, brand, pageSize, loadError]);
+  }, [key, view, loadingMore, category, query, brand, pageSize, offset, loadError]);
 
   return {
     products: view?.products ?? [],

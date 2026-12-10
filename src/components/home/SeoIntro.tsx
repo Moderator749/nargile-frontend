@@ -2,10 +2,11 @@
 
 import { useId, useState } from "react";
 
-import { useMessages } from "@/components/i18n/LocaleProvider";
+import { useLocale, useMessages } from "@/components/i18n/LocaleProvider";
+import { localePath } from "@/lib/i18n/config";
 import { DEFAULT_SEO_INTRO } from "@/lib/homepage";
 import { homeMessages } from "@/lib/i18n/messages/home";
-import { htmlToText, shiftHeadings, toHtml } from "@/lib/richText";
+import { htmlToText, localizeLinks, shiftHeadings, toHtml } from "@/lib/richText";
 import type { HomeSeoIntro } from "@/types";
 
 const PARAGRAPH = "text-sm leading-relaxed text-gray-600 md:text-base dark:text-zinc-400";
@@ -35,7 +36,13 @@ export function SeoIntro({ copy }: { copy?: Partial<HomeSeoIntro> | null }) {
   const first = copy?.summary?.trim() || DEFAULT_SEO_INTRO.summary;
   const content = copy?.content?.trim();
   // The editor leaves "<p></p>" behind a cleared field: no words, the shop's copy.
-  const rest = shiftHeadings(toHtml(content && htmlToText(content) ? content : DEFAULT_SEO_INTRO.content));
+  const locale = useLocale();
+  // Its links to our pages in the page's language (/en → /en/komurler), the
+  // passage being the same Turkish copy where no translation is set.
+  const rest = localizeLinks(
+    shiftHeadings(toHtml(content && htmlToText(content) ? content : DEFAULT_SEO_INTRO.content)),
+    (path) => localePath(locale, path),
+  );
 
   return (
     <section

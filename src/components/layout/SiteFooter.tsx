@@ -13,7 +13,8 @@ import { WHOLESALE_HREF, wholesaleMessages } from "@/lib/i18n/messages/wholesale
 import { GUIDE_COPY, GUIDES_HREF } from "@/lib/guides";
 import { DISTANCE_SALES_HREF, RETURNS_HREF, legalHref } from "@/lib/legalPages";
 import { storeForBranch, storeHref } from "@/lib/stores";
-import { getMessages } from "@/lib/i18n/server";
+import { getLocale, getMessages } from "@/lib/i18n/server";
+import { DEFAULT_LOCALE } from "@/lib/i18n/config";
 import type { HomeFooter, HomeFooterColumn, HomeSocialKind } from "@/types";
 
 const SOCIAL_ICONS: Partial<Record<HomeSocialKind, ComponentType<{ className?: string }>>> = {
@@ -39,7 +40,7 @@ function ArrowLinks({ links, extra }: { links: { label: string; href: string }[]
     // A phone's link is a row a finger can hit (40px, its padding); from md the list is as dense as it was.
     <ul className="md:space-y-2.5">
       {links.map((link, i) => (
-        <li key={`${link.href}-${i}`}>
+        <li key={`${i}:${link.href}`}>
           <Link href={link.href} className={`group flex gap-2 py-2 md:py-0 ${linkClass}`}>
             <ArrowRight className={arrowClass} aria-hidden />
             <span>{link.label}</span>
@@ -100,6 +101,9 @@ function LinkColumn({
 export async function SiteFooter({ footer }: { footer: HomeFooter }) {
   const m = await getMessages(footerMessages);
   const wholesale = await getMessages(wholesaleMessages);
+  // The buying guides are written in Turkish only (/en/rehber says noindex): an
+  // English or Arabic footer does not send every page's link to them.
+  const guides = (await getLocale()) === DEFAULT_LOCALE;
   return (
     <footer className="dark relative overflow-hidden bg-[#0b0b0c] text-foreground">
       {/* The ruby glow behind the contact cards; decoration only. */}
@@ -204,7 +208,7 @@ export async function SiteFooter({ footer }: { footer: HomeFooter }) {
                 {footer.social.map((social, i) => {
                   const Icon = SOCIAL_ICONS[social.kind] ?? Link2;
                   return (
-                    <li key={`${social.href}-${i}`}>
+                    <li key={`${i}:${social.href}`}>
                       <a
                         href={social.href}
                         target="_blank"
@@ -236,8 +240,8 @@ export async function SiteFooter({ footer }: { footer: HomeFooter }) {
             always={[
               // The trade-supply page and its application form (B2B leads).
               { href: WHOLESALE_HREF, label: wholesale.footerLink },
-              // The buying guides (/rehber), in Turkish.
-              { href: GUIDES_HREF, label: GUIDE_COPY.footerLink },
+              // The buying guides (/rehber), in Turkish, on Turkish pages only.
+              ...(guides ? [{ href: GUIDES_HREF, label: GUIDE_COPY.footerLink }] : []),
               { href: DISTANCE_SALES_HREF, label: m.distanceSales },
               { href: RETURNS_HREF, label: m.returns },
               { href: legalHref("PRIVACY"), label: m.kvkk },

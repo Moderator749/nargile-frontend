@@ -40,6 +40,9 @@ export const LEGACY_CATEGORIES: Record<string, string> = {
   kampanyalar: "kampanyalar",
   // Its WD Hookah sets are steel sets here (unpublished for now).
   "wd-hookah-nargile-takimlari": "celik-takimlar",
+  // 2026-12-10 (Googlebot 404s): the Adalya steel sets (ATH codes), with their
+  // products under it (/ath-adalya/<slug>), now among the steel sets.
+  "ath-adalya": "celik-takimlar",
   // "Diğer" and its "Nargile Şerleri" held accessories, the latter none at all.
   diger: "malzemeler",
   "nargile-serleri": "malzemeler",
@@ -126,6 +129,9 @@ export const RETIRED_CATEGORIES: Record<string, string> = {
   metsan: "metsan-nargile",
   naimi: "naimi-marpuc",
   "copper-blance": "copper-balance",
+  // 2026-12-10: asked for by Googlebot and 404ing (Caddy log, 27 Nov–9 Dec), in
+  // English as well: an earlier spelling of the consumables shelf.
+  "sarf-ve-tuketim-malzemeleri": "malzemeler",
 };
 
 /** The old store's pages that were not categories, and its brand pages. */
@@ -153,4 +159,16 @@ export const LEGACY_PAGES: Record<string, string> = {
   "contact-us": "/magazalar",
   "kayit-ol": "/register",
   odeme: "/cart",
+  // 2026-12-10: old brand addresses Googlebot still asks for (Caddy log, 404s).
+  wdhookah: "/wd-hookah",
+  mrwood: "/mr-wood",
+};
+
+/**
+ * Old addresses two levels deep that name a shelf (2026-12-10, Googlebot 404s):
+ * the whole path, lowercase, without its leading slash → the page now.
+ */
+export const LEGACY_PATHS: Record<string, string> = {
+  "nargile/lule-ve-lule-basliklari": "/luleler",
+  "nargile/siseler": "/siseler",
 };

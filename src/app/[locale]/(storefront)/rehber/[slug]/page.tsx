@@ -12,11 +12,19 @@ import { guideJsonLd } from "@/lib/guideJsonLd";
 import { localePath } from "@/lib/i18n/config";
 import { getI18n } from "@/lib/i18n/server";
 import { categoryHref, pageMetadata, productHref } from "@/lib/seo";
-import { getCategories, getGuide, getProductsByIds } from "@/lib/server/catalog";
+import { getCategories, getGuide, getGuides, getProductsByIds } from "@/lib/server/catalog";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { displayVariant, soldOut } from "@/lib/variants";
 
 export const revalidate = 86400;
+
+// The published guides at build time, the rest on demand: with this the page
+// is cached (ISR) like a blog article; without it Next rendered every request
+// anew (Cache-Control: no-store). No `dynamicParams = false` (see blog/[slug]).
+export async function generateStaticParams() {
+  const guides = await getGuides();
+  return (guides ?? []).map((guide) => ({ slug: guide.slug }));
+}
 
 export async function generateMetadata(props: PageProps<"/[locale]/rehber/[slug]">): Promise<Metadata> {
   const [{ slug }, { locale }] = await Promise.all([props.params, getI18n()]);
