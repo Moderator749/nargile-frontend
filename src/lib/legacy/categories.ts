@@ -162,6 +162,8 @@ export const LEGACY_PAGES: Record<string, string> = {
   // 2026-12-10: old brand addresses Googlebot still asks for (Caddy log, 404s).
   wdhookah: "/wd-hookah",
   mrwood: "/mr-wood",
+  // A German visitor's guess at a language (Googlebot asks for it): the homepage.
+  de: "/",
 };
 
 /**

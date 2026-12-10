@@ -18,7 +18,9 @@ const tr = {
   meta: {
     // The shop, not "nargile takımı": that search is /nargile-takimlari's alone
     // (2026-12-08: the homepage and the hub split it, both at position 20+).
-    siteTitle: "Nargile Malzemeleri: Orijinal Takım, Lüle, Kömür ve Aksesuar",
+    // The brand first (2026-12-10, GSC: "sultan nargile" fell 391 → 152 clicks,
+    // 1.66 → 3.16, after the title lost the shop's name). At most 60 characters.
+    siteTitle: "Sultan Nargile – Nargile Malzemeleri, Takım, Lüle ve Kömür",
     /** The homepage's <h1> where the first slide has no title of its own: the page's subject, not its <title>. */
     homeHeading: "Nargile Malzemeleri: Orijinal Takım, Lüle ve Aksesuarlar",
     defaultDescription:

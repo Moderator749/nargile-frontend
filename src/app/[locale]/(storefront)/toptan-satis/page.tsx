@@ -40,6 +40,18 @@ export default async function WholesalePage() {
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
       <JsonLd data={breadcrumbJsonLd(crumbs, locale)} />
+      {/* The questions below, as schema.org FAQPage: the same words the page shows. */}
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: m.faq.map((item) => ({
+            "@type": "Question",
+            name: item.q,
+            acceptedAnswer: { "@type": "Answer", text: item.a },
+          })),
+        }}
+      />
       <CatalogHeading title={m.heading} breadcrumbs={crumbs} />
       <p className="mt-4 max-w-3xl text-base leading-7 text-neutral-700 dark:text-zinc-300">{m.intro}</p>
 
@@ -105,6 +117,47 @@ export default async function WholesalePage() {
           </Link>
         </span>
       </aside>
+
+      {/* Under the form, so the form keeps its place and look: what the shop
+          supplies in bulk (with the shelves' links), then the questions a
+          business asks before applying. Static text: nothing moves (no CLS). */}
+      <section aria-labelledby="toptan-tedarik" className="mt-14 border-t border-border pt-10">
+        <h2 id="toptan-tedarik" className="text-xl font-bold tracking-tight text-neutral-900 dark:text-white">
+          {m.supply.title}
+        </h2>
+        {m.supply.paragraphs.map((text) => (
+          <p key={text.slice(0, 32)} className="mt-3 max-w-3xl text-sm leading-7 text-neutral-700 dark:text-zinc-300">
+            {text}
+          </p>
+        ))}
+        <p className="mt-5 text-sm font-semibold text-neutral-900 dark:text-white">{m.supply.linksLabel}</p>
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {m.supply.links.map((link) => (
+            <li key={link.href}>
+              <Link
+                href={link.href}
+                className="inline-flex min-h-9 items-center rounded-full border border-border bg-white px-3.5 text-sm font-medium text-neutral-800 transition-colors duration-200 hover:border-neutral-900 dark:bg-transparent dark:text-neutral-200 dark:hover:border-white"
+              >
+                {link.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="toptan-sss" className="mt-12">
+        <h2 id="toptan-sss" className="text-xl font-bold tracking-tight text-neutral-900 dark:text-white">
+          {m.faqTitle}
+        </h2>
+        <dl className="mt-5 divide-y divide-border rounded-2xl border border-border bg-white dark:bg-muted">
+          {m.faq.map((item) => (
+            <div key={item.q} className="p-5">
+              <dt className="text-sm font-semibold text-neutral-900 dark:text-white">{item.q}</dt>
+              <dd className="mt-2 text-sm leading-6 text-neutral-600 dark:text-zinc-400">{item.a}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
     </main>
   );
 }

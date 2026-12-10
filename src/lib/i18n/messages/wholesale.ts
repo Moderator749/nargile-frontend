@@ -77,6 +77,11 @@ interface WholesaleMessages {
   whatsapp: string;
   account: { text: string; link: string };
   footerLink: string;
+  /** Under the form: what the shop supplies in bulk, with links to the shelves. */
+  supply: { title: string; paragraphs: string[]; linksLabel: string; links: { href: string; label: string }[] };
+  /** Questions a business asks before applying; also the page's FAQPage markup. */
+  faqTitle: string;
+  faq: { q: string; a: string }[];
 }
 
 export const wholesaleMessages = defineMessages<WholesaleMessages>({
@@ -183,6 +188,46 @@ export const wholesaleMessages = defineMessages<WholesaleMessages>({
     whatsapp: "WhatsApp",
     account: { text: "Doğrudan kurumsal hesap açmak isterseniz:", link: "Kurumsal üyelik" },
     footerLink: "Toptan Satış",
+    supply: {
+      title: "Kafe ve bayiler için toptan nargile malzemeleri",
+      paragraphs: [
+        "Toptan nargile takımı alımında Sultan Nargile ve Legend Hookah üretimimizle Oduman distribütörlüğündeki modeller İstanbul stoğumuzdan karşılanır. Çelik, klasik (kahveci), Rus tipi, masaüstü ve çantalı takımların yanında yedek şişe, lüle, conta ve difüzör gibi parçalar da aynı hesaptan sipariş edilir.",
+        "Toptan nargile kömürü tarafında Black Coco's, Coco Pearls, Adya Coco's, One Nation ve BuCoco gibi hindistan cevizi kabuğu kömürleri 26'lık, 27'lik ve 28'lik küp ölçüleriyle 1 kg paket ve 20 kg koli seçenekleriyle listelenir. Kafe ve lounge işletmeleri için tek kullanımlık marpuç, közlük ve elektrikli ocak gibi işletme ekipmanları da katalogdadır.",
+      ],
+      linksLabel: "Toptan alımda en çok istenen ürün grupları",
+      links: [
+        { href: "/nargile-takimlari", label: "Nargile takımları" },
+        { href: "/komurler", label: "Nargile kömürleri" },
+        { href: "/luleler", label: "Lüleler" },
+        { href: "/tek-kullanimlik-marpuclar", label: "Tek kullanımlık marpuçlar" },
+        { href: "/kozlukler", label: "Közlükler" },
+        { href: "/elektrikli-ocaklar", label: "Elektrikli ocaklar" },
+        { href: "/malzemeler", label: "Yedek parça ve malzemeler" },
+      ],
+    },
+    faqTitle: "Toptan satış hakkında sık sorulan sorular",
+    faq: [
+      {
+        q: "Toptan nargile takımı fiyatlarını nasıl görebilirim?",
+        a: "Başvurunuz onaylandığında işletmenize Kafe, Toptan veya Bayi fiyat grubu tanımlanır. Giriş yaptığınızda bu fiyatlar takımlar dahil tüm katalogda görünür; siparişinizi online hesabınızdan verirsiniz.",
+      },
+      {
+        q: "Toptan nargile kömürü tedarik ediyor musunuz?",
+        a: "Evet. Hindistan cevizi kabuğu kömürleri marka ve küp ölçüsüne göre 1 kg paket ve 20 kg koli olarak listelenir. Hangi ölçü ve paketin stokta olduğu her ürün sayfasında güncel gösterilir.",
+      },
+      {
+        q: "Kafe ve bayiler hangi ürün gruplarını alabilir?",
+        a: "Nargile takımları, lüleler, marpuçlar (tek kullanımlık modeller dahil), közlükler, yedek şişeler, elektrikli ocaklar ve conta, difüzör, tahliye bilyesi gibi yedek parçaların tamamı işletme hesabından sipariş edilebilir.",
+      },
+      {
+        q: "Satışlar faturalı mı, kargo nasıl gönderiliyor?",
+        a: "Tüm satışlar firma unvanınıza faturalandırılır. Türkiye geneline anlaşmalı kargo ile gönderim yapılır; yüksek hacimli siparişlerde koli sevkiyatı ekibimizle birlikte planlanır.",
+      },
+      {
+        q: "Başvuru için hangi bilgiler gerekiyor?",
+        a: "Formdaki altı zorunlu alan yeterlidir: işletme adı, yetkili, telefon, e-posta, il ve işletme türü. Doğrulama aşamasında ekibimiz sizinle iletişime geçer ve vergi levhası gibi belgeleri ister.",
+      },
+    ],
   },
   en: {
     metaTitle: "Wholesale Hookah Supplies & Dealer Application | Nargile Malzemesi",
@@ -287,6 +332,46 @@ export const wholesaleMessages = defineMessages<WholesaleMessages>({
     whatsapp: "WhatsApp",
     account: { text: "To open a business account directly:", link: "Business sign-up" },
     footerLink: "Wholesale",
+    supply: {
+      title: "Wholesale hookah supplies for cafés and dealers",
+      paragraphs: [
+        "Wholesale orders of hookah sets are supplied from our Istanbul stock: our own Sultan Nargile and Legend Hookah production and the Oduman models we distribute. Steel, classic, Russian-style, tabletop and travel sets can be ordered from the same account as spare bottles, bowls, gaskets and diffusers.",
+        "For wholesale hookah charcoal, coconut-shell brands such as Black Coco's, Coco Pearls, Adya Coco's, One Nation and BuCoco are listed in 26, 27 and 28 mm cubes, in 1 kg packs and 20 kg cases. Business equipment for cafés and lounges — disposable hoses, heat management devices and electric burners — is in the catalogue too.",
+      ],
+      linksLabel: "Product groups most asked for in bulk",
+      links: [
+        { href: "/nargile-takimlari", label: "Hookah sets" },
+        { href: "/komurler", label: "Hookah charcoal" },
+        { href: "/luleler", label: "Bowls" },
+        { href: "/tek-kullanimlik-marpuclar", label: "Disposable hoses" },
+        { href: "/kozlukler", label: "Heat management devices" },
+        { href: "/elektrikli-ocaklar", label: "Electric charcoal burners" },
+        { href: "/malzemeler", label: "Spare parts and supplies" },
+      ],
+    },
+    faqTitle: "Wholesale: frequently asked questions",
+    faq: [
+      {
+        q: "How do I see wholesale prices for hookah sets?",
+        a: "Once your application is approved, your business is given the Café, Wholesale or Dealer price group. When you sign in, those prices show across the whole catalogue, and you order from your online account.",
+      },
+      {
+        q: "Do you supply hookah charcoal in bulk?",
+        a: "Yes. Coconut-shell charcoal is listed by brand and cube size in 1 kg packs and 20 kg cases. Each product page shows which sizes and packs are in stock.",
+      },
+      {
+        q: "Which product groups can cafés and dealers order?",
+        a: "Hookah sets, bowls, hoses (disposable ones included), heat management devices, spare bottles, electric burners and spare parts such as gaskets, diffusers and purge balls can all be ordered from a business account.",
+      },
+      {
+        q: "Are sales invoiced, and how is shipping handled?",
+        a: "Every sale is invoiced to your company. Orders ship across Turkey with our contracted carrier; for high-volume orders, case shipments are planned with our team.",
+      },
+      {
+        q: "What do I need to apply?",
+        a: "The six required fields of the form are enough: business name, contact person, phone, e-mail, city and business type. During verification our team contacts you and asks for documents such as your tax certificate.",
+      },
+    ],
   },
   ar: {
     metaTitle: "مستلزمات النرجيلة بالجملة وطلب الوكالة | Nargile Malzemesi",
@@ -385,5 +470,45 @@ export const wholesaleMessages = defineMessages<WholesaleMessages>({
     whatsapp: "واتساب",
     account: { text: "لفتح حساب تجاري مباشرة:", link: "تسجيل الأعمال" },
     footerLink: "البيع بالجملة",
+    supply: {
+      title: "مستلزمات الشيشة بالجملة للمقاهي والوكلاء",
+      paragraphs: [
+        "تُلبّى طلبات أطقم الشيشة بالجملة من مخزوننا في إسطنبول: إنتاجنا من Sultan Nargile وLegend Hookah وموديلات Oduman التي نوزّعها. يمكن طلب الأطقم الستانلس والكلاسيكية والروسية والمكتبية وأطقم الحقيبة من الحساب نفسه مع القناني الاحتياطية والرؤوس والحلقات المطاطية والموزّعات.",
+        "أما فحم الشيشة بالجملة، فتُعرض أنواع قشر جوز الهند مثل Black Coco's وCoco Pearls وAdya Coco's وOne Nation وBuCoco بمقاسات 26 و27 و28 ملم، في عبوات 1 كغ وكراتين 20 كغ. وتتوفر في الكتالوج أيضًا تجهيزات المقاهي مثل الخراطيم للاستعمال مرة واحدة وأجهزة إدارة الحرارة والمواقد الكهربائية.",
+      ],
+      linksLabel: "مجموعات المنتجات الأكثر طلبًا بالجملة",
+      links: [
+        { href: "/nargile-takimlari", label: "أطقم الشيشة" },
+        { href: "/komurler", label: "فحم الشيشة" },
+        { href: "/luleler", label: "رؤوس الشيشة" },
+        { href: "/tek-kullanimlik-marpuclar", label: "خراطيم للاستعمال مرة واحدة" },
+        { href: "/kozlukler", label: "أجهزة إدارة الحرارة" },
+        { href: "/elektrikli-ocaklar", label: "مواقد الفحم الكهربائية" },
+        { href: "/malzemeler", label: "قطع الغيار والمستلزمات" },
+      ],
+    },
+    faqTitle: "البيع بالجملة: أسئلة شائعة",
+    faq: [
+      {
+        q: "كيف أرى أسعار الجملة لأطقم الشيشة؟",
+        a: "بعد الموافقة على طلبك تُحدَّد لنشاطك مجموعة أسعار المقهى أو الجملة أو الوكيل. عند تسجيل الدخول تظهر هذه الأسعار في الكتالوج كله، وتطلب من حسابك الإلكتروني.",
+      },
+      {
+        q: "هل توفّرون فحم الشيشة بالجملة؟",
+        a: "نعم. يُعرض فحم قشر جوز الهند حسب العلامة ومقاس المكعب في عبوات 1 كغ وكراتين 20 كغ، وتُظهر كل صفحة منتج المقاسات والعبوات المتوفرة في المخزون.",
+      },
+      {
+        q: "ما مجموعات المنتجات المتاحة للمقاهي والوكلاء؟",
+        a: "يمكن طلب أطقم الشيشة والرؤوس والخراطيم (ومنها الخراطيم للاستعمال مرة واحدة) وأجهزة إدارة الحرارة والقناني الاحتياطية والمواقد الكهربائية وقطع الغيار مثل الحلقات المطاطية والموزّعات من حساب النشاط التجاري.",
+      },
+      {
+        q: "هل المبيعات بفاتورة، وكيف يتم الشحن؟",
+        a: "تُصدر فاتورة كل عملية بيع باسم شركتك. يتم الشحن إلى جميع أنحاء تركيا عبر شركة الشحن المتعاقدة، وتُخطَّط شحنات الكراتين للطلبات الكبيرة مع فريقنا.",
+      },
+      {
+        q: "ما المعلومات المطلوبة للتقديم؟",
+        a: "تكفي الحقول الستة الإلزامية في النموذج: اسم النشاط، الشخص المسؤول، الهاتف، البريد الإلكتروني، المدينة ونوع النشاط. أثناء التحقق يتواصل معك فريقنا ويطلب مستندات مثل شهادة التسجيل الضريبي.",
+      },
+    ],
   },
 });

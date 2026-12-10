@@ -46,7 +46,8 @@ export const categoryHref = (slug: string) => `/${slug}`;
  * image search ranks it under.
  */
 export function productImageAlt(product: { name: string }, category?: { name: string } | null): string {
-  return `${product.name}${category?.name ? ` - ${category.name}` : ""} | ${SITE_NAME}`;
+  // What the photo shows, not the shop's name on every image (2026-12-10).
+  return `${product.name}${category?.name ? ` - ${category.name}` : ""}`;
 }
 
 /**
@@ -471,6 +472,11 @@ export interface ProductTerms {
  * page (the picker chooses between them), so they share its address. Google
  * penalises markup that disagrees with the page, and the page says exactly this.
  */
+/** An offer's price is stated as good for 90 days from today (YYYY-MM-DD, UTC); `now` for tests. */
+export function priceValidUntil(now: Date = new Date()): string {
+  return new Date(now.getTime() + 90 * 86_400_000).toISOString().slice(0, 10);
+}
+
 export function productJsonLd(
   product: CatalogProduct,
   category: Category | undefined,
@@ -490,6 +496,14 @@ export function productJsonLd(
     ? shippingJsonLd(Number(price.price_incl_tax), terms.freeShippingFrom)
     : undefined;
   const returns = returnPolicyJsonLd(locale);
+  // A sale (flash or "Fırsat") below the list price: the list price as the
+  // struck-through one, so Google can show the reduction (merchant listings).
+  const was = sale && lead?.list_price && Number(lead.list_price.price_incl_tax) > Number(sale.price.price_incl_tax)
+    ? lead.list_price
+    : null;
+  // Until the sale ends where it has an end; otherwise 90 days on (the page is
+  // re-rendered daily, so the date always lies ahead of the crawl).
+  const validUntil = sale?.ends_at ? sale.ends_at.slice(0, 10) : priceValidUntil();
 
   const offer = (inStock: boolean, variant?: (typeof product.variants)[number]) => ({
     "@type": "Offer",
@@ -500,7 +514,17 @@ export function productJsonLd(
     availability: availability(inStock),
     itemCondition: "https://schema.org/NewCondition",
     seller: { "@id": `${SITE_URL}/#organization` },
-    ...(sale?.ends_at ? { priceValidUntil: sale.ends_at.slice(0, 10) } : {}),
+    priceValidUntil: validUntil,
+    ...(was
+      ? {
+          priceSpecification: {
+            "@type": "UnitPriceSpecification",
+            priceType: "https://schema.org/StrikethroughPrice",
+            price: was.price_incl_tax,
+            priceCurrency: was.currency,
+          },
+        }
+      : {}),
     ...(shipping ? { shippingDetails: shipping } : {}),
     hasMerchantReturnPolicy: returns,
   });

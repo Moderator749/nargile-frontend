@@ -107,7 +107,8 @@ const CLEAN_CODE = /^[A-ZÇĞİÖŞÜ]{1,5}[ -]?\d{1,4}(?:[-. ]?[A-Z0-9]{1,4})?$
 export function cleanCode(code: string | null | undefined, name: string): string | null {
   const c = code?.trim();
   if (!c || !CLEAN_CODE.test(c) || squash(name).includes(squash(c))) return null;
-  return c;
+  // A code as printed on the product, in capitals: "mlz 240" → "MLZ 240".
+  return c.toUpperCase();
 }
 
 /**

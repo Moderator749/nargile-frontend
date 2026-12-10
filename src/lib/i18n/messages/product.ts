@@ -102,7 +102,7 @@ export const productMessages = defineMessages({
       note: "Seçilenler birlikte, KDV dahil. Kargo ve indirimler sepette hesaplanır.",
     },
     gallery: {
-      nth: (alt: string, n: number) => `${alt} - ${n}. görsel`,
+      nth: (alt: string, n: number) => `${alt} – Görünüm ${n}`,
       videoTitle: (alt: string) => `${alt} — ürün videosu`,
       videoAlt: (alt: string) => `${alt} - ürün videosu`,
       videoThumb: (alt: string) => `${alt} ürün videosu`,
@@ -201,7 +201,7 @@ export const productMessages = defineMessages({
       note: "The selected items together, VAT included. Shipping and discounts are worked out in the cart.",
     },
     gallery: {
-      nth: (alt: string, n: number) => `${alt} - image ${n}`,
+      nth: (alt: string, n: number) => `${alt} – View ${n}`,
       videoTitle: (alt: string) => `${alt} — product video`,
       videoAlt: (alt: string) => `${alt} - product video`,
       videoThumb: (alt: string) => `${alt} product video`,
@@ -298,7 +298,7 @@ export const productMessages = defineMessages({
       note: "الإجمالي شامل الضريبة. يُحتسب الشحن والخصومات في السلة.",
     },
     gallery: {
-      nth: (alt: string, n: number) => `${alt} - الصورة ${n}`,
+      nth: (alt: string, n: number) => `${alt} – المنظر ${n}`,
       videoTitle: (alt: string) => `${alt} — فيديو المنتج`,
       videoAlt: (alt: string) => `${alt} - فيديو المنتج`,
       videoThumb: (alt: string) => `فيديو منتج ${alt}`,

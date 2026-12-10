@@ -191,3 +191,9 @@ test("a variant named like another keeps its code, the brand going first", async
   assert.equal(withCode("Cosmo (COS 01 BK) set", "COS 01 BK"), "Cosmo (COS 01 BK) set");
   assert.equal(withCode("Cosmo | Nargile Malzemesi", "COS 01 C", "Nargile Malzemesi"), "Cosmo (COS 01 C) | Nargile Malzemesi");
 });
+
+test("a product code in a title is printed in capitals", async () => {
+  const { cleanCode } = await import("./productSeo.ts");
+  assert.equal(cleanCode("mlz 240", "Conta - Şişe Contası"), "MLZ 240");
+  assert.equal(cleanCode("LL115", "Killer Nargile Lülesi"), "LL115");
+});

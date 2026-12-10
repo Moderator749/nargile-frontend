@@ -18,9 +18,21 @@ test("every own title fits a search result and every description a snippet", () 
 });
 
 test("the 2026-11-19 rollback shelves stay on their generated titles", () => {
-  for (const slug of ["celik-takimlar", "klasik-takimlar", "bitkisel-urunler"]) {
+  for (const slug of ["celik-takimlar", "klasik-takimlar"]) {
     for (const locale of ["tr", "en", "ar"]) assert.equal(categorySeo(slug, locale), undefined, `${locale}/${slug}`);
   }
+});
+
+test("/bitkisel-urunler: its own Turkish title since 2026-12-10, within law 4207", () => {
+  const seo = categorySeo("bitkisel-urunler", "tr");
+  assert.equal(seo.title, "Bitkisel Nargile Ürünleri ve Tütünsüz Melas Çeşitleri");
+  // "tütün" only as the manufacturer's composition statement; the 18+ rule said.
+  const text = `${seo.title} ${seo.description} ${seo.h1}`;
+  assert.equal((text.match(/tütün(?!süz)/gi) ?? []).length, 1);
+  assert.match(seo.description, /üretici beyanı/);
+  assert.match(seo.description, /18 yaş/);
+  assert.doesNotMatch(text, /keyif|zevk|içim|duman|sağlıklı|zararsız/i);
+  for (const locale of ["en", "ar"]) assert.equal(categorySeo("bitkisel-urunler", locale), undefined, locale);
 });
 
 test("/kozlukler: the 2026-12-07 'Nargile Közlükleri' test, Turkish only", () => {

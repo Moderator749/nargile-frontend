@@ -493,7 +493,7 @@ const LULE_ALT: Record<Locale, Record<string, CategorySeo>> = {
 };
 
 // 2026-11-19 rollback test: celik-takimlar, klasik-takimlar and
-// bitkisel-urunler (and kozlukler until 2026-12-07) are back on the generated title and intro description they
+// bitkisel-urunler (until 2026-12-10; kozlukler until 2026-12-07) are back on the generated title and intro description they
 // had before 2026-11-11 (their impressions fell 40–75% the day after their own
 // titles went live). Re-add one only after comparing Search Console again.
 export const CATEGORY_SEO: Record<string, CategorySeo> = {
@@ -507,6 +507,19 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
       "Nargile közlükleri ve ısı yönetim cihazları (HMD): Legend, Maxx Royal, Copper Balance ve Alpha modelleri; alüminyum, çelik ve bakır közlük çeşitleri.",
     absolute: true,
     h1: "Nargile Közlükleri",
+  },
+  // 2026-12-10 (Faz A4, the owner's call): back on a title of its own after the
+  // 2026-11-19 rollback. The shelf's searches are "nargile melası", "bitkisel
+  // nargile", "nikotinsiz …" — the generic "Bitkisel Ürünler Modelleri ve
+  // Fiyatları" names none of them. Law 4207: composition and pack facts only,
+  // "tütün" only in the manufacturer's composition statement. Compare clicks
+  // and impressions in Search Console before 2026-12-24 (see the rollback note).
+  "bitkisel-urunler": {
+    title: "Bitkisel Nargile Ürünleri ve Tütünsüz Melas Çeşitleri",
+    description:
+      "Tütün ve nikotin içermeyen (üretici beyanı) bitkisel nargile ürünleri: Falcon 250 gr ve Cosmic 200 gr paketlerde aroma çeşitleri. 18 yaş altına satılmaz.",
+    absolute: true,
+    h1: "Bitkisel Nargile Ürünleri",
   },
   // "nargile takımı" (10.5k real impressions in 90 days, position 8–11 until the
   // 2026-10-29 address change, 15–35 after) and "nargile takımı fiyatları": the

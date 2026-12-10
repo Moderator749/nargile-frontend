@@ -1189,4 +1189,13 @@ export const RETIRED_PRODUCTS: Record<string, string> = {
   "mlz193-kulah-sipsi-kisa": "/product/sp04-1-kisa-kulah-sipsi-pk-50-adet",
   "meduse-fumo": "/catalog/meduse",
   "amy-deluxe": "/catalog/klasik-takimlar",
+  // 2026-12-10 (A4): the last Googlebot 404s of the audit.
+  "mts-09-by-epoksi-nargile-takimi": "/catalog/metsan-nargile",
+  "orgaz-gaz-kartusu-230-gr": "/product/or-01-orcamp-gaz-kartusu-kts-230",
+  "cantali-nirvana-sisesi-ss131": "/catalog/sultan-yedek-siseler",
+  "nirvana-nt730-als": "/product/nt-730-crb-nirvana-nargile-takimi-nt730",
+  "bkm-optimum-gold-nargile": "/catalog/celik-takimlar",
+  "bkm-quantum-gold-nargile-takimi": "/catalog/celik-takimlar",
+  "mr-eds-ironman-pro-x-max-celik-nargile-takimi": "/catalog/celik-takimlar",
+  "ath-hurrem-firuze-nargile-takimi": "/catalog/celik-takimlar",
 };
