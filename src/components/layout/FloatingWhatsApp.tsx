@@ -119,11 +119,16 @@ export function FloatingWhatsApp() {
       title={m.floatingWhatsapp}
       aria-hidden={away || undefined}
       tabIndex={away ? -1 : undefined}
-      className={`fixed right-4 bottom-[calc(4rem+1rem+env(safe-area-inset-bottom,0px)+var(--buy-bar-height,0px))] z-40 flex h-12 w-12 items-center rtl:right-auto rtl:left-4 md:h-14 md:w-14 justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-black/20 transition-[transform,opacity] duration-200 hover:scale-105 ${
-        away ? "pointer-events-none translate-y-2 opacity-0" : ""
+      // Its place is fixed from the first frame: `bottom` never changes. A
+      // phone's buy bar (--buy-bar-height, set once the bar appears) lifts it
+      // with `translate`, which moves it without a layout shift; reading the
+      // variable in `bottom` moved its box after load (CLS 0.004, 2026-12-10).
+      // Stepping aside shrinks it (`scale`), so the two never fight over translate.
+      className={`fixed right-4 bottom-[calc(4rem+1rem+env(safe-area-inset-bottom,0px))] z-40 flex size-12 items-center rtl:right-auto rtl:left-4 md:size-14 justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-black/20 transition-[translate,scale,opacity] duration-200 hover:scale-105 max-md:-translate-y-(--buy-bar-height,0px) ${
+        away ? "pointer-events-none scale-90 opacity-0" : ""
       } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366] motion-reduce:transition-none md:right-6 md:bottom-6 md:rtl:right-auto md:rtl:left-6 print:hidden`}
     >
-      <WhatsAppIcon className="h-7 w-7" />
+      <WhatsAppIcon className="size-7 shrink-0" />
     </a>
   );
 }
