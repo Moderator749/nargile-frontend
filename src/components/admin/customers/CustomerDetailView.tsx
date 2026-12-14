@@ -315,13 +315,14 @@ export function CustomerDetailView({ userId, initialGrant = null }: { userId: st
 
         {manageable && (
           <Panel title="Fiyat Grubu">
-            {pending && (
-              <div className="mb-5">
-                <ApplicationDecision application={pending} initialGrant={initialGrant} onDecided={applicationDecided} />
-              </div>
+            {/* While an application waits, its Onayla / Reddet is the only control here:
+                a plain tier save would leave the application pending in the queue. */}
+            {pending ? (
+              <ApplicationDecision application={pending} initialGrant={initialGrant} onDecided={applicationDecided} />
+            ) : (
+              /* Remounted when an application is decided, so it reselects the tier just granted. */
+              <SegmentAssign key={customer.application?.status ?? "none"} customer={customer} onAssigned={setCustomer} />
             )}
-            {/* Remounted when an application is decided, so it reselects the tier just granted. */}
-            <SegmentAssign key={customer.application?.status ?? "none"} customer={customer} onAssigned={setCustomer} />
             {customer.application_status && !pending && (
               <p className="mt-4 rounded-lg border border-slate-200 px-3 py-2.5 text-xs text-slate-600 dark:border-white/10 dark:text-zinc-400">
                 Müşterinin başvurusu:{" "}
