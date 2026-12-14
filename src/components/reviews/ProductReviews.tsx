@@ -1,5 +1,6 @@
 import { BadgeCheck } from "lucide-react";
 
+import { SmoothAnchor } from "@/components/home/SmoothAnchor";
 import { getI18n, getMessages } from "@/lib/i18n/server";
 import { reviewMessages } from "@/lib/i18n/messages/reviews";
 import { PAGE_CONTAINER } from "@/lib/layout";
@@ -77,9 +78,13 @@ export function RatingSummary({ summary, label }: { summary: ReviewSummary | nul
   if (!summary || summary.count < 1 || !summary.average) return null;
   const average = ratingText(summary.average);
   return (
-    <a href="#yorumlar" className="mt-2 inline-flex items-center gap-2 text-sm text-slate-700 hover:text-slate-950 dark:text-zinc-300 dark:hover:text-white">
+    // Glides down to "Müşteri Yorumları" (a plain jump with reduced motion or no JS).
+    <SmoothAnchor
+      href="#yorumlar"
+      className="mt-2 inline-flex items-center gap-2 text-sm text-slate-700 transition-colors duration-200 hover:text-slate-950 dark:text-zinc-300 dark:hover:text-white"
+    >
       <Stars value={Number(summary.average)} size={16} />
       <span className="font-semibold">{label(average, summary.count)}</span>
-    </a>
+    </SmoothAnchor>
   );
 }
