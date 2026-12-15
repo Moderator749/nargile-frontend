@@ -9,6 +9,7 @@ import {
   adminKioskBulkStock,
   adminKioskCatalog,
   adminKioskSetStock,
+  adminKioskSsoUrl,
   adminKioskStatus,
   type KioskBranchSlug,
   type KioskCatalog,
@@ -118,6 +119,23 @@ export function AdminAromaKioskView() {
   }
 
   const panelUrl = status?.panel_url ?? "https://menu.sultannargile.com/yonetim";
+
+  // Plain click: open the tab at once (no popup blocker), then send it to a
+  // fresh one-time SSO link. Middle/Ctrl-click keeps the plain href (login form).
+  async function openPanel(e: React.MouseEvent<HTMLAnchorElement>) {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    const tab = window.open("about:blank", "_blank");
+    if (tab) tab.opener = null;
+    try {
+      const { url } = await adminKioskSsoUrl();
+      if (tab) tab.location.href = url;
+      else window.location.href = url;
+    } catch (err) {
+      if (tab) tab.location.href = panelUrl;
+      setError(getApiErrorMessage(err, "Kiosk paneline otomatik giriş bağlantısı alınamadı; normal giriş ekranı açıldı."));
+    }
+  }
   const linkCls =
     "inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-zinc-200";
   const filters: [Filter, string][] = [
@@ -134,7 +152,8 @@ export function AdminAromaKioskView() {
         description="Mağaza tabletlerindeki aroma menüsünün şube (BHS / ESN) ve gramaj (25 / 50 / 250 GR) stok durumu. Her kutu tek tıkla Var/Yok olur ve anında kaydedilir; tabletler en geç 1 dakikada görür."
         actions={
           <div className="flex flex-wrap gap-2">
-            <a href={panelUrl} target="_blank" rel="noopener" className={linkCls}>
+            <a href={panelUrl} target="_blank" rel="noopener" className={linkCls} onClick={openPanel}
+              title="nargilemalzemesi.com oturumunuzla şifresiz açılır (tek kullanımlık, 60 sn)">
               Kiosk yönetim paneli <ExternalLink className="h-4 w-4" aria-hidden />
             </a>
             <a href={MENU_URL} target="_blank" rel="noopener" className={linkCls}>

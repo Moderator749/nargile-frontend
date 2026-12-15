@@ -1108,6 +1108,13 @@ export async function adminKioskStatus(signal?: AbortSignal): Promise<{ configur
   return data;
 }
 
+/** A one-time (60 s) signed link that signs this admin straight into the
+ *  kiosk's own panel (/yonetim) — no second password. */
+export async function adminKioskSsoUrl(): Promise<{ url: string; expires_in: number }> {
+  const { data } = await api.post<{ url: string; expires_in: number }>("/admin/aroma-kiosk/sso-url");
+  return data;
+}
+
 export async function adminKioskCatalog(signal?: AbortSignal): Promise<KioskCatalog> {
   const { data } = await api.get<KioskCatalog>("/admin/aroma-kiosk/catalog", { signal });
   return data;
