@@ -79,8 +79,9 @@ function PriceInput({ value, label, dirty, onSave }: {
 
 /**
  * Aroma Kiosk: the in-store tablets' flavour menu (menu.sultannargile.com).
- * Each flavour has a Var/Yok switch per branch (BHS, ESN) and size (25/50/250 GR);
- * a click saves at once and the tablets show it within a minute. Brands, texts
+ * Each flavour has a Var/Yok switch per branch (BHS, ESN) and size (25/50/250 GR)
+ * and ₺ prices; edits are a draft until "Değişiklikleri Kaydet" saves them in one
+ * kiosk transaction, and the tablets show it within a minute. Brands, texts
  * and devices are managed in the kiosk's own panel (linked above).
  */
 export function AdminAromaKioskView() {
@@ -274,7 +275,7 @@ export function AdminAromaKioskView() {
     <div>
       <AdminPageHeader
         title="Aroma Kiosk"
-        description="Mağaza tabletlerindeki aroma menüsünün şube (BHS / ESN) ve gramaj (25 / 50 / 250 GR) stok durumu. Her kutu tek tıkla Var/Yok olur ve anında kaydedilir; tabletler en geç 1 dakikada görür."
+        description="Mağaza tabletlerindeki aroma menüsünün şube (BHS / ESN) ve gramaj (25 / 50 / 250 GR) stok durumu. Var/Yok kutuları ve ₺ fiyatları önce taslak olarak işaretlenir; alttaki “Değişiklikleri Kaydet” ile hepsi birlikte kaydedilir. Tabletler en geç 1 dakikada görür."
         actions={
           <div className="flex flex-wrap gap-2">
             <a href={panelUrl} target="_blank" rel="noopener" className={linkCls} onClick={openPanel}
