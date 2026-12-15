@@ -1,16 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ExternalLink, Search, X } from "lucide-react";
 
 import { AdminPageHeader, panelClass } from "@/components/admin/AdminShell";
 import { Alert } from "@/components/ui/Alert";
+import { Dialog } from "@/components/ui/Dialog";
 import {
-  adminKioskBulkPrice,
-  adminKioskBulkStock,
+  adminKioskBatch,
   adminKioskCatalog,
-  adminKioskSetPrice,
-  adminKioskSetStock,
   adminKioskSsoUrl,
   adminKioskStatus,
   type KioskBranchSlug,
@@ -21,6 +20,7 @@ import {
   allIn,
   anyIn,
   formatPrice,
+  guardedHref,
   type KioskFilter as Filter,
   matchesFilter,
   matchesQuery,
@@ -28,14 +28,18 @@ import {
   type PriceScope,
   scopedPrice,
 } from "@/lib/aromaKiosk";
+import {
+  applyDraftAll, beforeUnloadGuard, changeCount, type Draft, DRAFT_BRANCHES, type DraftBranch, dirtyFlavorIds, draftPrice,
+  draftStock, EMPTY_DRAFT, isDirtyPrice, isDirtyStock, toBatch, UNSAVED_BODY, UNSAVED_TITLE,
+} from "@/lib/aromaKioskDraft";
 import { getApiErrorMessage } from "@/lib/errors";
 
 const MENU_URL = "https://menu.sultannargile.com/";
 const fieldCls = "h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-zinc-900";
 
 /** One ₺ box: saves on blur / Enter when the value changed; Esc restores. Empty or 0 clears ("—"). */
-function PriceInput({ value, label, busy, onSave }: {
-  value: number | null | "mixed"; label: string; busy?: boolean; onSave: (v: number | null) => void;
+function PriceInput({ value, label, dirty, onSave }: {
+  value: number | null | "mixed"; label: string; dirty?: boolean; onSave: (v: number | null) => void;
 }) {
   const shown = value === "mixed" || value === null ? "" : String(value).replace(".", ",");
   const [text, setText] = useState(shown);
@@ -55,8 +59,11 @@ function PriceInput({ value, label, busy, onSave }: {
     onSave(next);
   }
   return (
-    <label className={`flex h-8 w-[84px] items-center rounded-md border bg-white pr-1.5 dark:bg-zinc-900 ${
-      bad ? "border-red-500" : "border-slate-300 dark:border-white/15"} ${busy ? "opacity-50" : ""}`}>
+    <label data-dirty={dirty || undefined} className={`relative flex h-8 w-[84px] items-center rounded-md border pr-1.5 ${
+      bad ? "border-red-500 bg-white dark:bg-zinc-900"
+        : dirty ? "border-amber-500 bg-amber-50 ring-1 ring-amber-400 dark:bg-amber-500/10"
+          : "border-slate-300 bg-white dark:border-white/15 dark:bg-zinc-900"}`}>
+      {dirty && <span aria-hidden className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-white dark:ring-zinc-900" />}
       <input inputMode="decimal" aria-label={label} value={text} placeholder={value === "mixed" ? "farklı" : "—"}
         onChange={(e) => setText(e.target.value)} onBlur={commit}
         onKeyDown={(e) => {
@@ -78,19 +85,31 @@ function PriceInput({ value, label, busy, onSave }: {
  */
 export function AdminAromaKioskView() {
   const [status, setStatus] = useState<{ configured: boolean; panel_url: string } | null>(null);
-  const [data, setData] = useState<KioskCatalog | null>(null);
+  const [saved, setData] = useState<KioskCatalog | null>(null);
+  // Draft: switches and ₺ boxes collect here; "Değişiklikleri Kaydet" writes them in one batch.
+  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
+  const [draftVersion, setDraftVersion] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [leaveTo, setLeaveTo] = useState<string | null>(null);
+  const router = useRouter();
+  const changes = changeCount(draft);
+  const dirtyRef = useRef(false);
+  useEffect(() => {
+    dirtyRef.current = changes > 0;
+  }, [changes]);
+  const data = useMemo(() => saved && { ...saved, flavors: applyDraftAll(saved.flavors, draft) }, [saved, draft]);
+  const savedById = useMemo(() => new Map((saved?.flavors ?? []).map((f) => [f.id, f])), [saved]);
+  const dirtyIds = useMemo(() => dirtyFlavorIds(draft), [draft]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [brandId, setBrandId] = useState<number | "all">("all");
   const [filter, setFilter] = useState<Filter>("all");
-  const [pending, setPending] = useState<Set<string>>(new Set());
   const [bulkBranch, setBulkBranch] = useState<KioskBranchSlug>("bahcelievler");
   const [bulkSize, setBulkSize] = useState<number | null>(null);
   const [priceScope, setPriceScope] = useState<PriceScope>("both");
   const [bpBrand, setBpBrand] = useState<number | "">("");
   const [bpVals, setBpVals] = useState<Record<string, string>>({});
-  const [bpBusy, setBpBusy] = useState(false);
 
   const load = useCallback((signal?: AbortSignal) => {
     adminKioskStatus(signal)
@@ -108,6 +127,33 @@ export function AdminAromaKioskView() {
     load(controller.signal);
     return () => controller.abort();
   }, [load]);
+
+  // Closing / reloading the tab: the browser's own prompt.
+  useEffect(() => {
+    const handler = beforeUnloadGuard(() => dirtyRef.current);
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, []);
+
+  // Leaving for another admin page through any link (sidebar, header…): ask first.
+  // Capture phase on document runs before Next's <Link> handler, so the navigation never starts.
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (!dirtyRef.current) return;
+      const link = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!link) return;
+      const to = guardedHref(
+        { href: link.href, target: link.target, hasDownload: link.hasAttribute("download") },
+        event, window.location,
+      );
+      if (!to) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setLeaveTo(to);
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
 
   const brands = useMemo(() => new Map((data?.brands ?? []).map((b) => [b.id, b.name])), [data]);
 
@@ -127,61 +173,24 @@ export function AdminAromaKioskView() {
     } satisfies Record<Filter, number>;
   }, [data]);
 
-  function patch(ids: number[], branch: KioskBranchSlug, sizes: number[], value: boolean) {
-    const set = new Set(ids);
-    setData((d) => d && {
-      ...d,
-      flavors: d.flavors.map((f) => set.has(f.id)
-        ? { ...f, stock: { ...f.stock, [branch]: { ...f.stock[branch], ...Object.fromEntries(sizes.map((g) => [String(g), value])) } } }
-        : f),
-    });
-  }
-
-  async function toggle(f: KioskFlavor, branch: KioskBranchSlug, size: number) {
-    const key = `${f.id}:${branch}:${size}`;
-    const value = !f.stock[branch]?.[String(size)];
-    setPending((p) => new Set(p).add(key));
-    patch([f.id], branch, [size], value);          // iyimser
-    try {
-      await adminKioskSetStock(f.id, branch, size, value);
-    } catch (err) {
-      patch([f.id], branch, [size], !value);
-      setError(getApiErrorMessage(err, "Kaydedilemedi."));
-    } finally {
-      setPending((p) => {
-        const n = new Set(p);
-        n.delete(key);
-        return n;
-      });
-    }
-  }
-
   const scopeLabel = (sc: PriceScope) =>
     sc === "both" ? "iki şube" : data?.branches.find((b) => b.slug === sc)?.code ?? sc;
+  const scopeBranches: DraftBranch[] = priceScope === "both" ? DRAFT_BRANCHES : [priceScope];
 
-  async function savePrice(f: KioskFlavor, size: number, price: number | null) {
-    const key = `${f.id}:price:${size}`;
-    setPending((p) => new Set(p).add(key));
-    setError(null);
-    try {
-      const r = await adminKioskSetPrice(f.id, size, price, priceScope === "both" ? null : priceScope);
-      setData((d) => d && { ...d, flavors: d.flavors.map((x) => (x.id === f.id ? { ...x, prices: r.prices } : x)) });
-      setNotice(`${f.code} ${size}GR: ${formatPrice(price)} (${scopeLabel(priceScope)})`);
-    } catch (err) {
-      setError(getApiErrorMessage(err, "Fiyat kaydedilemedi."));
-    } finally {
-      setPending((p) => {
-        const n = new Set(p);
-        n.delete(key);
-        return n;
-      });
-    }
+  function toggle(f: KioskFlavor, branch: KioskBranchSlug, size: number) {
+    const base = savedById.get(f.id);
+    if (base) setDraft((d) => draftStock(d, base, branch, size, !f.stock[branch]?.[String(size)]));
   }
 
-  async function brandPricing() {
-    if (!data || bpBrand === "") return;
+  function savePrice(f: KioskFlavor, size: number, price: number | null) {
+    const base = savedById.get(f.id);
+    if (base) setDraft((d) => draftPrice(d, base, scopeBranches, size, price));
+  }
+
+  function brandPricing() {
+    if (!saved || bpBrand === "") return;
     const prices: Record<string, number | null> = {};
-    for (const g of data.sizes) {
+    for (const g of saved.sizes) {
       const raw = bpVals[String(g)] ?? "";
       if (!raw.trim()) continue;                                   // empty = leave that size alone
       const v = parsePrice(raw);
@@ -189,45 +198,49 @@ export function AdminAromaKioskView() {
       prices[String(g)] = v === 0 ? null : v;                     // 0 = clear
     }
     if (!Object.keys(prices).length) return setError("En az bir gramaj fiyatı girin.");
-    const name = brands.get(bpBrand);
-    const n = data.flavors.filter((f) => f.brand_id === bpBrand).length;
+    const targets = saved.flavors.filter((f) => f.brand_id === bpBrand);
     const what = Object.entries(prices).map(([g, v]) => `${g}GR ${v === null ? "kaldır" : formatPrice(v)}`).join(", ");
-    if (!window.confirm(`${name} markasının ${n} aromasına (${scopeLabel(priceScope)}): ${what}\nUygulansın mı? Tekil fiyatlar sonra satırdan değiştirilebilir.`)) return;
-    setBpBusy(true);
+    setDraft((d) => targets.reduce((acc, f) =>
+      Object.entries(prices).reduce((a2, [g, v]) => draftPrice(a2, f, scopeBranches, Number(g), v), acc), d));
+    setBpVals({});
+    setError(null);
+    setNotice(`${targets.length} aroma taslakta fiyatlandı (${brands.get(bpBrand)}, ${scopeLabel(priceScope)}: ${what}) — kaydetmeyi unutmayın.`);
+  }
+
+  /** Bulk Var/Yok also lands in the draft. */
+  function bulk(value: boolean) {
+    if (!saved) return;
+    const bases = list.map((f) => savedById.get(f.id)).filter((f): f is KioskFlavor => !!f);
+    const sizes = bulkSize ? [bulkSize] : saved.sizes;
+    if (!bases.length) return;
+    setDraft((d) => bases.reduce((acc, f) => sizes.reduce((a2, g) => draftStock(a2, f, bulkBranch, g, value), acc), d));
+    const br = saved.branches.find((b) => b.slug === bulkBranch);
+    setNotice(`${bases.length} aroma taslakta ${br?.code} ${bulkSize ? `${bulkSize}GR` : "tüm gramajlar"} ${value ? "VAR" : "YOK"} — kaydetmeyi unutmayın.`);
+  }
+
+  async function saveDraft(): Promise<boolean> {
+    if (!saved || !Object.keys(draft).length) return true;
+    setSaving(true);
     setError(null);
     try {
-      const r = await adminKioskBulkPrice({ brand_id: bpBrand, branch: priceScope === "both" ? null : priceScope, prices });
-      const branches = priceScope === "both" ? data.branches.map((b) => b.slug) : [priceScope];
-      setData((d) => d && {
-        ...d,
-        flavors: d.flavors.map((f) => f.brand_id !== bpBrand ? f : {
-          ...f,
-          prices: Object.fromEntries(Object.entries(f.prices).map(([br, row]) =>
-            [br, branches.includes(br as KioskBranchSlug) ? { ...row, ...prices } : row])) as KioskFlavor["prices"],
-        }),
-      });
-      setBpVals({});
-      setNotice(`${r.updated} aroma fiyatlandı (${name}, ${scopeLabel(priceScope)}: ${what}).`);
+      const r = await adminKioskBatch(toBatch(draft));
+      setData((d) => d && { ...d, flavors: d.flavors.map((f) => (r.flavors[String(f.id)] ? { ...f, ...r.flavors[String(f.id)] } : f)) });
+      setDraft(EMPTY_DRAFT);
+      setDraftVersion((v) => v + 1);
+      setNotice("✓ Değişiklikler kaydedildi");
+      return true;
     } catch (err) {
-      setError(getApiErrorMessage(err, "Toplu fiyat uygulanamadı."));
+      setError(getApiErrorMessage(err, "Değişiklikler kaydedilemedi; taslak duruyor, tekrar deneyin."));
+      return false;
     } finally {
-      setBpBusy(false);
+      setSaving(false);
     }
   }
 
-  async function bulk(value: boolean) {
-    if (!data) return;
-    const ids = list.map((f) => f.id);
-    const br = data.branches.find((b) => b.slug === bulkBranch);
-    const what = bulkSize ? `${bulkSize}GR` : "tüm gramajlarda";
-    if (!ids.length || !window.confirm(`Listelenen ${ids.length} aroma ${br?.code} şubesinde ${what} ${value ? "VAR" : "YOK"} olarak işaretlensin mi?`)) return;
-    try {
-      const r = await adminKioskBulkStock({ branch: bulkBranch, in_stock: value, size: bulkSize, flavor_ids: ids });
-      patch(ids, bulkBranch, bulkSize ? [bulkSize] : data.sizes, value);
-      setNotice(`${r.updated} aroma güncellendi (${br?.code}, ${what}).`);
-    } catch (err) {
-      setError(getApiErrorMessage(err, "Toplu işlem yapılamadı."));
-    }
+  function discard() {
+    setDraft(EMPTY_DRAFT);
+    setDraftVersion((v) => v + 1);
+    setNotice(null);
   }
 
   const panelUrl = status?.panel_url ?? "https://menu.sultannargile.com/yonetim";
@@ -349,9 +362,9 @@ export function AdminAromaKioskView() {
                 <span className="text-xs text-slate-400">₺</span>
               </label>
             ))}
-            <button type="button" onClick={brandPricing} disabled={bpBrand === "" || bpBusy}
+            <button type="button" onClick={brandPricing} disabled={bpBrand === ""}
               className="h-9 rounded-lg bg-amber-600 px-3 font-semibold text-white hover:bg-amber-700 disabled:opacity-40">
-              {bpBusy ? "Uygulanıyor…" : "Markaya uygula"}
+              Markaya uygula (taslak)
             </button>
           </div>
 
@@ -369,7 +382,9 @@ export function AdminAromaKioskView() {
                       {brands.get(f.brand_id)}
                     </div>
                   )}
-                  <div className={`grid gap-x-4 gap-y-2 border-b border-slate-100 px-4 py-2.5 last:border-b-0 md:grid-cols-[96px_minmax(0,1fr)_auto] md:items-center dark:border-white/5 ${f.visible ? "" : "opacity-60"}`}>
+                  <div data-dirty={dirtyIds.has(f.id) || undefined}
+                    className={`grid gap-x-4 gap-y-2 border-b border-l-4 border-b-slate-100 px-4 py-2.5 last:border-b-0 md:grid-cols-[96px_minmax(0,1fr)_auto] md:items-center dark:border-b-white/5 ${
+                      dirtyIds.has(f.id) ? "border-l-amber-400 bg-amber-50/60 dark:bg-amber-500/[0.06]" : "border-l-transparent"} ${f.visible ? "" : "opacity-60"}`}>
                     <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">{f.code}</span>
                     <div className="min-w-0">
                       <div className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -384,15 +399,17 @@ export function AdminAromaKioskView() {
                           <span className="w-9 text-xs font-bold text-slate-500 dark:text-zinc-400">{b.code}</span>
                           {data.sizes.map((g) => {
                             const on = !!f.stock[b.slug]?.[String(g)];
+                            const dirty = isDirtyStock(draft, f.id, b.slug, g);
                             return (
                               <button key={g} type="button" role="switch" aria-checked={on} aria-label={`${f.code} ${b.code} ${g}GR`}
-                                disabled={pending.has(`${f.id}:${b.slug}:${g}`)} onClick={() => toggle(f, b.slug, g)}
-                                className={`h-8 min-w-[72px] flex-1 rounded-md border text-xs font-bold tabular-nums transition-colors disabled:opacity-60 md:flex-none ${
+                                data-dirty={dirty || undefined} onClick={() => toggle(f, b.slug, g)}
+                                className={`relative h-8 min-w-[72px] flex-1 rounded-md border text-xs font-bold tabular-nums transition-colors md:flex-none ${
                                   on
                                     ? "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700"
                                     : "border-slate-300 bg-white text-slate-400 line-through hover:border-slate-400 dark:border-white/15 dark:bg-transparent dark:text-zinc-500"
-                                }`}>
+                                } ${dirty ? "ring-2 ring-amber-400 ring-offset-1 dark:ring-offset-zinc-900" : ""}`}>
                                 {g}GR
+                                {dirty && <span aria-hidden className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-white dark:ring-zinc-900" />}
                               </button>
                             );
                           })}
@@ -401,8 +418,8 @@ export function AdminAromaKioskView() {
                       <div className="flex items-center gap-1.5" role="group" aria-label={`${f.code} fiyat`}>
                         <span className="w-9 text-xs font-bold text-slate-500 dark:text-zinc-400">₺</span>
                         {data.sizes.map((g) => (
-                          <PriceInput key={g} value={scopedPrice(f.prices ?? {}, priceScope, g)} label={`${f.code} ${g}GR fiyat`}
-                            busy={pending.has(`${f.id}:price:${g}`)} onSave={(v) => savePrice(f, g, v)} />
+                          <PriceInput key={`${g}:${draftVersion}`} value={scopedPrice(f.prices ?? {}, priceScope, g)} label={`${f.code} ${g}GR fiyat`}
+                            dirty={isDirtyPrice(draft, f.id, scopeBranches, g)} onSave={(v) => savePrice(f, g, v)} />
                         ))}
                       </div>
                     </div>
@@ -413,6 +430,63 @@ export function AdminAromaKioskView() {
           </div>
         </>
       )}
+      {changes > 0 && <div className="h-20" aria-hidden />}
+      {changes > 0 && (
+        <div role="region" aria-label="Kaydedilmemiş değişiklikler"
+          className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-amber-400 bg-amber-50/95 px-4 py-3 shadow-[0_-12px_30px_-12px_rgba(15,23,42,0.25)] backdrop-blur dark:bg-zinc-900/95">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3">
+            <span className="flex items-center gap-2 text-sm font-bold text-amber-900 dark:text-amber-300">
+              <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+              <span data-testid="unsaved-count">{changes} kaydedilmemiş değişiklik</span>
+            </span>
+            <div className="ml-auto flex gap-2">
+              <button type="button" onClick={discard} disabled={saving}
+                className="h-10 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-white/15 dark:bg-transparent dark:text-zinc-200">
+                Vazgeç
+              </button>
+              <button type="button" onClick={() => void saveDraft()} disabled={saving}
+                className="h-10 rounded-lg bg-emerald-600 px-5 text-sm font-bold text-white shadow hover:bg-emerald-700 disabled:opacity-60">
+                {saving ? "Kaydediliyor…" : "Değişiklikleri Kaydet"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <Dialog open={leaveTo !== null} onClose={() => !saving && setLeaveTo(null)} title={UNSAVED_TITLE}>
+        <div>
+          <p className="text-sm text-slate-600 dark:text-zinc-400">
+            {UNSAVED_BODY} <b className="text-slate-900 dark:text-white">({changes} değişiklik)</b>
+          </p>
+          <div className="mt-6 flex flex-wrap justify-end gap-2">
+            <button type="button" onClick={() => setLeaveTo(null)} disabled={saving}
+              className="h-10 rounded-lg border border-slate-300 px-4 text-sm font-semibold disabled:opacity-40 dark:border-white/15">İptal</button>
+            <button type="button" disabled={saving}
+              onClick={() => {
+                const to = leaveTo;
+                discard();
+                dirtyRef.current = false;
+                setLeaveTo(null);
+                if (to) router.push(to);
+              }}
+              className="h-10 rounded-lg border border-red-300 px-4 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-40 dark:border-red-500/30 dark:text-red-300">
+              Kaydetmeden Çık
+            </button>
+            <button type="button" disabled={saving}
+              onClick={async () => {
+                const to = leaveTo;
+                if (await saveDraft()) {
+                  dirtyRef.current = false;
+                  setLeaveTo(null);
+                  if (to) router.push(to);
+                }
+              }}
+              className="h-10 rounded-lg bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60">
+              {saving ? "Kaydediliyor…" : "Kaydet ve Devam Et"}
+            </button>
+          </div>
+        </div>
+      </Dialog>
     </div>
   );
 }

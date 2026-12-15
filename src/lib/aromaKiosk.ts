@@ -70,3 +70,37 @@ export function scopedPrice(prices: PriceGrid, scope: PriceScope, size: number):
   const b = prices.esenyurt?.[k] ?? null;
   return a === b ? a : "mixed";
 }
+
+// ── unsaved-changes guard for in-panel navigation ────────────────────────────
+
+interface ClickLike {
+  button: number;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+  defaultPrevented: boolean;
+}
+
+/**
+ * The in-app path a click on this link would navigate to inside the same tab, or null when the
+ * click needs no guard: a new tab / modified click, a download, another site (the browser's own
+ * beforeunload prompt covers that), or the page we are already on.
+ */
+export function guardedHref(
+  link: { href: string; target?: string; hasDownload?: boolean },
+  click: ClickLike,
+  here: { origin: string; pathname: string; search: string },
+): string | null {
+  if (click.defaultPrevented || click.button !== 0 || click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) return null;
+  if ((link.target && link.target !== "_self") || link.hasDownload) return null;
+  let url: URL;
+  try {
+    url = new URL(link.href, here.origin);
+  } catch {
+    return null;
+  }
+  if (url.origin !== here.origin) return null;
+  if (url.pathname === here.pathname && url.search === here.search) return null;
+  return `${url.pathname}${url.search}${url.hash}`;
+}

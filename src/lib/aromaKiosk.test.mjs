@@ -62,3 +62,55 @@ test("scopedPrice: shared value, one branch, or mixed", () => {
   assert.equal(scopedPrice(p, "esenyurt", 250), 950);
   assert.equal(scopedPrice(p, "bahcelievler", 50), null);
 });
+
+import { applyDraftAll, changeCount, draftPrice, draftStock, EMPTY_DRAFT, toBatch } from "./aromaKioskDraft.ts";
+import { guardedHref } from "./aromaKiosk.ts";
+
+const kf = (id, prices = { bahcelievler: { 25: 120, 50: null, 250: null }, esenyurt: { 25: 120, 50: null, 250: null } }) =>
+  ({ id, stock: grid("111", "111"), prices });
+
+test("draft: a cell put back to its saved value leaves the draft", () => {
+  const f = kf(1);
+  let d = draftStock(EMPTY_DRAFT, f, "esenyurt", 25, false);
+  assert.equal(changeCount(d), 1);
+  d = draftStock(d, f, "esenyurt", 25, true);
+  assert.deepEqual(d, {});
+});
+
+test("draft: a shared price is one change written to both branches; 0 clears", () => {
+  const f = kf(1);
+  const d = draftPrice(EMPTY_DRAFT, f, ["bahcelievler", "esenyurt"], 50, 200);
+  assert.equal(changeCount(d), 1);
+  assert.deepEqual(toBatch(d).prices, [
+    { flavor_id: 1, branch: "bahcelievler", size: 50, price: 200 },
+    { flavor_id: 1, branch: "esenyurt", size: 50, price: 200 },
+  ]);
+  const [shown] = applyDraftAll([f], draftPrice(EMPTY_DRAFT, f, ["esenyurt"], 25, 0));
+  assert.equal(shown.prices.esenyurt[25], null);
+  assert.equal(shown.prices.bahcelievler[25], 120);
+  assert.deepEqual(draftPrice(EMPTY_DRAFT, f, ["esenyurt"], 25, 120), {});
+});
+
+test("draft: the batch body carries stock and prices together", () => {
+  const f = kf(7);
+  let d = draftStock(EMPTY_DRAFT, f, "bahcelievler", 250, false);
+  d = draftPrice(d, f, ["esenyurt"], 50, 99.5);
+  assert.deepEqual(toBatch(d), {
+    stock: [{ flavor_id: 7, branch: "bahcelievler", size: 250, in_stock: false }],
+    prices: [{ flavor_id: 7, branch: "esenyurt", size: 50, price: 99.5 }],
+  });
+});
+
+test("guardedHref: only same-tab, same-site navigation away from this page", () => {
+  const here = { origin: "https://www.nargilemalzemesi.com", pathname: "/admin/aroma-kiosk", search: "" };
+  const click = { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, defaultPrevented: false };
+  assert.equal(guardedHref({ href: "https://www.nargilemalzemesi.com/admin/orders" }, click, here), "/admin/orders");
+  assert.equal(guardedHref({ href: "/admin/products?page=2" }, click, here), "/admin/products?page=2");
+  assert.equal(guardedHref({ href: "/admin/orders" }, { ...click, metaKey: true }, here), null);
+  assert.equal(guardedHref({ href: "/admin/orders" }, { ...click, button: 1 }, here), null);
+  assert.equal(guardedHref({ href: "/admin/orders", target: "_blank" }, click, here), null);
+  assert.equal(guardedHref({ href: "https://menu.sultannargile.com/yonetim" }, click, here), null);
+  assert.equal(guardedHref({ href: "/admin/aroma-kiosk#x" }, click, here), null);
+  assert.equal(guardedHref({ href: "/export.csv", hasDownload: true }, click, here), null);
+  assert.equal(guardedHref({ href: "/admin/orders" }, { ...click, defaultPrevented: true }, here), null);
+});

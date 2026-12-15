@@ -1130,6 +1130,15 @@ export async function adminKioskBulkPrice(body: {
   return data;
 }
 
+/** "Değişiklikleri Kaydet": every drafted switch and price in one kiosk transaction (all or nothing). */
+export async function adminKioskBatch(body: {
+  stock: { flavor_id: number; branch: KioskBranchSlug; size: number; in_stock: boolean }[];
+  prices: { flavor_id: number; branch: KioskBranchSlug; size: number; price: number | null }[];
+}): Promise<{ stock: number; prices: number; flavors: Record<string, { stock: KioskStockGrid; prices: KioskPriceGrid }> }> {
+  const { data } = await api.post("/admin/aroma-kiosk/batch", body);
+  return data;
+}
+
 /** A one-time (60 s) signed link that signs this admin straight into the
  *  kiosk's own panel (/yonetim) — no second password. */
 export async function adminKioskSsoUrl(): Promise<{ url: string; expires_in: number }> {
