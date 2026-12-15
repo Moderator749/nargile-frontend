@@ -6,8 +6,10 @@ import { ExternalLink, Search, X } from "lucide-react";
 import { AdminPageHeader, panelClass } from "@/components/admin/AdminShell";
 import { Alert } from "@/components/ui/Alert";
 import {
+  adminKioskBulkPrice,
   adminKioskBulkStock,
   adminKioskCatalog,
+  adminKioskSetPrice,
   adminKioskSetStock,
   adminKioskSsoUrl,
   adminKioskStatus,
@@ -15,10 +17,57 @@ import {
   type KioskCatalog,
   type KioskFlavor,
 } from "@/lib/adminApi";
-import { allIn, anyIn, type KioskFilter as Filter, matchesFilter, matchesQuery } from "@/lib/aromaKiosk";
+import {
+  allIn,
+  anyIn,
+  formatPrice,
+  type KioskFilter as Filter,
+  matchesFilter,
+  matchesQuery,
+  parsePrice,
+  type PriceScope,
+  scopedPrice,
+} from "@/lib/aromaKiosk";
 import { getApiErrorMessage } from "@/lib/errors";
 
 const MENU_URL = "https://menu.sultannargile.com/";
+const fieldCls = "h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-zinc-900";
+
+/** One ₺ box: saves on blur / Enter when the value changed; Esc restores. Empty or 0 clears ("—"). */
+function PriceInput({ value, label, busy, onSave }: {
+  value: number | null | "mixed"; label: string; busy?: boolean; onSave: (v: number | null) => void;
+}) {
+  const shown = value === "mixed" || value === null ? "" : String(value).replace(".", ",");
+  const [text, setText] = useState(shown);
+  const [bad, setBad] = useState(false);
+  const [lastShown, setLastShown] = useState(shown);
+  if (shown !== lastShown) {
+    setLastShown(shown);
+    setText(shown);
+  }
+  function commit() {
+    const v = parsePrice(text);
+    if (v === undefined) return setBad(true);
+    setBad(false);
+    const next = v === 0 ? null : v;
+    if (value !== "mixed" && next === value) return setText(shown);
+    if (value === "mixed" && next === null) return setText(shown);
+    onSave(next);
+  }
+  return (
+    <label className={`flex h-8 w-[84px] items-center rounded-md border bg-white pr-1.5 dark:bg-zinc-900 ${
+      bad ? "border-red-500" : "border-slate-300 dark:border-white/15"} ${busy ? "opacity-50" : ""}`}>
+      <input inputMode="decimal" aria-label={label} value={text} placeholder={value === "mixed" ? "farklı" : "—"}
+        onChange={(e) => setText(e.target.value)} onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") { setText(shown); setBad(false); }
+        }}
+        className="h-full w-full min-w-0 bg-transparent px-1.5 text-right text-xs font-semibold tabular-nums outline-none" />
+      <span className="text-[11px] text-slate-400">₺</span>
+    </label>
+  );
+}
 
 
 /**
@@ -38,6 +87,10 @@ export function AdminAromaKioskView() {
   const [pending, setPending] = useState<Set<string>>(new Set());
   const [bulkBranch, setBulkBranch] = useState<KioskBranchSlug>("bahcelievler");
   const [bulkSize, setBulkSize] = useState<number | null>(null);
+  const [priceScope, setPriceScope] = useState<PriceScope>("both");
+  const [bpBrand, setBpBrand] = useState<number | "">("");
+  const [bpVals, setBpVals] = useState<Record<string, string>>({});
+  const [bpBusy, setBpBusy] = useState(false);
 
   const load = useCallback((signal?: AbortSignal) => {
     adminKioskStatus(signal)
@@ -100,6 +153,65 @@ export function AdminAromaKioskView() {
         n.delete(key);
         return n;
       });
+    }
+  }
+
+  const scopeLabel = (sc: PriceScope) =>
+    sc === "both" ? "iki şube" : data?.branches.find((b) => b.slug === sc)?.code ?? sc;
+
+  async function savePrice(f: KioskFlavor, size: number, price: number | null) {
+    const key = `${f.id}:price:${size}`;
+    setPending((p) => new Set(p).add(key));
+    setError(null);
+    try {
+      const r = await adminKioskSetPrice(f.id, size, price, priceScope === "both" ? null : priceScope);
+      setData((d) => d && { ...d, flavors: d.flavors.map((x) => (x.id === f.id ? { ...x, prices: r.prices } : x)) });
+      setNotice(`${f.code} ${size}GR: ${formatPrice(price)} (${scopeLabel(priceScope)})`);
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Fiyat kaydedilemedi."));
+    } finally {
+      setPending((p) => {
+        const n = new Set(p);
+        n.delete(key);
+        return n;
+      });
+    }
+  }
+
+  async function brandPricing() {
+    if (!data || bpBrand === "") return;
+    const prices: Record<string, number | null> = {};
+    for (const g of data.sizes) {
+      const raw = bpVals[String(g)] ?? "";
+      if (!raw.trim()) continue;                                   // empty = leave that size alone
+      const v = parsePrice(raw);
+      if (v === undefined) return setError(`${g}GR fiyatı geçersiz.`);
+      prices[String(g)] = v === 0 ? null : v;                     // 0 = clear
+    }
+    if (!Object.keys(prices).length) return setError("En az bir gramaj fiyatı girin.");
+    const name = brands.get(bpBrand);
+    const n = data.flavors.filter((f) => f.brand_id === bpBrand).length;
+    const what = Object.entries(prices).map(([g, v]) => `${g}GR ${v === null ? "kaldır" : formatPrice(v)}`).join(", ");
+    if (!window.confirm(`${name} markasının ${n} aromasına (${scopeLabel(priceScope)}): ${what}\nUygulansın mı? Tekil fiyatlar sonra satırdan değiştirilebilir.`)) return;
+    setBpBusy(true);
+    setError(null);
+    try {
+      const r = await adminKioskBulkPrice({ brand_id: bpBrand, branch: priceScope === "both" ? null : priceScope, prices });
+      const branches = priceScope === "both" ? data.branches.map((b) => b.slug) : [priceScope];
+      setData((d) => d && {
+        ...d,
+        flavors: d.flavors.map((f) => f.brand_id !== bpBrand ? f : {
+          ...f,
+          prices: Object.fromEntries(Object.entries(f.prices).map(([br, row]) =>
+            [br, branches.includes(br as KioskBranchSlug) ? { ...row, ...prices } : row])) as KioskFlavor["prices"],
+        }),
+      });
+      setBpVals({});
+      setNotice(`${r.updated} aroma fiyatlandı (${name}, ${scopeLabel(priceScope)}: ${what}).`);
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Toplu fiyat uygulanamadı."));
+    } finally {
+      setBpBusy(false);
     }
   }
 
@@ -215,9 +327,37 @@ export function AdminAromaKioskView() {
               className="h-9 rounded-lg border border-red-200 px-3 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-40 dark:border-red-500/30 dark:text-red-300">Yok yap</button>
           </div>
 
+          <div className={`${panelClass} mb-3 flex flex-wrap items-end gap-x-3 gap-y-2 border-amber-300/60 px-3 py-2.5 text-sm dark:border-amber-400/20`}>
+            <div className="w-full font-semibold text-amber-800 dark:text-amber-300">
+              Hızlı marka fiyatlandırma{" "}
+              <span className="font-normal text-slate-500 dark:text-zinc-400">— boş bırakılan gramaj değişmez, 0 = fiyatı kaldır; satırdaki ₺ kutuları da bu şube seçimiyle çalışır</span>
+            </div>
+            <select value={bpBrand} onChange={(e) => setBpBrand(e.target.value ? Number(e.target.value) : "")} aria-label="Fiyatlanacak marka" className={fieldCls}>
+              <option value="">Marka seçin</option>
+              {data.brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+            <select value={priceScope} onChange={(e) => setPriceScope(e.target.value as PriceScope)} aria-label="Fiyat şubesi" className={fieldCls}>
+              <option value="both">Ortak (BHS + ESN)</option>
+              {data.branches.map((b) => <option key={b.slug} value={b.slug}>Yalnız {b.code}</option>)}
+            </select>
+            {data.sizes.map((g) => (
+              <label key={g} className="flex h-9 w-[118px] items-center rounded-lg border border-slate-200 bg-white pr-2 dark:border-white/10 dark:bg-zinc-900">
+                <span className="pl-2 text-xs font-bold text-slate-500">{g}GR</span>
+                <input inputMode="decimal" aria-label={`Toplu ${g}GR fiyat`} value={bpVals[String(g)] ?? ""} placeholder="—"
+                  onChange={(e) => setBpVals({ ...bpVals, [String(g)]: e.target.value })}
+                  className="h-full w-full min-w-0 bg-transparent px-1.5 text-right text-sm font-semibold tabular-nums outline-none" />
+                <span className="text-xs text-slate-400">₺</span>
+              </label>
+            ))}
+            <button type="button" onClick={brandPricing} disabled={bpBrand === "" || bpBusy}
+              className="h-9 rounded-lg bg-amber-600 px-3 font-semibold text-white hover:bg-amber-700 disabled:opacity-40">
+              {bpBusy ? "Uygulanıyor…" : "Markaya uygula"}
+            </button>
+          </div>
+
           <div className={`${panelClass} overflow-hidden`}>
             <div className="hidden grid-cols-[96px_minmax(0,1fr)_auto] items-center gap-4 border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500 md:grid dark:border-white/10 dark:bg-white/5 dark:text-zinc-400">
-              <span>Kod</span><span>Aroma</span><span className="w-[276px]">Stok · Var / Yok</span>
+              <span>Kod</span><span>Aroma</span><span className="w-[276px]">Stok · Var / Yok · Fiyat ({scopeLabel(priceScope)})</span>
             </div>
             {list.length === 0 && <p className="px-4 py-12 text-center text-sm text-slate-500">Bu filtreyle aroma yok.</p>}
             {list.map((f, i) => {
@@ -258,6 +398,13 @@ export function AdminAromaKioskView() {
                           })}
                         </div>
                       ))}
+                      <div className="flex items-center gap-1.5" role="group" aria-label={`${f.code} fiyat`}>
+                        <span className="w-9 text-xs font-bold text-slate-500 dark:text-zinc-400">₺</span>
+                        {data.sizes.map((g) => (
+                          <PriceInput key={g} value={scopedPrice(f.prices ?? {}, priceScope, g)} label={`${f.code} ${g}GR fiyat`}
+                            busy={pending.has(`${f.id}:price:${g}`)} onSave={(v) => savePrice(f, g, v)} />
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </div>

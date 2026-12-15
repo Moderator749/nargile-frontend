@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { allIn, anyIn, foldTr, matchesFilter, matchesQuery } from "./aromaKiosk.ts";
+import { allIn, anyIn, foldTr, formatPrice, matchesFilter, matchesQuery, parsePrice, scopedPrice } from "./aromaKiosk.ts";
 
 const grid = (bhs, esn) => ({
   bahcelievler: { 25: bhs[0] === "1", 50: bhs[1] === "1", 250: bhs[2] === "1" },
@@ -38,4 +38,27 @@ test("search: every word, code without spaces, brand name", () => {
   assert.equal(matchesQuery(f, "adalya", "Adalya"), true);
   assert.equal(matchesQuery(f, "mango"), false);
   assert.equal(matchesQuery(f, "  "), true);
+});
+
+test("prices: Turkish formats in, never '0 ₺' out", () => {
+  assert.equal(formatPrice(120), "120 ₺");
+  assert.equal(formatPrice(1250), "1.250 ₺");
+  assert.equal(formatPrice(122.5), "122,50 ₺");
+  assert.equal(formatPrice(0), "—");
+  assert.equal(formatPrice(null), "—");
+  assert.equal(parsePrice("1.250"), 1250);
+  assert.equal(parsePrice("122,50"), 122.5);
+  assert.equal(parsePrice("1.250,5"), 1250.5);
+  assert.equal(parsePrice(" 95 ₺"), 95);
+  assert.equal(parsePrice(""), null);
+  assert.equal(parsePrice("abc"), undefined);
+  assert.equal(parsePrice("-5"), undefined);
+});
+
+test("scopedPrice: shared value, one branch, or mixed", () => {
+  const p = { bahcelievler: { 25: 120, 50: null, 250: 900 }, esenyurt: { 25: 120, 50: 200, 250: 950 } };
+  assert.equal(scopedPrice(p, "both", 25), 120);
+  assert.equal(scopedPrice(p, "both", 50), "mixed");
+  assert.equal(scopedPrice(p, "esenyurt", 250), 950);
+  assert.equal(scopedPrice(p, "bahcelievler", 50), null);
 });

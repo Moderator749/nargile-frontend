@@ -38,3 +38,35 @@ export function matchesQuery(f: FlavorLike, query: string, brandName = ""): bool
   const compact = hay.replace(/\s+/g, "");
   return terms.every((t) => hay.includes(t) || compact.includes(t));
 }
+
+// ── prices (₺) ───────────────────────────────────────────────────────────────
+
+/** "both" = the same price at both branches; or one branch. */
+export type PriceScope = "both" | "bahcelievler" | "esenyurt";
+
+/** 1250 → "1.250 ₺", 122.5 → "122,50 ₺"; no price / 0 → "—" (never "0 ₺"). */
+export function formatPrice(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value) || value <= 0) return "—";
+  const whole = Number.isInteger(value);
+  return `${value.toLocaleString("tr-TR", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })} ₺`;
+}
+
+/** "120", "122,50", "1.250" → 120 / 122.5 / 1250; empty → null (clear); invalid → undefined. */
+export function parsePrice(raw: string): number | null | undefined {
+  const t = raw.trim().replace(/\s|₺/g, "");
+  if (!t) return null;
+  const norm = /,\d{1,2}$/.test(t) ? t.replace(/\./g, "").replace(",", ".") : t.replace(/[.,](?=\d{3}(\D|$))/g, "");
+  const n = Number(norm);
+  return Number.isFinite(n) && n >= 0 && n <= 1_000_000 ? Math.round(n * 100) / 100 : undefined;
+}
+
+type PriceGrid = Record<string, Record<string, number | null> | undefined>;
+
+/** The value in scope: one branch's; for "both", the shared price or "mixed" when they differ. */
+export function scopedPrice(prices: PriceGrid, scope: PriceScope, size: number): number | null | "mixed" {
+  const k = String(size);
+  if (scope !== "both") return prices[scope]?.[k] ?? null;
+  const a = prices.bahcelievler?.[k] ?? null;
+  const b = prices.esenyurt?.[k] ?? null;
+  return a === b ? a : "mixed";
+}

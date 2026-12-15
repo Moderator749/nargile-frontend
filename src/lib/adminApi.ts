@@ -1094,7 +1094,11 @@ export interface KioskFlavor {
   notes_tr: string;
   visible: boolean;
   stock: KioskStockGrid;
+  /** branch → size → ₺ (null = no price yet) */
+  prices: KioskPriceGrid;
 }
+
+export type KioskPriceGrid = Record<KioskBranchSlug, Record<string, number | null>>;
 
 export interface KioskCatalog {
   branches: { slug: KioskBranchSlug; name: string; code: string }[];
@@ -1105,6 +1109,24 @@ export interface KioskCatalog {
 
 export async function adminKioskStatus(signal?: AbortSignal): Promise<{ configured: boolean; panel_url: string }> {
   const { data } = await api.get("/admin/aroma-kiosk/status", { signal });
+  return data;
+}
+
+/** One size's price (₺) for one branch, or both when `branch` is null; null/0 clears it. */
+export async function adminKioskSetPrice(
+  flavorId: number, size: number, price: number | null, branch: KioskBranchSlug | null,
+): Promise<{ prices: KioskPriceGrid }> {
+  const { data } = await api.put<{ prices: KioskPriceGrid }>(`/admin/aroma-kiosk/prices/${flavorId}/${size}`, { price, branch });
+  return data;
+}
+
+/** Brand pricing: every flavour of a brand gets these size prices; omitted sizes stay. */
+export async function adminKioskBulkPrice(body: {
+  brand_id: number;
+  branch: KioskBranchSlug | null;
+  prices: Record<string, number | null>;
+}): Promise<{ updated: number }> {
+  const { data } = await api.post<{ updated: number }>("/admin/aroma-kiosk/prices/bulk", body);
   return data;
 }
 
