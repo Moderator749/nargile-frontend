@@ -1103,7 +1103,7 @@ export type KioskPriceGrid = Record<KioskBranchSlug, Record<string, number | nul
 export interface KioskCatalog {
   branches: { slug: KioskBranchSlug; name: string; code: string }[];
   sizes: number[];
-  brands: { id: number; slug: string; name: string; active: boolean }[];
+  brands: { id: number; slug: string; name: string; active: boolean; logo?: string | null; logo_url?: string | null }[];
   flavors: KioskFlavor[];
 }
 
@@ -1137,6 +1137,12 @@ export async function adminKioskBatch(body: {
 }): Promise<{ stock: number; prices: number; flavors: Record<string, { stock: KioskStockGrid; prices: KioskPriceGrid }> }> {
   const { data } = await api.post("/admin/aroma-kiosk/batch", body);
   return data;
+}
+
+/** A brand's logo for the price catalogue, as an object URL (the caller revokes it). */
+export async function adminKioskBrandLogo(name: string, signal?: AbortSignal): Promise<string> {
+  const { data } = await api.get<Blob>(`/admin/aroma-kiosk/brand-logo/${encodeURIComponent(name)}`, { responseType: "blob", signal });
+  return URL.createObjectURL(data);
 }
 
 /** A one-time (60 s) signed link that signs this admin straight into the

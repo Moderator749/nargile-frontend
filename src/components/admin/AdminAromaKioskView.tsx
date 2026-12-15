@@ -9,6 +9,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Dialog } from "@/components/ui/Dialog";
 import {
   adminKioskBatch,
+  adminKioskBrandLogo,
   adminKioskCatalog,
   adminKioskSsoUrl,
   adminKioskStatus,
@@ -33,6 +34,8 @@ import {
   draftStock, EMPTY_DRAFT, isDirtyPrice, isDirtyStock, toBatch, UNSAVED_BODY, UNSAVED_TITLE,
 } from "@/lib/aromaKioskDraft";
 import { getApiErrorMessage } from "@/lib/errors";
+import { downloadLookbookPdf } from "@/lib/lookbookPdf";
+import { AromaPriceCatalog } from "@/components/admin/aromaCatalog/AromaPriceCatalog";
 
 const MENU_URL = "https://menu.sultannargile.com/";
 const fieldCls = "h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-zinc-900";
@@ -110,6 +113,8 @@ export function AdminAromaKioskView() {
   const [bulkSize, setBulkSize] = useState<number | null>(null);
   const [priceScope, setPriceScope] = useState<PriceScope>("both");
   const [bpBrand, setBpBrand] = useState<number | "">("");
+  const [view, setView] = useState<"stock" | "catalog">("stock");
+  const [logos, setLogos] = useState<Record<number, string>>({});
   const [bpVals, setBpVals] = useState<Record<string, string>>({});
 
   const load = useCallback((signal?: AbortSignal) => {
@@ -157,6 +162,31 @@ export function AdminAromaKioskView() {
   }, []);
 
   const brands = useMemo(() => new Map((data?.brands ?? []).map((b) => [b.id, b.name])), [data]);
+
+  // The catalogue's brand logos, once, through the admin-only proxy (blob URLs: same-origin, so the PDF can draw them).
+  const brandList = saved?.brands;
+  useEffect(() => {
+    if (view !== "catalog" || !brandList) return;
+    const controller = new AbortController();
+    const made: string[] = [];
+    Promise.all(brandList.map(async (b) => {
+      const file = b.logo ?? b.logo_url?.split("/").pop();
+      if (!file) return null;
+      try {
+        const url = await adminKioskBrandLogo(file, controller.signal);
+        made.push(url);
+        return [b.id, url] as const;
+      } catch {
+        return null;                        // no logo: the name alone
+      }
+    })).then((pairs) => {
+      if (!controller.signal.aborted) setLogos(Object.fromEntries(pairs.filter((p) => p !== null)));
+    });
+    return () => {
+      controller.abort();
+      made.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, [view, brandList]);
 
   const list = useMemo(() => {
     if (!data) return [];
@@ -298,6 +328,34 @@ export function AdminAromaKioskView() {
       )}
 
       {data && (
+        <div role="tablist" aria-label="Aroma Kiosk görünümü" className="mb-4 inline-flex rounded-xl bg-slate-100 p-1 dark:bg-white/5">
+          {([["stock", "Stok & Fiyat"], ["catalog", "Fiyat Kataloğu"]] as const).map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)}
+              className={`h-9 rounded-lg px-4 text-sm font-semibold transition-colors ${
+                view === k ? "bg-white text-slate-900 shadow-sm dark:bg-zinc-800 dark:text-white" : "text-slate-600 hover:text-slate-900 dark:text-zinc-400"
+              }`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {saved && view === "catalog" && (
+        <AromaPriceCatalog
+          brands={saved.brands.map((b) => ({ id: b.id, name: b.name, active: b.active, logoUrl: logos[b.id] ?? null }))}
+          flavors={saved.flavors}
+          branches={saved.branches}
+          sizes={saved.sizes}
+          downloadPdf={downloadLookbookPdf}
+          note={changes > 0 ? (
+            <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+              Katalog kayıtlı fiyat ve stoğu gösterir; {changes} kaydedilmemiş değişikliğiniz henüz içinde değil.
+            </p>
+          ) : null}
+        />
+      )}
+
+      {data && view === "stock" && (
         <>
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <label className="flex h-10 min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 dark:border-white/10 dark:bg-zinc-900">
