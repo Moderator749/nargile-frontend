@@ -7,12 +7,19 @@
  * "Markaya uygula" kuralı ve o markanın o gramajdaki tüm aromalarının fiyatlarını TASLAĞA yazar
  * (Perakende → iki şubenin fiyatı); hepsi "Değişiklikleri Kaydet" ile tek işlemde kaydedilir.
  * Tekil aroma fiyatı sonra satırdan değiştirilebilir.
+ *
+ * Sağdaki Toptan / Kafe / Perakende kutuları hesaplanan fiyatı gösterir; üzerine yazılan rakam o kademenin elle son
+ * fiyatı olur (ör. 123,59 yerine 125). Boşaltınca ya da "↺" ile hesaplanana döner. Elle fiyat zinciri beslemez;
+ * Perakende elle de tam liraya yukarı yuvarlanır.
  */
 
 import { useState } from "react";
 
 import { catPrice } from "./aromaCatalog";
-import { computeRule, EMPTY_RULE, type PriceRule, ruleForServer, ruleProblem, VAT_RATES, type RuleFigures } from "./tobaccoPricing";
+import {
+  computeRule, EMPTY_RULE, finalRule, OVERRIDE_FIELD, overriddenTiers, type PriceRule, ruleForServer, ruleProblem,
+  type RuleFigures, VAT_RATES,
+} from "./tobaccoPricing";
 
 export interface RuleBrand {
   id: number;
@@ -21,24 +28,67 @@ export interface RuleBrand {
 }
 
 type ServerRule = ReturnType<typeof ruleForServer>;
+/** Kayıtlı (ya da taslaktaki) kural: elle fiyat alanları boş/yok olabilir. */
+type StoredRule = Omit<PriceRule, "wholesale_price" | "cafe_price" | "retail_price"> & {
+  wholesale_price?: string | null;
+  cafe_price?: string | null;
+  retail_price?: string | null;
+};
 
 const field = "h-9 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2 text-right text-sm tabular-nums text-zinc-900 outline-none focus:border-red-500";
 
-const display = (v: string) => v.replace(".", ",");
+const display = (v: string | null | undefined) => (v ?? "").replace(".", ",");
+const TIER_LABEL = { WHOLESALE: "Toptan", CAFE: "Kafe", RETAIL: "Perakende" } as const;
+
+/** Sonuç hücresi: boşken hesaplanan fiyat (placeholder) görünür; yazılan rakam elle son fiyat olur. */
+function OverrideCell({ label, tier, computed, value, final, onChange }: {
+  label: string;
+  tier: keyof RuleFigures;
+  computed: number | null;
+  value: string;
+  final: number | null;
+  onChange: (v: string) => void;
+}) {
+  const manual = value.trim() !== "";
+  const auto = computed === null ? "—" : catPrice(computed).replace(" ₺", "");
+  return (
+    <td className="w-[118px] py-2 pe-2 align-top" data-testid={`rule-${tier}`} data-manual={manual || undefined}>
+      <div className={`flex h-9 items-center rounded-md border pe-1.5 ${manual ? "border-amber-500 bg-amber-50 ring-1 ring-amber-400" : "border-zinc-200 bg-zinc-50"}`}>
+        <input aria-label={`${label} ${TIER_LABEL[tier]} son fiyat`} inputMode="decimal" value={value} placeholder={auto}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-full w-full min-w-0 bg-transparent px-2 text-right font-mono text-sm font-bold tabular-nums text-zinc-900 outline-none placeholder:text-zinc-900 focus:placeholder:text-zinc-400" />
+        <span className="text-xs text-zinc-500">₺</span>
+      </div>
+      {manual && (
+        <div className="mt-1 flex items-center justify-end gap-1 text-[10.5px] leading-tight">
+          <span className="font-semibold text-amber-700" title={`Hesaplanan: ${auto} ₺`}>
+            elle{tier === "RETAIL" && final !== null && Number(value.replace(/\./g, "").replace(",", ".")) !== final ? ` → ${catPrice(final)}` : ""}
+          </span>
+          <button type="button" onClick={() => onChange("")} aria-label={`${label} ${TIER_LABEL[tier]} otomatiğe dön`}
+            title={`Hesaplanana dön (${auto} ₺)`}
+            className="rounded px-1 font-semibold text-zinc-600 ring-1 ring-inset ring-zinc-300 hover:bg-zinc-100">↺ {auto}</button>
+        </div>
+      )}
+    </td>
+  );
+}
 
 function RuleRow({ brand, size, saved, dirty, onApply, onClear }: {
   brand: RuleBrand;
   size: number;
-  saved: PriceRule | null;
+  saved: StoredRule | null;
   dirty: boolean;
   onApply: (rule: ServerRule, figures: RuleFigures) => void;
   onClear: () => void;
 }) {
-  const start = saved ? { ...saved, cost: display(saved.cost), wholesale_pct: display(saved.wholesale_pct),
-    cafe_pct: display(saved.cafe_pct), retail_pct: display(saved.retail_pct) } : EMPTY_RULE;
+  const start: PriceRule = saved ? { ...saved, cost: display(saved.cost), wholesale_pct: display(saved.wholesale_pct),
+    cafe_pct: display(saved.cafe_pct), retail_pct: display(saved.retail_pct), wholesale_price: display(saved.wholesale_price),
+    cafe_price: display(saved.cafe_price), retail_price: display(saved.retail_price) } : EMPTY_RULE;
   const [rule, setRule] = useState<PriceRule>(start);
   const set = <K extends keyof PriceRule>(k: K, v: PriceRule[K]) => setRule((r) => ({ ...r, [k]: v }));
-  const figures = computeRule(rule);
+  const figures = computeRule(rule);                     // yüzdelerden
+  const final = finalRule(rule);                         // elle fiyat varsa o
+  const manual = overriddenTiers(rule);
   const problem = rule.cost.trim() ? ruleProblem(rule) : null;
   const label = `${brand.name} ${size}GR`;
 
@@ -71,13 +121,13 @@ function RuleRow({ brand, size, saved, dirty, onApply, onClear }: {
         </td>
       ))}
       {(["WHOLESALE", "CAFE", "RETAIL"] as const).map((t) => (
-        <td key={t} data-testid={`rule-${t}`} className="whitespace-nowrap py-2 pe-3 text-right font-mono text-sm font-bold tabular-nums text-zinc-900">
-          {figures ? catPrice(figures[t]) : "—"}
-        </td>
+        <OverrideCell key={t} label={label} tier={t} computed={figures ? figures[t] : null} final={final ? final[t] : null}
+          value={rule[OVERRIDE_FIELD[t]]} onChange={(v) => set(OVERRIDE_FIELD[t], v)} />
       ))}
-      <td className="whitespace-nowrap py-2 pe-3 text-right">
-        <button type="button" disabled={!figures || brand.flavorCount === 0}
-          onClick={() => figures && onApply(ruleForServer(rule), figures)}
+      <td className="whitespace-nowrap py-2 pe-3 text-right align-top">
+        {manual.size > 0 && <span className="me-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10.5px] font-bold text-amber-800">elle ayarlandı</span>}
+        <button type="button" disabled={!final || brand.flavorCount === 0}
+          onClick={() => final && onApply(ruleForServer(rule), final)}
           title={problem ?? `${brand.name} markasının ${brand.flavorCount} aromasına ${size}GR fiyatlarını taslak olarak yazar`}
           className="h-9 rounded-lg bg-red-600 px-3 text-xs font-bold text-white hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-40">
           Markaya uygula
@@ -98,7 +148,7 @@ export function TobaccoPriceRules({ brands, sizes, ruleOf, isDirty, onApply, onC
   brands: RuleBrand[];
   sizes: number[];
   /** Taslak uygulanmış kural (yoksa null). */
-  ruleOf: (brandId: number, size: number) => PriceRule | null;
+  ruleOf: (brandId: number, size: number) => StoredRule | null;
   isDirty: (brandId: number, size: number) => boolean;
   onApply: (brandId: number, size: number, rule: ServerRule, figures: RuleFigures) => void;
   onClear: (brandId: number, size: number) => void;
@@ -112,6 +162,7 @@ export function TobaccoPriceRules({ brands, sizes, ruleOf, isDirty, onApply, onC
         <p className="mt-0.5 text-xs leading-relaxed text-zinc-600">
           {"Fiyat Hesaplama Cetveli'nin zinciri: alışın üstüne sırayla Toptan, Kafe ve Perakende yüzdesi eklenir; KDV bir kez. "}
           {"Sonuçlar KDV dahil — Toptan/Kafe kuruşlu, Perakende tam liraya yukarı. Perakende = tabletteki şube fiyatı (iki şube). "}
+          {"Toptan/Kafe/Perakende kutularına yazdığınız rakam elle son fiyat olur (zinciri değiştirmez); ↺ ile hesaplanana döner. "}
           {"“Markaya uygula” taslağa yazar; alttaki "}<b>Değişiklikleri Kaydet</b>{" ile kural ve fiyatlar birlikte kaydedilir."}
         </p>
       </div>
@@ -120,7 +171,7 @@ export function TobaccoPriceRules({ brands, sizes, ruleOf, isDirty, onApply, onC
           <tr className="border-b-2 border-zinc-800 bg-zinc-100 text-[11px] font-bold uppercase tracking-wider text-zinc-700">
             <th className="py-2 pe-2 ps-3">Gramaj</th><th className="py-2 pe-2 text-right">Alış ₺</th><th className="py-2 pe-2">KDV</th>
             <th className="py-2 pe-2 text-right">Toptan %</th><th className="py-2 pe-2 text-right">Kafe %</th><th className="py-2 pe-2 text-right">Perakende %</th>
-            <th className="py-2 pe-3 text-right">Toptan</th><th className="py-2 pe-3 text-right">Kafe</th><th className="py-2 pe-3 text-right">Perakende</th><th />
+            <th className="py-2 pe-3 text-right">Toptan ₺</th><th className="py-2 pe-3 text-right">Kafe ₺</th><th className="py-2 pe-3 text-right">Perakende ₺</th><th />
           </tr>
         </thead>
         {brands.map((b) => (

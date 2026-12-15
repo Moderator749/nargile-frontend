@@ -3,6 +3,10 @@
  * kiosk backend/app/tobacco_pricing.py). nargilemalzemesi "Fiyat Hesaplama Cetveli"nin zinciri:
  * Alış → +Toptan % → +Kafe % → +Perakende %, KDV bir kez. Kademe fiyatları KDV dahil; Toptan/Kafe kuruşu
  * yarım kuruş yukarı, Perakende tam liraya yukarı yuvarlanır. Kayan nokta yok: BigInt kesirlerle kesin hesap.
+ *
+ * Elle son fiyat (override): bir kademeye elle yazılan fiyat o kademenin sonucu olur; boşsa hesaplanan geçerli.
+ * Elle fiyat zinciri BESLEMEZ (nargilemalzemesi cetvelindeki "uygulanacak fiyat" gibi). Perakende elle de
+ * girilse tam liraya yukarı yuvarlanır.
  */
 
 export type VatMode = "EXCL" | "INCL";
@@ -19,7 +23,13 @@ export interface PriceRule {
   wholesale_pct: string;
   cafe_pct: string;
   retail_pct: string;
+  /** Elle son fiyat (KDV dahil); "" = hesaplanan geçerli. */
+  wholesale_price: string;
+  cafe_price: string;
+  retail_price: string;
 }
+
+export const OVERRIDE_FIELD = { WHOLESALE: "wholesale_price", CAFE: "cafe_price", RETAIL: "retail_price" } as const;
 
 export interface RuleFigures {
   WHOLESALE: number;
@@ -32,6 +42,9 @@ function scaled(raw: string, places: number): bigint | null {
   let t = String(raw ?? "").trim().replace(/\s|₺|%/g, "");
   if (!t) return null;
   if (/,\d+$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
+  // "1.130" Türkçe binlik: yalnızca en çok 2 ondalıklı alanlarda (fiyat, yüzde) — orada 3 haneli ondalık zaten
+  // geçersiz. Alış 4 ondalık alır: "0.375" ondalık kalır.
+  else if (places <= 2 && /^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
   else t = t.replace(/,/g, "");
   const m = /^(-)?(\d+)(?:\.(\d+))?$/.exec(t);
   if (!m || (m[3] && m[3].length > places)) return null;
@@ -61,6 +74,11 @@ export function ruleProblem(rule: PriceRule): string | null {
     const p = scaled(v || "0", 2);
     if (p === null || p <= -BigInt(10000) || p > BigInt(1000000)) return `${label} % -100'den büyük, en çok 2 ondalık olmalı`;
   }
+  for (const [label, v] of [["Toptan", rule.wholesale_price], ["Kafe", rule.cafe_price], ["Perakende", rule.retail_price]] as const) {
+    if (!v || !v.trim()) continue;
+    const p = scaled(v, 2);
+    if (p === null || p <= BigInt(0) || p > BigInt(100000000)) return `${label} elle fiyatı 0'dan büyük, en çok 2 ondalık olmalı`;
+  }
   return null;
 }
 
@@ -80,7 +98,27 @@ export function computeRule(rule: PriceRule): RuleFigures | null {
   return { WHOLESALE: toNumber(wholesale, 2), CAFE: toNumber(cafe, 2), RETAIL: Number(retail) };
 }
 
-export const EMPTY_RULE: PriceRule = { cost: "", vat_mode: "EXCL", vat_rate: 20, wholesale_pct: "", cafe_pct: "", retail_pct: "" };
+/** Elle girilmiş (boş olmayan) kademeler. */
+export function overriddenTiers(rule: PriceRule): Set<keyof RuleFigures> {
+  return new Set((Object.keys(OVERRIDE_FIELD) as (keyof RuleFigures)[]).filter((t) => (rule[OVERRIDE_FIELD[t]] ?? "").trim() !== ""));
+}
+
+/** Geçerli son fiyatlar: elle girilen varsa o (Perakende tam liraya yukarı), yoksa hesaplanan. Geçersizse null. */
+export function finalRule(rule: PriceRule): RuleFigures | null {
+  const auto = computeRule(rule);
+  if (!auto) return null;
+  const out = { ...auto };
+  for (const t of overriddenTiers(rule)) {
+    const v = scaled(rule[OVERRIDE_FIELD[t]], 2)!;
+    out[t] = t === "RETAIL" ? Number(ceilDiv(v, BigInt(100))) : toNumber(v, 2);
+  }
+  return out;
+}
+
+export const EMPTY_RULE: PriceRule = {
+  cost: "", vat_mode: "EXCL", vat_rate: 20, wholesale_pct: "", cafe_pct: "", retail_pct: "",
+  wholesale_price: "", cafe_price: "", retail_price: "",
+};
 
 /** Sunucuya giden biçim: ondalık nokta, boş yüzde = "0". */
 export function ruleForServer(rule: PriceRule) {
@@ -93,8 +131,10 @@ export function ruleForServer(rule: PriceRule) {
     const frac = (abs % s).toString().padStart(places, "0").replace(/0+$/, "");
     return `${neg ? "-" : ""}${abs / s}${frac ? `.${frac}` : ""}`;
   };
+  const manual = (v: string | undefined) => (v && v.trim() ? norm(v, 2) : null);
   return {
     cost: norm(rule.cost, 4), vat_mode: rule.vat_mode, vat_rate: rule.vat_rate,
     wholesale_pct: norm(rule.wholesale_pct, 2), cafe_pct: norm(rule.cafe_pct, 2), retail_pct: norm(rule.retail_pct, 2),
+    wholesale_price: manual(rule.wholesale_price), cafe_price: manual(rule.cafe_price), retail_price: manual(rule.retail_price),
   };
 }

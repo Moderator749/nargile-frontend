@@ -26,6 +26,10 @@ export interface DraftRule {
   wholesale_pct: string;
   cafe_pct: string;
   retail_pct: string;
+  /** Elle son fiyat (KDV dahil); null/yok = hesaplanan. */
+  wholesale_price?: string | null;
+  cafe_price?: string | null;
+  retail_price?: string | null;
 }
 
 export interface SavedRule extends DraftRule {
@@ -81,9 +85,9 @@ export function draftTier(draft: Draft, f: DraftFlavor, tier: DraftTier, size: n
   return next;
 }
 
-const sameRule = (a: DraftRule | null, b: DraftRule | null) =>
-  JSON.stringify(a && [a.cost, a.vat_mode, a.vat_rate, a.wholesale_pct, a.cafe_pct, a.retail_pct]) ===
-  JSON.stringify(b && [b.cost, b.vat_mode, b.vat_rate, b.wholesale_pct, b.cafe_pct, b.retail_pct]);
+const ruleKeyOf = (r: DraftRule | null) => r && [r.cost, r.vat_mode, r.vat_rate, r.wholesale_pct, r.cafe_pct, r.retail_pct,
+  r.wholesale_price ?? null, r.cafe_price ?? null, r.retail_price ?? null];
+const sameRule = (a: DraftRule | null, b: DraftRule | null) => JSON.stringify(ruleKeyOf(a)) === JSON.stringify(ruleKeyOf(b));
 
 /** Marka × gramaj cetvel kuralını taslağa yaz (null = sil); kayıtlıyla aynıysa taslaktan çıkar. */
 export function draftRule(draft: Draft, saved: DraftRule | null, brandId: number, size: number, rule: DraftRule | null): Draft {

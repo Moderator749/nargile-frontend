@@ -53,7 +53,7 @@ test("catalogue: a Kafe / Toptan catalogue reads the tier prices, coloured by th
   assert.deepEqual(ws[0].rows[0].prices, [100, null, null]);
 });
 
-import { computeRule, ruleForServer, ruleProblem } from "./tobaccoPricing.ts";
+import { computeRule, EMPTY_RULE, finalRule, ruleForServer, ruleProblem } from "./tobaccoPricing.ts";
 
 test("tobacco cetvel: the same vectors as the kiosk server (test_tobacco_pricing.py)", () => {
   const VECTORS = [
@@ -66,11 +66,23 @@ test("tobacco cetvel: the same vectors as the kiosk server (test_tobacco_pricing
     ["69", "INCL", 20, "0", "0", "0", 69, 69, 69],
   ];
   for (const [cost, vat_mode, vat_rate, w, c, r, ew, ec, er] of VECTORS) {
-    assert.deepEqual(computeRule({ cost, vat_mode, vat_rate, wholesale_pct: w, cafe_pct: c, retail_pct: r }),
+    assert.deepEqual(computeRule({ ...EMPTY_RULE, cost, vat_mode, vat_rate, wholesale_pct: w, cafe_pct: c, retail_pct: r }),
       { WHOLESALE: ew, CAFE: ec, RETAIL: er }, `${cost} ${vat_mode}`);
   }
-  const rule = { cost: "57,5", vat_mode: "EXCL", vat_rate: 20, wholesale_pct: "12,5", cafe_pct: "", retail_pct: "25" };
-  assert.deepEqual(ruleForServer(rule), { cost: "57.5", vat_mode: "EXCL", vat_rate: 20, wholesale_pct: "12.5", cafe_pct: "0", retail_pct: "25" });
+  const rule = { ...EMPTY_RULE, cost: "57,5", vat_mode: "EXCL", vat_rate: 20, wholesale_pct: "12,5", cafe_pct: "", retail_pct: "25" };
+  assert.deepEqual(ruleForServer(rule), { cost: "57.5", vat_mode: "EXCL", vat_rate: 20, wholesale_pct: "12.5", cafe_pct: "0", retail_pct: "25",
+    wholesale_price: null, cafe_price: null, retail_price: null });
   assert.match(ruleProblem({ ...rule, cost: "0" }), /Alış/);
   assert.match(ruleProblem({ ...rule, vat_rate: 18 }), /KDV/);
+});
+
+test("tobacco cetvel: a hand-typed final price wins for its tier only; retail stays whole lira; empty = calculated", () => {
+  const base = { ...EMPTY_RULE, cost: "100", wholesale_pct: "10", cafe_pct: "10", retail_pct: "20" };
+  assert.deepEqual(finalRule(base), { WHOLESALE: 132, CAFE: 145.2, RETAIL: 175 });
+  assert.deepEqual(finalRule({ ...base, cafe_price: "125" }), { WHOLESALE: 132, CAFE: 125, RETAIL: 175 });
+  assert.deepEqual(finalRule({ ...base, retail_price: "134,50", wholesale_price: "1.130" }), { WHOLESALE: 1130, CAFE: 145.2, RETAIL: 135 });
+  assert.deepEqual(finalRule({ ...base, cafe_price: " " }), finalRule(base));
+  assert.equal(ruleForServer({ ...base, cafe_price: "125,5" }).cafe_price, "125.5");
+  assert.match(ruleProblem({ ...base, cafe_price: "0" }), /Kafe elle/);
+  assert.deepEqual(computeRule({ ...EMPTY_RULE, cost: "0.375", vat_rate: 0 }), { WHOLESALE: 0.38, CAFE: 0.38, RETAIL: 1 });
 });

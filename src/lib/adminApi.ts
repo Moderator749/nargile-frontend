@@ -1109,6 +1109,10 @@ export interface KioskRule {
   wholesale_pct: string;
   cafe_pct: string;
   retail_pct: string;
+  /** Hand-typed final prices (VAT included); null = the calculated one. */
+  wholesale_price?: string | null;
+  cafe_price?: string | null;
+  retail_price?: string | null;
 }
 
 export type KioskPriceGrid = Record<KioskBranchSlug, Record<string, number | null>>;
