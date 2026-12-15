@@ -1078,3 +1078,51 @@ export async function adminSaveGuide(id: number | null, body: GuideWrite): Promi
 export async function adminDeleteGuide(id: number): Promise<void> {
   await api.delete(`/admin/guides/${id}`);
 }
+
+// ── Aroma Kiosk (menu.sultannargile.com): şube × gramaj Var/Yok ────────────
+// The backend proxies to the kiosk service on the server (admin-only); the
+// kiosk's service token never reaches the browser.
+
+export type KioskBranchSlug = "bahcelievler" | "esenyurt";
+export type KioskStockGrid = Record<KioskBranchSlug, Record<string, boolean>>;
+
+export interface KioskFlavor {
+  id: number;
+  brand_id: number;
+  code: string;
+  name_tr: string;
+  notes_tr: string;
+  visible: boolean;
+  stock: KioskStockGrid;
+}
+
+export interface KioskCatalog {
+  branches: { slug: KioskBranchSlug; name: string; code: string }[];
+  sizes: number[];
+  brands: { id: number; slug: string; name: string; active: boolean }[];
+  flavors: KioskFlavor[];
+}
+
+export async function adminKioskStatus(signal?: AbortSignal): Promise<{ configured: boolean; panel_url: string }> {
+  const { data } = await api.get("/admin/aroma-kiosk/status", { signal });
+  return data;
+}
+
+export async function adminKioskCatalog(signal?: AbortSignal): Promise<KioskCatalog> {
+  const { data } = await api.get<KioskCatalog>("/admin/aroma-kiosk/catalog", { signal });
+  return data;
+}
+
+export async function adminKioskSetStock(flavorId: number, branch: KioskBranchSlug, size: number, inStock: boolean): Promise<void> {
+  await api.put(`/admin/aroma-kiosk/stock/${flavorId}/${branch}/${size}`, { in_stock: inStock });
+}
+
+export async function adminKioskBulkStock(body: {
+  branch: KioskBranchSlug;
+  in_stock: boolean;
+  size?: number | null;
+  flavor_ids: number[];
+}): Promise<{ updated: number }> {
+  const { data } = await api.post("/admin/aroma-kiosk/stock/bulk", body);
+  return data;
+}

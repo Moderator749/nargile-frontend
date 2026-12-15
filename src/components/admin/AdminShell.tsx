@@ -23,6 +23,7 @@ import {
   Users,
   Landmark,
   RotateCcw,
+  Tablet,
   type LucideIcon, Handshake, MessageSquareText, BookOpenText } from "lucide-react";
 
 import { OrderAlerts } from "@/components/admin/OrderAlerts";
@@ -61,6 +62,8 @@ const NAV: NavItem[] = [
     // A category page's own order and the brands are tabs of it
     // ("Kategori Vitrin Sıralaması", "Markalar").
   },
+  // The in-store tablet menu (menu.sultannargile.com): BHS / ESN × 25/50/250 GR Var/Yok.
+  { href: "/admin/aroma-kiosk", label: "Aroma Kiosk", icon: Tablet },
   // Claude's English and Arabic drafts, waiting to be read and approved.
   // The homepage's English and Arabic texts and Claude's drafts awaiting approval, as two tabs.
   { href: "/admin/translations?sekme=ceviriler", label: "Çeviriler", icon: Languages, also: ["/admin/translations"] },
