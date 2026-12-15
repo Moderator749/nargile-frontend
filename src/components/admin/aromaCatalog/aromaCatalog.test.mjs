@@ -23,7 +23,8 @@ test("catalogue: picked brands, the branch's prices, '—' for none, hidden flav
   assert.deepEqual(all.map((s) => [s.brand.name, s.rows.map((r) => r.code)]), [["Adalya", ["ADL 01", "ADL 02"]], ["Daim", ["DA 01"]]]);
   assert.deepEqual(all[0].rows[1].prices, [150, 260, null]);           // 0 → —
   const hide = buildCatalog(brands, flavors, { brandIds: [1], branch: "bahcelievler", sizes, hideOutOfStock: true });
-  assert.deepEqual(hide[0].rows.map((r) => [r.code, r.prices]), [["ADL 01", [120, null, null]]]);
+  // the out-of-stock 250 keeps its price and is flagged red (stock false)
+  assert.deepEqual(hide[0].rows.map((r) => [r.code, r.prices, r.stock]), [["ADL 01", [120, null, 1250], [true, true, false]]]);
   assert.deepEqual(buildCatalog(brands, flavors, { brandIds: [], branch: "esenyurt", sizes, hideOutOfStock: false }), []);
 });
 
@@ -38,7 +39,38 @@ test("catalogue: prices, title and file name", () => {
   assert.equal(catPrice(1250), "1.250 ₺");
   assert.equal(catPrice(0), "—");
   const br = { slug: "esenyurt", name: "Esenyurt", code: "ESN" };
-  assert.equal(catalogTitle(br, brands, [1, 2]), "Esenyurt (ESN) · Tüm Markalar");
-  assert.equal(catalogTitle(br, brands, [1]), "Esenyurt (ESN) · Adalya");
-  assert.equal(catalogFileTitle(br, "Esenyurt (ESN) · Adalya", "15.12.2026"), "Aroma Fiyat Listesi - ESN - Adalya - 15.12.2026");
+  assert.equal(catalogTitle(br, brands, [1, 2]), "Esenyurt (ESN) · Perakende · Tüm Markalar");
+  assert.equal(catalogTitle(br, brands, [1], "CAFE"), "Esenyurt (ESN) · Kafe · Adalya");
+  assert.equal(catalogFileTitle(br, "Esenyurt (ESN) · Kafe · Adalya", "15.12.2026"), "Aroma Fiyat Listesi - ESN - Kafe - Adalya - 15.12.2026");
+});
+
+test("catalogue: a Kafe / Toptan catalogue reads the tier prices, coloured by the branch's stock", () => {
+  const withTiers = flavors.map((f) => (f.id === 1 ? { ...f, tiers: { CAFE: { 25: 110, 50: 190, 250: null }, WHOLESALE: { 25: 100 } } } : f));
+  const cafe = buildCatalog(brands, withTiers, { brandIds: [1], branch: "bahcelievler", sizes, hideOutOfStock: false, tier: "CAFE" });
+  assert.deepEqual(cafe[0].rows[0].prices, [110, 190, null]);
+  assert.deepEqual(cafe[0].rows[0].stock, [true, true, false]);
+  const ws = buildCatalog(brands, withTiers, { brandIds: [1], branch: "bahcelievler", sizes, hideOutOfStock: false, tier: "WHOLESALE" });
+  assert.deepEqual(ws[0].rows[0].prices, [100, null, null]);
+});
+
+import { computeRule, ruleForServer, ruleProblem } from "./tobaccoPricing.ts";
+
+test("tobacco cetvel: the same vectors as the kiosk server (test_tobacco_pricing.py)", () => {
+  const VECTORS = [
+    ["100", "EXCL", 20, "10", "10", "20", 132, 145.2, 175],
+    ["120", "INCL", 20, "10", "10", "20", 132, 145.2, 175],
+    ["57.5", "EXCL", 20, "12.5", "8", "25", 77.63, 83.84, 105],
+    ["250", "EXCL", 0, "0", "0", "0", 250, 250, 250],
+    ["99.99", "EXCL", 10, "-10", "5", "33.33", 98.99, 103.94, 139],
+    ["57.5", "INCL", 20, "0", "0", "0", 57.5, 57.5, 58],
+    ["69", "INCL", 20, "0", "0", "0", 69, 69, 69],
+  ];
+  for (const [cost, vat_mode, vat_rate, w, c, r, ew, ec, er] of VECTORS) {
+    assert.deepEqual(computeRule({ cost, vat_mode, vat_rate, wholesale_pct: w, cafe_pct: c, retail_pct: r }),
+      { WHOLESALE: ew, CAFE: ec, RETAIL: er }, `${cost} ${vat_mode}`);
+  }
+  const rule = { cost: "57,5", vat_mode: "EXCL", vat_rate: 20, wholesale_pct: "12,5", cafe_pct: "", retail_pct: "25" };
+  assert.deepEqual(ruleForServer(rule), { cost: "57.5", vat_mode: "EXCL", vat_rate: 20, wholesale_pct: "12.5", cafe_pct: "0", retail_pct: "25" });
+  assert.match(ruleProblem({ ...rule, cost: "0" }), /Alış/);
+  assert.match(ruleProblem({ ...rule, vat_rate: 18 }), /KDV/);
 });

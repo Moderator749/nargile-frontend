@@ -26,16 +26,21 @@ import {
   matchesFilter,
   matchesQuery,
   parsePrice,
+  isTierScope,
   type PriceScope,
+  SCOPE_LABEL,
   scopedPrice,
 } from "@/lib/aromaKiosk";
 import {
-  applyDraftAll, beforeUnloadGuard, changeCount, type Draft, DRAFT_BRANCHES, type DraftBranch, dirtyFlavorIds, draftPrice,
+  applyDraftAll, applyDraftRules, beforeUnloadGuard, changeCount, type Draft, DRAFT_BRANCHES, type DraftBranch, dirtyFlavorIds,
+  draftPrice, draftRule, draftTier, isDirtyRule, isDirtyTier,
   draftStock, EMPTY_DRAFT, isDirtyPrice, isDirtyStock, toBatch, UNSAVED_BODY, UNSAVED_TITLE,
 } from "@/lib/aromaKioskDraft";
 import { getApiErrorMessage } from "@/lib/errors";
 import { downloadLookbookPdf } from "@/lib/lookbookPdf";
 import { AromaPriceCatalog } from "@/components/admin/aromaCatalog/AromaPriceCatalog";
+import { TobaccoPriceRules } from "@/components/admin/aromaCatalog/TobaccoPriceRules";
+import type { RuleFigures } from "@/components/admin/aromaCatalog/tobaccoPricing";
 
 const MENU_URL = "https://menu.sultannargile.com/";
 const fieldCls = "h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-zinc-900";
@@ -204,9 +209,31 @@ export function AdminAromaKioskView() {
     } satisfies Record<Filter, number>;
   }, [data]);
 
-  const scopeLabel = (sc: PriceScope) =>
-    sc === "both" ? "iki şube" : data?.branches.find((b) => b.slug === sc)?.code ?? sc;
-  const scopeBranches: DraftBranch[] = priceScope === "both" ? DRAFT_BRANCHES : [priceScope];
+  const scopeLabel = (sc: PriceScope) => SCOPE_LABEL[sc];
+  const scopeBranches: DraftBranch[] = priceScope === "both" ? DRAFT_BRANCHES : isTierScope(priceScope) ? [] : [priceScope];
+
+  // Tütün Fiyat Cetveli: the rule and the brand's Toptan / Kafe / Perakende at that size, all into the draft.
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const rules = useMemo(() => applyDraftRules(saved?.rules ?? [], draft), [saved, draft]);
+  const ruleBrands = useMemo(() => (saved?.brands ?? []).filter((b) => b.active).map((b) => ({
+    id: b.id, name: b.name, flavorCount: (saved?.flavors ?? []).filter((f) => f.brand_id === b.id).length,
+  })), [saved]);
+  function applyRule(brandId: number, size: number, rule: Parameters<typeof draftRule>[4], figures: RuleFigures) {
+    if (!saved) return;
+    const savedRule = (saved.rules ?? []).find((r) => r.brand_id === brandId && r.size === size) ?? null;
+    const targets = saved.flavors.filter((f) => f.brand_id === brandId);
+    setDraft((d) => targets.reduce((acc, f) => {
+      let n = draftTier(acc, f, "WHOLESALE", size, figures.WHOLESALE);
+      n = draftTier(n, f, "CAFE", size, figures.CAFE);
+      return draftPrice(n, f, DRAFT_BRANCHES, size, figures.RETAIL);
+    }, draftRule(d, savedRule, brandId, size, rule)));
+    setError(null);
+    setNotice(`${brands.get(brandId)} ${size}GR: ${targets.length} aroma taslakta — Toptan ${formatPrice(figures.WHOLESALE)}, Kafe ${formatPrice(figures.CAFE)}, Perakende ${formatPrice(figures.RETAIL)}. Kaydetmeyi unutmayın.`);
+  }
+  function clearRule(brandId: number, size: number) {
+    const savedRule = (saved?.rules ?? []).find((r) => r.brand_id === brandId && r.size === size) ?? null;
+    setDraft((d) => draftRule(d, savedRule, brandId, size, null));
+  }
 
   function toggle(f: KioskFlavor, branch: KioskBranchSlug, size: number) {
     const base = savedById.get(f.id);
@@ -215,7 +242,9 @@ export function AdminAromaKioskView() {
 
   function savePrice(f: KioskFlavor, size: number, price: number | null) {
     const base = savedById.get(f.id);
-    if (base) setDraft((d) => draftPrice(d, base, scopeBranches, size, price));
+    if (!base) return;
+    if (isTierScope(priceScope)) setDraft((d) => draftTier(d, base, priceScope, size, price));
+    else setDraft((d) => draftPrice(d, base, scopeBranches, size, price));
   }
 
   function brandPricing() {
@@ -232,7 +261,8 @@ export function AdminAromaKioskView() {
     const targets = saved.flavors.filter((f) => f.brand_id === bpBrand);
     const what = Object.entries(prices).map(([g, v]) => `${g}GR ${v === null ? "kaldır" : formatPrice(v)}`).join(", ");
     setDraft((d) => targets.reduce((acc, f) =>
-      Object.entries(prices).reduce((a2, [g, v]) => draftPrice(a2, f, scopeBranches, Number(g), v), acc), d));
+      Object.entries(prices).reduce((a2, [g, v]) => isTierScope(priceScope)
+        ? draftTier(a2, f, priceScope, Number(g), v) : draftPrice(a2, f, scopeBranches, Number(g), v), acc), d));
     setBpVals({});
     setError(null);
     setNotice(`${targets.length} aroma taslakta fiyatlandı (${brands.get(bpBrand)}, ${scopeLabel(priceScope)}: ${what}) — kaydetmeyi unutmayın.`);
@@ -255,7 +285,8 @@ export function AdminAromaKioskView() {
     setError(null);
     try {
       const r = await adminKioskBatch(toBatch(draft));
-      setData((d) => d && { ...d, flavors: d.flavors.map((f) => (r.flavors[String(f.id)] ? { ...f, ...r.flavors[String(f.id)] } : f)) });
+      setData((d) => d && { ...d, rules: r.rule_list ?? d.rules,
+        flavors: d.flavors.map((f) => (r.flavors[String(f.id)] ? { ...f, ...r.flavors[String(f.id)] } : f)) });
       setDraft(EMPTY_DRAFT);
       setDraftVersion((v) => v + 1);
       setNotice("✓ Değişiklikler kaydedildi");
@@ -402,15 +433,17 @@ export function AdminAromaKioskView() {
           <div className={`${panelClass} mb-3 flex flex-wrap items-end gap-x-3 gap-y-2 border-amber-300/60 px-3 py-2.5 text-sm dark:border-amber-400/20`}>
             <div className="w-full font-semibold text-amber-800 dark:text-amber-300">
               Hızlı marka fiyatlandırma{" "}
-              <span className="font-normal text-slate-500 dark:text-zinc-400">— boş bırakılan gramaj değişmez, 0 = fiyatı kaldır; satırdaki ₺ kutuları da bu şube seçimiyle çalışır</span>
+              <span className="font-normal text-slate-500 dark:text-zinc-400">— boş bırakılan gramaj değişmez, 0 = fiyatı kaldır; satırdaki ₺ kutuları da bu fiyat seçimiyle çalışır</span>
             </div>
             <select value={bpBrand} onChange={(e) => setBpBrand(e.target.value ? Number(e.target.value) : "")} aria-label="Fiyatlanacak marka" className={fieldCls}>
               <option value="">Marka seçin</option>
               {data.brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
             <select value={priceScope} onChange={(e) => setPriceScope(e.target.value as PriceScope)} aria-label="Fiyat şubesi" className={fieldCls}>
-              <option value="both">Ortak (BHS + ESN)</option>
-              {data.branches.map((b) => <option key={b.slug} value={b.slug}>Yalnız {b.code}</option>)}
+              <option value="both">Perakende · Ortak (BHS + ESN)</option>
+              {data.branches.map((b) => <option key={b.slug} value={b.slug}>Perakende · Yalnız {b.code}</option>)}
+              <option value="CAFE">Kafe (iki şube)</option>
+              <option value="WHOLESALE">Toptan (iki şube)</option>
             </select>
             {data.sizes.map((g) => (
               <label key={g} className="flex h-9 w-[118px] items-center rounded-lg border border-slate-200 bg-white pr-2 dark:border-white/10 dark:bg-zinc-900">
@@ -425,6 +458,21 @@ export function AdminAromaKioskView() {
               className="h-9 rounded-lg bg-amber-600 px-3 font-semibold text-white hover:bg-amber-700 disabled:opacity-40">
               Markaya uygula (taslak)
             </button>
+          </div>
+
+          <div className="mb-3">
+            <button type="button" onClick={() => setRulesOpen(!rulesOpen)} aria-expanded={rulesOpen}
+              className={`${panelClass} flex min-h-11 w-full items-center justify-between px-3 text-left text-sm font-semibold`}>
+              <span>Tütün Fiyat Cetveli <span className="font-normal text-slate-500 dark:text-zinc-400">— marka × gramaj: Alış → Toptan → Kafe → Perakende</span></span>
+              <span aria-hidden>{rulesOpen ? "▴" : "▾"}</span>
+            </button>
+            {rulesOpen && (
+              <div className="mt-2">
+                <TobaccoPriceRules brands={ruleBrands} sizes={data.sizes} version={draftVersion}
+                  ruleOf={(b, g) => rules.find((r) => r.brand_id === b && r.size === g) ?? null}
+                  isDirty={(b, g) => isDirtyRule(draft, b, g)} onApply={applyRule} onClear={clearRule} />
+              </div>
+            )}
           </div>
 
           <div className={`${panelClass} overflow-hidden`}>
@@ -477,8 +525,9 @@ export function AdminAromaKioskView() {
                       <div className="flex items-center gap-1.5" role="group" aria-label={`${f.code} fiyat`}>
                         <span className="w-9 text-xs font-bold text-slate-500 dark:text-zinc-400">₺</span>
                         {data.sizes.map((g) => (
-                          <PriceInput key={`${g}:${draftVersion}`} value={scopedPrice(f.prices ?? {}, priceScope, g)} label={`${f.code} ${g}GR fiyat`}
-                            dirty={isDirtyPrice(draft, f.id, scopeBranches, g)} onSave={(v) => savePrice(f, g, v)} />
+                          <PriceInput key={`${g}:${draftVersion}:${priceScope}`} value={scopedPrice(f, priceScope, g)} label={`${f.code} ${g}GR fiyat`}
+                            dirty={isTierScope(priceScope) ? isDirtyTier(draft, f.id, priceScope, g) : isDirtyPrice(draft, f.id, scopeBranches, g)}
+                            onSave={(v) => savePrice(f, g, v)} />
                         ))}
                       </div>
                     </div>

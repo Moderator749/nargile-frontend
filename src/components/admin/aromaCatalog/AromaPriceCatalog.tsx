@@ -4,17 +4,23 @@
  * Aroma Fiyat Kataloğu (yalnızca admin) — kiosk /yonetim › Katalog ve nargilemalzemesi.com/admin › Aroma Kiosk ›
  * Fiyat Kataloğu'nda birebir aynı dosya. B2B "Fiyat Kataloğu"nun dili: beyaz kâğıt, ince zinc çizgiler, tek
  * kırmızı (carmine #991b1b) vurgu, A4 sayfalar (186 × 272 mm), "PDF İndir" ile tarayıcıda gerçek .pdf
- * (yazdırma penceresi yok). Kademe kutucukları yerine marka kartları, şube seçimi ve stok anahtarı.
+ * (yazdırma penceresi yok). Marka kartları, şube, müşteri grubu (Perakende / Kafe / Toptan — Tütün Fiyat
+ * Cetveli) ve stok anahtarı. Fiyat hücreleri seçili şubedeki stoğu renkle söyler: yeşil = stokta, kırmızı = yok.
  */
 
 import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
-  buildCatalog, catalogBrands, catalogFileTitle, catalogTitle, catPrice, type CatBranch, type CatBrand, type CatFlavor,
-  paginate,
+  buildCatalog, CAT_TIERS, catalogBrands, catalogFileTitle, catalogTitle, catPrice, type CatBranch, type CatBrand,
+  type CatFlavor, type CatTier, paginate, tierName,
 } from "./aromaCatalog";
 
 const CARMINE = "#991b1b";
+/** İçerik ve gövde metni: tok, okunur koyu ton. */
+const INK = "#27272A";
+/** Stok rozetleri: yeşil = stokta, kırmızı = stokta yok (PDF'te de aynı). */
+const IN_STOCK = "bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-300";
+const OUT_OF_STOCK = "bg-red-50 text-red-700 ring-1 ring-inset ring-red-300";
 
 type DownloadPdf = (root: HTMLElement, fileName: string, onProgress?: (done: number, total: number) => void) => Promise<void>;
 
@@ -47,6 +53,7 @@ export function AromaPriceCatalog({ brands, flavors, branches, sizes, downloadPd
   const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set(choices.map((b) => b.id)));
   const [branch, setBranch] = useState(branches[0]?.slug ?? "");
   const [hideOut, setHideOut] = useState(true);
+  const [tier, setTier] = useState<CatTier>("RETAIL");
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const sheet = useRef<HTMLDivElement>(null);
@@ -58,14 +65,14 @@ export function AromaPriceCatalog({ brands, flavors, branches, sizes, downloadPd
     return m;
   }, [flavors]);
   const sections = useMemo(
-    () => buildCatalog(brands, flavors, { brandIds: picked, branch, sizes, hideOutOfStock: hideOut }),
-    [brands, flavors, picked, branch, sizes, hideOut],
+    () => buildCatalog(brands, flavors, { brandIds: picked, branch, sizes, hideOutOfStock: hideOut, tier }),
+    [brands, flavors, picked, branch, sizes, hideOut, tier],
   );
   const pages = useMemo(() => paginate(sections), [sections]);
   const rowCount = sections.reduce((n, s) => n + s.rows.length, 0);
   const unpriced = sections.reduce((n, s) => n + s.rows.filter((r) => r.prices.every((p) => p === null)).length, 0);
   const date = useMemo(() => new Date().toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric" }), []);
-  const collection = catalogTitle(br, brands, picked);
+  const collection = catalogTitle(br, brands, picked, tier);
 
   function toggle(id: number) {
     setPicked((now) => {
@@ -150,6 +157,24 @@ export function AromaPriceCatalog({ brands, flavors, branches, sizes, downloadPd
               })}
             </div>
           </fieldset>
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold">Müşteri Grubu</legend>
+            <div className="flex flex-wrap gap-2">
+              {CAT_TIERS.map((t) => {
+                const on = t.key === tier;
+                return (
+                  <label key={t.key} className={chip(on)}>
+                    <input type="radio" name="aroma-catalog-tier" checked={on} onChange={() => setTier(t.key)} className="sr-only" aria-label={t.name} />
+                    <span aria-hidden className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${on ? "border-red-600" : "border-zinc-400"}`}>
+                      {on && <span className="h-2 w-2 rounded-full bg-red-600" />}
+                    </span>
+                    {t.name}
+                    {t.key === "RETAIL" && <span className="text-xs text-zinc-500">(şube fiyatı)</span>}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
             <button type="button" role="switch" aria-checked={hideOut} aria-label="Stokta olmayanları gizle" onClick={() => setHideOut(!hideOut)}
               className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${hideOut ? "bg-red-600" : "bg-zinc-300"}`}>
@@ -185,14 +210,22 @@ export function AromaPriceCatalog({ brands, flavors, branches, sizes, downloadPd
             {pages.map((page, n) => (
               <section key={n} className="catalog-page flex flex-col overflow-hidden bg-white shadow-sm" style={{ width: "186mm", height: "272mm" }}
                 aria-label={`Sayfa ${n + 1}`}>
-                <header className="relative flex shrink-0 items-end justify-between gap-6 border-b border-zinc-200 pb-3">
-                  <div>
-                    <span aria-hidden className="mb-2 block h-[3px] w-6" style={{ background: CARMINE }} />
-                    <h1 className="text-[28px] font-semibold leading-none tracking-[-0.02em]">Aroma Fiyat Listesi</h1>
+                <header className="relative flex shrink-0 items-end justify-between gap-4 border-b border-zinc-200 pb-3">
+                  <div className="shrink-0">
+                    <span aria-hidden className="mb-2 block h-[3px] w-7" style={{ background: CARMINE }} />
+                    <h1 className="text-[31px] font-bold leading-none tracking-[-0.025em] text-zinc-950">Aroma Fiyat Listesi</h1>
+                    <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.18em]" style={{ color: CARMINE }}>
+                      {tierName(tier)} Fiyatları · KDV Dahil
+                    </p>
                   </div>
-                  <p className="text-end">
-                    <span className="block text-[10px] font-semibold uppercase tracking-[0.22em] text-zinc-800">{collection}</span>
-                    <span className="mt-1 block font-mono text-[9px] tracking-wider text-zinc-500 tabular-nums">
+                  {/* PDF'e çevirici yazıyı birkaç piksel geniş çizer: sağ kenara yaslı metne güvenlik payı. */}
+                  <p className="min-w-0 flex-1 pe-[2.5mm] text-end">
+                    <span className="block text-[10px] font-bold uppercase leading-snug tracking-[0.08em] text-zinc-900">{collection}</span>
+                    <span className="mt-1.5 flex flex-wrap items-center justify-end gap-x-1.5 gap-y-1 text-[9px] font-semibold text-zinc-700">
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap"><span className={`inline-block h-2.5 w-4 rounded-sm ${IN_STOCK}`} /> Stokta</span>
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap"><span className={`inline-block h-2.5 w-4 rounded-sm ${OUT_OF_STOCK}`} /> Stokta yok ({br?.code})</span>
+                    </span>
+                    <span className="mt-1 block font-mono text-[9px] tracking-wider text-zinc-600 tabular-nums">
                       {date}
                       {pages.length > 1 && <> · {String(n + 1).padStart(2, "0")} / {String(pages.length).padStart(2, "0")}</>}
                     </span>
@@ -207,24 +240,26 @@ export function AromaPriceCatalog({ brands, flavors, branches, sizes, downloadPd
                         {block.brand.logoUrl && (
                           <img src={block.brand.logoUrl} alt="" className="h-[7mm] w-[14mm] object-contain object-left mix-blend-multiply" />
                         )}
-                        <h2 className="text-[13px] font-bold uppercase tracking-[0.16em]" style={{ color: CARMINE }}>
+                        <h2 className="text-[15px] font-extrabold uppercase leading-none tracking-[0.14em]" style={{ color: CARMINE }}>
                           {block.brand.name}
                         </h2>
-                        {block.continued && <span className="pb-px text-[9px] font-medium text-zinc-400">(devam)</span>}
+                        {block.continued && <span className="text-[9px] font-semibold text-zinc-500">(devam)</span>}
                       </div>
-                      <div className="grid h-[7mm] grid-cols-[18mm_38mm_minmax(0,1fr)_19mm_19mm_19mm] items-center gap-x-2 border-y border-zinc-300 bg-zinc-50 px-1.5 text-[8px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+                      <div className="grid h-[7mm] grid-cols-[18mm_38mm_minmax(0,1fr)_19mm_19mm_19mm] items-center gap-x-2 border-y-2 border-zinc-800 bg-zinc-100 px-1.5 text-[8.5px] font-bold uppercase tracking-[0.12em] text-zinc-800">
                         <span>Kod</span><span>Aroma</span><span>İçerik</span>
                         {sizes.map((g) => <span key={g} className="text-end">{g} GR</span>)}
                       </div>
                       {block.rows.map((r) => (
                         <div key={r.id} data-testid="catalog-row"
                           className="grid h-[10mm] grid-cols-[18mm_38mm_minmax(0,1fr)_19mm_19mm_19mm] items-center gap-x-2 border-b border-zinc-100 px-1.5">
-                          <span className="font-mono text-[9.5px] font-semibold tabular-nums text-zinc-900">{r.code}</span>
-                          <span className="line-clamp-2 text-[10.5px] font-semibold leading-tight">{r.name}</span>
-                          <span className="line-clamp-2 text-[8.5px] leading-snug text-zinc-500">{r.notes}</span>
+                          <span className="font-mono text-[9.5px] font-bold tabular-nums text-zinc-950">{r.code}</span>
+                          <span className="line-clamp-2 text-[10.5px] font-semibold leading-tight text-zinc-950">{r.name}</span>
+                          <span data-testid="catalog-notes" className="line-clamp-2 text-[9px] font-normal leading-snug" style={{ color: INK }}>{r.notes}</span>
                           {r.prices.map((p, k) => (
-                            <span key={sizes[k]} data-testid="catalog-price"
-                              className={`text-end font-mono text-[10.5px] tabular-nums ${p ? "font-semibold text-zinc-900" : "text-zinc-300"}`}>
+                            <span key={sizes[k]} data-testid="catalog-price" data-stock={r.stock[k] ? "in" : "out"}
+                              title={r.stock[k] ? "Stokta" : "Stokta yok"}
+                              className={`flex h-[6mm] items-center justify-end rounded-[1.5mm] px-1.5 font-mono text-[10.5px] tabular-nums ${
+                                r.stock[k] ? IN_STOCK : OUT_OF_STOCK} ${p ? "font-bold" : "font-medium"}`}>
                               {catPrice(p)}
                             </span>
                           ))}

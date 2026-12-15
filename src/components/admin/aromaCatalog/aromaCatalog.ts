@@ -3,9 +3,18 @@
  * Fiyat Kataloğu; iki repoda birebir aynı dosya). Yalnızca admin: müşteri kiosk ekranında yoktur.
  *
  * Seçilen markaların görünür aromaları, seçilen şubenin 25/50/250 GR fiyatlarıyla, marka başlıkları altında
- * A4 sayfalarına dizilir. Fiyatı girilmemiş gramaj "—". "Stokta olmayanları gizle" açıkken o şubede hiç
- * gramajı olmayan aroma çıkar, stokta olmayan tek gramajın fiyatı da "—" olur (satılamaz).
+ * A4 sayfalarına dizilir. Fiyatı girilmemiş gramaj "—". Müşteri grubu: Perakende (şubenin kiosk fiyatı) ya da
+ * Kafe / Toptan (Tütün Fiyat Cetveli kademeleri, iki şubede aynı; hepsi KDV dahil). Her fiyat hücresi seçili
+ * şubedeki stoğu renkle söyler: yeşil = stokta, kırmızı = stokta yok. "Stokta olmayanları gizle" açıkken o
+ * şubede hiç gramajı olmayan aroma listeden çıkar.
  */
+
+export type CatTier = "RETAIL" | "CAFE" | "WHOLESALE";
+/** Seçicideki sıra ve adlar. */
+export const CAT_TIERS: { key: CatTier; name: string }[] = [
+  { key: "RETAIL", name: "Perakende" }, { key: "CAFE", name: "Kafe" }, { key: "WHOLESALE", name: "Toptan" },
+];
+export const tierName = (t: CatTier) => CAT_TIERS.find((x) => x.key === t)?.name ?? t;
 
 export interface CatBranch {
   slug: string;
@@ -29,6 +38,7 @@ export interface CatFlavor {
   visible?: boolean;
   stock: Record<string, Record<string, boolean> | undefined>;
   prices?: Record<string, Record<string, number | null> | undefined>;
+  tiers?: Record<string, Record<string, number | null> | undefined>;
 }
 
 export interface CatRow {
@@ -38,6 +48,8 @@ export interface CatRow {
   notes: string;
   /** `sizes` sırasıyla; null = "—". */
   prices: (number | null)[];
+  /** `sizes` sırasıyla: seçili şubede stokta mı (yeşil / kırmızı). */
+  stock: boolean[];
 }
 
 export interface CatSection {
@@ -50,6 +62,8 @@ export interface CatOptions {
   branch: string;
   sizes: number[];
   hideOutOfStock: boolean;
+  /** Varsayılan Perakende (şube fiyatı). */
+  tier?: CatTier;
 }
 
 /** Kataloğa girebilecek markalar: aktif olanlar, verilen sırayla (panelin marka sırası). */
@@ -63,13 +77,13 @@ export function buildCatalog(brands: CatBrand[], flavors: CatFlavor[], opts: Cat
     const stock = f.stock[opts.branch] ?? {};
     const inStock = (g: number) => !!stock[String(g)];
     if (opts.hideOutOfStock && !opts.sizes.some(inStock)) continue;
+    const tier = opts.tier ?? "RETAIL";
     const prices = opts.sizes.map((g) => {
-      const p = f.prices?.[opts.branch]?.[String(g)] ?? null;
-      if (opts.hideOutOfStock && !inStock(g)) return null;
+      const p = tier === "RETAIL" ? f.prices?.[opts.branch]?.[String(g)] : f.tiers?.[tier]?.[String(g)];
       return p && p > 0 ? p : null;
     });
     const rows = byBrand.get(f.brand_id) ?? [];
-    rows.push({ id: f.id, code: f.code, name: f.name_tr, notes: f.notes_tr, prices });
+    rows.push({ id: f.id, code: f.code, name: f.name_tr, notes: f.notes_tr, prices, stock: opts.sizes.map(inStock) });
     byBrand.set(f.brand_id, rows);
   }
   return catalogBrands(brands)
@@ -132,17 +146,17 @@ export function catPrice(value: number | null | undefined): string {
   return `${value.toLocaleString("tr-TR", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })} ₺`;
 }
 
-/** Kapak/sayfa başlığındaki koleksiyon adı: "Bahçelievler (BHS) · Adalya, Daim" ya da "… · Tüm Markalar". */
-export function catalogTitle(branch: CatBranch | undefined, brands: CatBrand[], pickedIds: Iterable<number>): string {
+/** Kapak/sayfa başlığındaki koleksiyon adı: "Bahçelievler (BHS) · Kafe · Adalya, Daim" ya da "… · Tüm Markalar". */
+export function catalogTitle(branch: CatBranch | undefined, brands: CatBrand[], pickedIds: Iterable<number>, tier: CatTier = "RETAIL"): string {
   const picked = new Set(pickedIds);
   const all = catalogBrands(brands);
   const names = all.filter((b) => picked.has(b.id)).map((b) => b.name);
   const which = names.length === all.length ? "Tüm Markalar" : names.length > 4 ? `${names.length} Marka` : names.join(", ");
-  return `${branch ? `${branch.name} (${branch.code})` : ""} · ${which}`;
+  return `${branch ? `${branch.name} (${branch.code})` : ""} · ${tierName(tier)} · ${which}`;
 }
 
-/** "Aroma Fiyat Listesi - BHS - Adalya, Daim - 15.12.2026" (uzantısız; dosya adına giremeyenler ayıklanır). */
+/** "Aroma Fiyat Listesi - BHS - Kafe - Adalya, Daim - 15.12.2026" (uzantısız; dosya adına giremeyenler ayıklanır). */
 export function catalogFileTitle(branch: CatBranch | undefined, collection: string, date: string): string {
-  const what = collection.split(" · ").slice(1).join(" · ");
+  const what = collection.split(" · ").slice(1).join(" - ");
   return `Aroma Fiyat Listesi - ${branch?.code ?? ""} - ${what} - ${date}`.replace(/[\\/:*?"<>|]+/g, "-");
 }

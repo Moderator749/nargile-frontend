@@ -57,13 +57,16 @@ test("prices: Turkish formats in, never '0 ₺' out", () => {
 
 test("scopedPrice: shared value, one branch, or mixed", () => {
   const p = { bahcelievler: { 25: 120, 50: null, 250: 900 }, esenyurt: { 25: 120, 50: 200, 250: 950 } };
-  assert.equal(scopedPrice(p, "both", 25), 120);
-  assert.equal(scopedPrice(p, "both", 50), "mixed");
-  assert.equal(scopedPrice(p, "esenyurt", 250), 950);
-  assert.equal(scopedPrice(p, "bahcelievler", 50), null);
+  const f = { prices: p, tiers: { CAFE: { 25: 110 }, WHOLESALE: {} } };
+  assert.equal(scopedPrice(f, "both", 25), 120);
+  assert.equal(scopedPrice(f, "both", 50), "mixed");
+  assert.equal(scopedPrice(f, "esenyurt", 250), 950);
+  assert.equal(scopedPrice(f, "bahcelievler", 50), null);
+  assert.equal(scopedPrice(f, "CAFE", 25), 110);
+  assert.equal(scopedPrice(f, "WHOLESALE", 25), null);
 });
 
-import { applyDraftAll, changeCount, draftPrice, draftStock, EMPTY_DRAFT, toBatch } from "./aromaKioskDraft.ts";
+import { applyDraftAll, applyDraftRules, changeCount, draftPrice, draftRule, draftStock, draftTier, EMPTY_DRAFT, toBatch } from "./aromaKioskDraft.ts";
 import { guardedHref } from "./aromaKiosk.ts";
 
 const kf = (id, prices = { bahcelievler: { 25: 120, 50: null, 250: null }, esenyurt: { 25: 120, 50: null, 250: null } }) =>
@@ -98,6 +101,7 @@ test("draft: the batch body carries stock and prices together", () => {
   assert.deepEqual(toBatch(d), {
     stock: [{ flavor_id: 7, branch: "bahcelievler", size: 250, in_stock: false }],
     prices: [{ flavor_id: 7, branch: "esenyurt", size: 50, price: 99.5 }],
+    tiers: [], rules: [],
   });
 });
 
@@ -113,4 +117,18 @@ test("guardedHref: only same-tab, same-site navigation away from this page", () 
   assert.equal(guardedHref({ href: "/admin/aroma-kiosk#x" }, click, here), null);
   assert.equal(guardedHref({ href: "/export.csv", hasDownload: true }, click, here), null);
   assert.equal(guardedHref({ href: "/admin/orders" }, { ...click, defaultPrevented: true }, here), null);
+});
+
+test("draft: tier prices and cetvel rules count once each and ride the batch", () => {
+  const f = { ...kf(1), tiers: { CAFE: { 25: 100 }, WHOLESALE: {} } };
+  let d = draftTier(EMPTY_DRAFT, f, "CAFE", 25, 110);
+  assert.equal(draftTier(d, f, "CAFE", 25, 100)["t:1:CAFE:25"], undefined);   // back to saved: gone
+  const rule = { cost: "100", vat_mode: "EXCL", vat_rate: 20, wholesale_pct: "10", cafe_pct: "10", retail_pct: "20" };
+  d = draftRule(d, null, 5, 25, rule);
+  assert.equal(changeCount(d), 2);
+  assert.deepEqual(applyDraftAll([f], d)[0].tiers.CAFE, { 25: 110 });
+  assert.deepEqual(applyDraftRules([], d), [{ ...rule, brand_id: 5, size: 25 }]);
+  assert.deepEqual(toBatch(d).tiers, [{ flavor_id: 1, tier: "CAFE", size: 25, price: 110 }]);
+  assert.deepEqual(toBatch(d).rules, [{ brand_id: 5, size: 25, rule }]);
+  assert.deepEqual(draftRule(d, rule, 5, 25, { ...rule }), { "t:1:CAFE:25": d["t:1:CAFE:25"] });   // same as saved: dropped
 });

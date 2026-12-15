@@ -8,21 +8,44 @@
 export type DraftBranch = "bahcelievler" | "esenyurt";
 export const DRAFT_BRANCHES: DraftBranch[] = ["bahcelievler", "esenyurt"];
 
+export type DraftTier = "WHOLESALE" | "CAFE";
+
 export interface DraftFlavor {
   id: number;
   stock: Record<string, Record<string, boolean> | undefined>;
   prices?: Record<string, Record<string, number | null> | undefined>;
+  /** Toptan / Kafe (KDV dahil, iki şubede aynı). Perakende = prices. */
+  tiers?: Record<string, Record<string, number | null> | undefined>;
+}
+
+/** Tütün Fiyat Cetveli kuralı, sunucunun beklediği biçimde (ondalık nokta). */
+export interface DraftRule {
+  cost: string;
+  vat_mode: "EXCL" | "INCL";
+  vat_rate: number;
+  wholesale_pct: string;
+  cafe_pct: string;
+  retail_pct: string;
+}
+
+export interface SavedRule extends DraftRule {
+  brand_id: number;
+  size: number;
 }
 
 export type DraftEntry =
   | { kind: "stock"; flavorId: number; branch: DraftBranch; size: number; value: boolean }
-  | { kind: "price"; flavorId: number; branch: DraftBranch; size: number; value: number | null };
+  | { kind: "price"; flavorId: number; branch: DraftBranch; size: number; value: number | null }
+  | { kind: "tier"; flavorId: number; tier: DraftTier; size: number; value: number | null }
+  | { kind: "rule"; flavorId?: undefined; brandId: number; size: number; value: DraftRule | null };
 
 export type Draft = Record<string, DraftEntry>;
 export const EMPTY_DRAFT: Draft = {};
 
 const stockKey = (id: number, branch: string, size: number) => `s:${id}:${branch}:${size}`;
 const priceKey = (id: number, branch: string, size: number) => `p:${id}:${branch}:${size}`;
+const tierKey = (id: number, tier: string, size: number) => `t:${id}:${tier}:${size}`;
+const ruleKey = (brandId: number, size: number) => `r:${brandId}:${size}`;
 
 const savedStock = (f: DraftFlavor, branch: string, size: number) => !!f.stock[branch]?.[String(size)];
 const savedPrice = (f: DraftFlavor, branch: string, size: number) => f.prices?.[branch]?.[String(size)] ?? null;
@@ -48,26 +71,69 @@ export function draftPrice(draft: Draft, f: DraftFlavor, branches: DraftBranch[]
   return next;
 }
 
+/** Bir aromanın Toptan/Kafe fiyatını taslağa yaz; 0 = kaldır. */
+export function draftTier(draft: Draft, f: DraftFlavor, tier: DraftTier, size: number, value: number | null): Draft {
+  const v = value === 0 ? null : value;
+  const key = tierKey(f.id, tier, size);
+  const next = { ...draft };
+  if ((f.tiers?.[tier]?.[String(size)] ?? null) === v) delete next[key];
+  else next[key] = { kind: "tier", flavorId: f.id, tier, size, value: v };
+  return next;
+}
+
+const sameRule = (a: DraftRule | null, b: DraftRule | null) =>
+  JSON.stringify(a && [a.cost, a.vat_mode, a.vat_rate, a.wholesale_pct, a.cafe_pct, a.retail_pct]) ===
+  JSON.stringify(b && [b.cost, b.vat_mode, b.vat_rate, b.wholesale_pct, b.cafe_pct, b.retail_pct]);
+
+/** Marka × gramaj cetvel kuralını taslağa yaz (null = sil); kayıtlıyla aynıysa taslaktan çıkar. */
+export function draftRule(draft: Draft, saved: DraftRule | null, brandId: number, size: number, rule: DraftRule | null): Draft {
+  const key = ruleKey(brandId, size);
+  const next = { ...draft };
+  if (sameRule(saved, rule)) delete next[key];
+  else next[key] = { kind: "rule", brandId, size, value: rule };
+  return next;
+}
+
+/** Taslak uygulanmış kural listesi (silinen düşer, yeni eklenir). */
+export function applyDraftRules<R extends SavedRule>(rules: R[], draft: Draft): SavedRule[] {
+  const out = new Map<string, SavedRule>(rules.map((r) => [ruleKey(r.brand_id, r.size), r]));
+  for (const e of Object.values(draft)) {
+    if (e.kind !== "rule") continue;
+    if (e.value === null) out.delete(ruleKey(e.brandId, e.size));
+    else out.set(ruleKey(e.brandId, e.size), { ...e.value, brand_id: e.brandId, size: e.size });
+  }
+  return [...out.values()];
+}
+
+export const isDirtyRule = (draft: Draft, brandId: number, size: number) => ruleKey(brandId, size) in draft;
+export const isDirtyTier = (draft: Draft, id: number, tier: string, size: number) => tierKey(id, tier, size) in draft;
+
 /** Taslak uygulanmış aroma (ekranda görünen hâl; kaydedince de veri bu olur). */
 export function applyDraft<F extends DraftFlavor>(f: F, draft: Draft): F {
   let stock: DraftFlavor["stock"] | null = null;
   let prices: NonNullable<DraftFlavor["prices"]> | null = null;
+  let tiers: NonNullable<DraftFlavor["tiers"]> | null = null;
   for (const e of Object.values(draft)) {
-    if (e.flavorId !== f.id) continue;
+    if (e.kind === "rule" || e.flavorId !== f.id) continue;
     if (e.kind === "stock") {
       stock ??= { ...f.stock };
       stock[e.branch] = { ...(stock[e.branch] ?? {}), [String(e.size)]: e.value };
-    } else {
+    } else if (e.kind === "price") {
       prices ??= { ...(f.prices ?? {}) };
       prices[e.branch] = { ...(prices[e.branch] ?? {}), [String(e.size)]: e.value };
+    } else {
+      tiers ??= { ...(f.tiers ?? {}) };
+      tiers[e.tier] = { ...(tiers[e.tier] ?? {}), [String(e.size)]: e.value };
     }
   }
-  return stock || prices ? { ...f, ...(stock ? { stock } : {}), ...(prices ? { prices } : {}) } : f;
+  return stock || prices || tiers
+    ? { ...f, ...(stock ? { stock } : {}), ...(prices ? { prices } : {}), ...(tiers ? { tiers } : {}) }
+    : f;
 }
 
 export function applyDraftAll<F extends DraftFlavor>(flavors: F[], draft: Draft): F[] {
   if (!Object.keys(draft).length) return flavors;
-  const touched = new Set(Object.values(draft).map((e) => e.flavorId));
+  const touched = dirtyFlavorIds(draft);
   return flavors.map((f) => (touched.has(f.id) ? applyDraft(f, draft) : f));
 }
 
@@ -79,8 +145,8 @@ export function changeCount(draft: Draft): number {
   const priceCells = new Set<string>();
   let n = 0;
   for (const e of Object.values(draft)) {
-    if (e.kind === "stock") n += 1;
-    else priceCells.add(`${e.flavorId}:${e.size}`);
+    if (e.kind === "price") priceCells.add(`${e.flavorId}:${e.size}`);
+    else n += 1;                                     // stok anahtarı, kademe fiyatı, cetvel kuralı
   }
   return n + priceCells.size;
 }
@@ -88,7 +154,8 @@ export function changeCount(draft: Draft): number {
 export const isDirtyStock = (draft: Draft, id: number, branch: string, size: number) => stockKey(id, branch, size) in draft;
 export const isDirtyPrice = (draft: Draft, id: number, branches: string[], size: number) =>
   branches.some((b) => priceKey(id, b, size) in draft);
-export const dirtyFlavorIds = (draft: Draft) => new Set(Object.values(draft).map((e) => e.flavorId));
+export const dirtyFlavorIds = (draft: Draft) =>
+  new Set(Object.values(draft).flatMap((e) => (e.kind === "rule" ? [] : [e.flavorId])));
 
 /** POST …/batch gövdesi. */
 export function toBatch(draft: Draft) {
@@ -98,6 +165,10 @@ export function toBatch(draft: Draft) {
       ? [{ flavor_id: e.flavorId, branch: e.branch, size: e.size, in_stock: e.value }] : []),
     prices: entries.flatMap((e) => e.kind === "price"
       ? [{ flavor_id: e.flavorId, branch: e.branch, size: e.size, price: e.value }] : []),
+    tiers: entries.flatMap((e) => e.kind === "tier"
+      ? [{ flavor_id: e.flavorId, tier: e.tier, size: e.size, price: e.value }] : []),
+    rules: entries.flatMap((e) => e.kind === "rule"
+      ? [{ brand_id: e.brandId, size: e.size, rule: e.value }] : []),
   };
 }
 

@@ -42,7 +42,12 @@ export function matchesQuery(f: FlavorLike, query: string, brandName = ""): bool
 // ── prices (₺) ───────────────────────────────────────────────────────────────
 
 /** "both" = the same price at both branches; or one branch. */
-export type PriceScope = "both" | "bahcelievler" | "esenyurt";
+/** Perakende (both = the same at both branches, or one branch) or a Toptan / Kafe tier. */
+export type PriceScope = "both" | "bahcelievler" | "esenyurt" | "WHOLESALE" | "CAFE";
+export const isTierScope = (s: PriceScope): s is "WHOLESALE" | "CAFE" => s === "WHOLESALE" || s === "CAFE";
+export const SCOPE_LABEL: Record<PriceScope, string> = {
+  both: "Perakende · ortak", bahcelievler: "Perakende · BHS", esenyurt: "Perakende · ESN", WHOLESALE: "Toptan", CAFE: "Kafe",
+};
 
 /** 1250 → "1.250 ₺", 122.5 → "122,50 ₺"; no price / 0 → "—" (never "0 ₺"). */
 export function formatPrice(value: number | null | undefined): string {
@@ -63,8 +68,12 @@ export function parsePrice(raw: string): number | null | undefined {
 type PriceGrid = Record<string, Record<string, number | null> | undefined>;
 
 /** The value in scope: one branch's; for "both", the shared price or "mixed" when they differ. */
-export function scopedPrice(prices: PriceGrid, scope: PriceScope, size: number): number | null | "mixed" {
+export function scopedPrice(
+  flavor: { prices?: PriceGrid; tiers?: PriceGrid }, scope: PriceScope, size: number,
+): number | null | "mixed" {
   const k = String(size);
+  if (isTierScope(scope)) return flavor.tiers?.[scope]?.[k] ?? null;
+  const prices = flavor.prices ?? {};
   if (scope !== "both") return prices[scope]?.[k] ?? null;
   const a = prices.bahcelievler?.[k] ?? null;
   const b = prices.esenyurt?.[k] ?? null;

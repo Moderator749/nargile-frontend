@@ -1096,6 +1096,19 @@ export interface KioskFlavor {
   stock: KioskStockGrid;
   /** branch → size → ₺ (null = no price yet) */
   prices: KioskPriceGrid;
+  /** Toptan / Kafe (VAT included, the same at both branches) — Tütün Fiyat Cetveli. */
+  tiers?: Record<"WHOLESALE" | "CAFE", Record<string, number | null>>;
+}
+
+export interface KioskRule {
+  brand_id: number;
+  size: number;
+  cost: string;
+  vat_mode: "EXCL" | "INCL";
+  vat_rate: number;
+  wholesale_pct: string;
+  cafe_pct: string;
+  retail_pct: string;
 }
 
 export type KioskPriceGrid = Record<KioskBranchSlug, Record<string, number | null>>;
@@ -1105,6 +1118,7 @@ export interface KioskCatalog {
   sizes: number[];
   brands: { id: number; slug: string; name: string; active: boolean; logo?: string | null; logo_url?: string | null }[];
   flavors: KioskFlavor[];
+  rules?: KioskRule[];
 }
 
 export async function adminKioskStatus(signal?: AbortSignal): Promise<{ configured: boolean; panel_url: string }> {
@@ -1134,7 +1148,14 @@ export async function adminKioskBulkPrice(body: {
 export async function adminKioskBatch(body: {
   stock: { flavor_id: number; branch: KioskBranchSlug; size: number; in_stock: boolean }[];
   prices: { flavor_id: number; branch: KioskBranchSlug; size: number; price: number | null }[];
-}): Promise<{ stock: number; prices: number; flavors: Record<string, { stock: KioskStockGrid; prices: KioskPriceGrid }> }> {
+  tiers: { flavor_id: number; tier: "WHOLESALE" | "CAFE"; size: number; price: number | null }[];
+  rules: { brand_id: number; size: number; rule: Omit<KioskRule, "brand_id" | "size"> | null }[];
+}): Promise<{
+  stock: number;
+  prices: number;
+  flavors: Record<string, { stock: KioskStockGrid; prices: KioskPriceGrid; tiers?: KioskFlavor["tiers"] }>;
+  rule_list?: KioskRule[];
+}> {
   const { data } = await api.post("/admin/aroma-kiosk/batch", body);
   return data;
 }
