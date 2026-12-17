@@ -1260,6 +1260,8 @@ export interface AdminOrderItem extends OrderItem {
 export interface AdminOrder extends Omit<Order, "items"> {
   /** "Şube / Test": a branch's or test account's order — no online stock, out of the reports. */
   exclude_from_stock_and_reports?: boolean;
+  /** The order's group (the price list it was charged from); Perakende when none. */
+  customer_segment?: SegmentType;
   customer_email: string;
   customer_name: string | null;
   customer_phone: string | null;

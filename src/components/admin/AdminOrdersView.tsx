@@ -21,6 +21,7 @@ import { StatusBadge } from "@/components/orders/StatusBadge";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { ADMIN_PAGE_SIZE, adminListOrders, adminOrderStatusCounts, type OrderKind } from "@/lib/adminApi";
+import { segmentPill } from "@/lib/orderSegment";
 import { getApiErrorMessage } from "@/lib/errors";
 import { formatDate, formatMoney } from "@/lib/format";
 import { orderNetTotal } from "@/lib/ordersApi";
@@ -109,6 +110,26 @@ export function BranchFlag() {
     >
       <Store className="h-3 w-3" aria-hidden /> Şube / Test
     </span>
+  );
+}
+
+/** The order's group (Perakende / Kafe / Toptan / Bayi), beside "Şube / Test". */
+function SegmentFlag({ code }: { code: AdminOrder["customer_segment"] }) {
+  const pill = segmentPill(code);
+  return (
+    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${pill.tone}`} title="Müşteri grubu">
+      {pill.label}
+    </span>
+  );
+}
+
+/** The group pill and, for a branch's or test account's order, its flag: one wrapping row. */
+function OrderFlags({ order }: { order: AdminOrder }) {
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-1">
+      <SegmentFlag code={order.customer_segment} />
+      {order.exclude_from_stock_and_reports && <BranchFlag />}
+    </div>
   );
 }
 
@@ -593,11 +614,7 @@ export function AdminOrdersView() {
                               <IstanbulFlag />
                             </div>
                           )}
-                          {o.exclude_from_stock_and_reports && (
-                            <div className="mt-1.5 flex">
-                              <BranchFlag />
-                            </div>
-                          )}
+                          <OrderFlags order={o} />
                         </td>
                         <td className="px-3 py-3 align-top">
                           <p className="truncate font-medium">{o.customer_name || o.shipping_address?.full_name || "—"}</p>
@@ -674,6 +691,7 @@ export function AdminOrdersView() {
                             {o.customer_name || o.customer_email} · {formatDate(o.created_at)}
                           </p>
                           <AddressLine order={o} />
+                          <OrderFlags order={o} />
                         </div>
                         <StatusBadge status={paymentStatus(o.status)} />
                       </div>
