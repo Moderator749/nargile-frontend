@@ -27,3 +27,12 @@ test("each pick knows its page and row", () => {
   assert.deepEqual(curatedSlot(15), { page: 2, row: 1 });
   assert.deepEqual(curatedSlot(29), { page: 2, row: 3 });
 });
+
+test("a page splits into rows of five for the phone, never an empty row", () => {
+  const page = Array.from({ length: 15 }, (_, i) => i);
+  assert.deepEqual(curatedPages(page, 5), [page.slice(0, 5), page.slice(5, 10), page.slice(10, 15)]);
+  // Page 2 of 22 picks: seven left, so two rows (5 + 2), no third.
+  const second = curatedPages(Array.from({ length: 22 }, (_, i) => i))[1];
+  assert.deepEqual(curatedPages(second, 5).map((row) => row.length), [5, 2]);
+  assert.deepEqual(curatedPages([], 5), []);
+});

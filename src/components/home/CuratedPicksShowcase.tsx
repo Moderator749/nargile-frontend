@@ -8,7 +8,7 @@ import { ProductList } from "@/components/catalog/ProductListContext";
 import { FreeShippingPerk } from "@/components/home/FreeShippingPerk";
 import { useMessages } from "@/components/i18n/LocaleProvider";
 import { useOwnPrices } from "@/hooks/useOwnPrices";
-import { CURATED_PAGE_SIZE, curatedPages } from "@/lib/curatedPicks";
+import { CURATED_PAGE_SIZE, CURATED_PER_ROW, curatedPages } from "@/lib/curatedPicks";
 import { homeMessages } from "@/lib/i18n/messages/home";
 import { PAGE_CONTAINER } from "@/lib/layout";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -24,7 +24,8 @@ const ARROW =
 /**
  * "Sizin İçin Seçtiklerimiz": the products the admin picked in "Ana Sayfa
  * Düzenleme", in their order, as a grid of the catalog's own cards — three rows
- * of five on a desktop (15), four/three/two across on narrower screens — with
+ * of five on a desktop (15), four/three across on narrower screens; on a phone
+ * three sideways-scrolling rows of five (two cards in view) — with
  * the free-shipping van (`FreeShippingPerk`) at the right of the heading. More
  * than fifteen picked: the arrows under the grid turn the page, fifteen at a
  * time (`lib/curatedPicks`); fifteen or fewer, no arrows.
@@ -88,26 +89,39 @@ export function CuratedPicksShowcase({
         </div>
 
         <ProductList id="sectiklerimiz" name="Ana sayfa: sectiklerimiz">
-          <ul className="grid w-full grid-cols-2 gap-4 pt-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {pages[current].map((listed, i) => {
-              // A signed-in visitor's own copy, once it is in; its price is theirs.
-              const product = mine?.get(listed.id) ?? listed;
-              return (
-                <li key={listed.id} className="flex min-w-0 flex-col">
-                  <div className="flex w-full flex-1 flex-col [&>article]:flex-1">
-                    <ProductCard
-                      index={current * CURATED_PAGE_SIZE + i}
-                      product={product}
-                      category={product.category_id != null ? categoryById.get(product.category_id) : undefined}
-                      isLoggedIn={hydrated && !!token}
-                      publicPrices={!mine}
-                      pricesPending={hydrated && !!token && !mine}
-                    />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          {/* A phone: the page as up to three rows of five (1–5, 6–10, 11–15),
+              each its own sideways scroller — two cards in view and the edge
+              of the third, so it reads as swipeable. From `md` each row steps
+              aside (`md:contents`) and every card is a cell of one grid: five
+              across, three rows on a desktop, as before. Keyed by page, so a
+              turned page starts each row at its first card. */}
+          <div className="flex flex-col gap-5 pt-2 md:grid md:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+            {curatedPages(pages[current], CURATED_PER_ROW).map((row, r) => (
+              <ul
+                key={`${current}-${r}`}
+                className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 md:contents [&::-webkit-scrollbar]:hidden"
+              >
+                {row.map((listed, i) => {
+                  // A signed-in visitor's own copy, once it is in; its price is theirs.
+                  const product = mine?.get(listed.id) ?? listed;
+                  return (
+                    <li key={listed.id} className="flex w-[44%] min-w-0 shrink-0 snap-start flex-col md:w-auto">
+                      <div className="flex w-full flex-1 flex-col [&>article]:flex-1">
+                        <ProductCard
+                          index={current * CURATED_PAGE_SIZE + r * CURATED_PER_ROW + i}
+                          product={product}
+                          category={product.category_id != null ? categoryById.get(product.category_id) : undefined}
+                          isLoggedIn={hydrated && !!token}
+                          publicPrices={!mine}
+                          pricesPending={hydrated && !!token && !mine}
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            ))}
+          </div>
         </ProductList>
 
         {pages.length > 1 && (
