@@ -6,11 +6,11 @@ import { ImageOff, Loader2, Plus, Search, X } from "lucide-react";
 import { SortableList } from "@/components/admin/SortableList";
 import { adminListProductsPage } from "@/lib/adminApi";
 import { fetchProductsByIds } from "@/lib/catalogApi";
+import { CURATED_MAX, CURATED_PAGE_SIZE, CURATED_PER_ROW, curatedSlot } from "@/lib/curatedPicks";
 import { getApiErrorMessage } from "@/lib/errors";
 
-/** The server's bound (app.schemas.homepage.PICKS_MAX), and the row's sweet spot. */
-export const CURATED_MAX = 20;
-const CURATED_SUGGESTED = 15;
+/** One full page: three rows of five on the homepage. */
+const CURATED_SUGGESTED = CURATED_PAGE_SIZE;
 const DEBOUNCE_MS = 300;
 const RESULTS = 8;
 
@@ -38,8 +38,10 @@ function Thumb({ src }: { src: string | null }) {
 }
 
 /**
- * "Sizin İçin Seçtiklerimiz"'s products: search the catalogue, add up to 20,
- * drag them into the order the row shows them, take any out. Only the ids are
+ * "Sizin İçin Seçtiklerimiz"'s products: search the catalogue, add up to 30,
+ * drag them into the order the grid shows them, take any out. The homepage
+ * shows them three rows of five (15) a page; the list marks where each row and
+ * page begins, so staff see which products fill rows 2 and 3 and page 2. Only the ids are
  * stored (the homepage document); the names and photos are looked up here.
  * A picked product that is no longer on the storefront — unpublished or
  * deleted — is listed as such: the row skips it until it is back or removed.
@@ -176,7 +178,8 @@ export function CuratedProductsPicker({ ids, onChange }: { ids: string[]; onChan
           }`}
         >
           {ids.length} / {CURATED_MAX}
-          {ids.length > 0 && ids.length < CURATED_SUGGESTED && ` · ${CURATED_SUGGESTED}–${CURATED_MAX} önerilir`}
+          {ids.length > 0 && ids.length < CURATED_SUGGESTED && ` · 3 satır × 5 için ${CURATED_SUGGESTED} önerilir`}
+          {ids.length > CURATED_SUGGESTED && ` · ${CURATED_SUGGESTED}'ten sonrası oklarla 2. sayfada`}
         </p>
       </div>
 
@@ -194,8 +197,22 @@ export function CuratedProductsPicker({ ids, onChange }: { ids: string[]; onChan
           renderItem={(row, handle, index) => {
             const card = cards[row.id];
             const missing = resolved && !card;
+            const slot = curatedSlot(index);
+            // The first pick of each homepage row: a label over it.
+            const rowStart = index % CURATED_PER_ROW === 0;
             return (
-              <div className="flex items-center gap-3 bg-white px-2 py-2 dark:bg-zinc-950">
+              <div className="bg-white dark:bg-zinc-950">
+              {rowStart && (
+                <p
+                  className={`px-3 pt-2 text-[10px] font-semibold uppercase tracking-wide ${
+                    slot.page > 1 ? "text-amber-700 dark:text-amber-300" : "text-slate-400 dark:text-zinc-500"
+                  }`}
+                >
+                  {slot.page > 1 ? `Sayfa ${slot.page} · ` : ""}
+                  {slot.row}. satır
+                </p>
+              )}
+              <div className="flex items-center gap-3 px-2 py-2">
                 {handle}
                 <span className="w-5 shrink-0 text-center text-xs tabular-nums text-slate-400">{index + 1}</span>
                 <Thumb src={card?.image ?? null} />
@@ -215,6 +232,7 @@ export function CuratedProductsPicker({ ids, onChange }: { ids: string[]; onChan
                 >
                   <X className="h-4 w-4" aria-hidden />
                 </button>
+              </div>
               </div>
             );
           }}

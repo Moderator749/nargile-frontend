@@ -26,7 +26,7 @@ export const SECTION_LABELS: Record<keyof HomeSections, { title: string; hint: s
   hero: { title: "Hero Slider & Sol Kategori Menüsü", hint: "Sayfanın üstündeki kayan bant ve yanındaki kategori sütunu. Hep en üstte." },
   perks: { title: "Avantaj Çubuğu", hint: "Taksit, sepette indirim ve havale indirimi satırı." },
   brands_top: { title: "Markalar Şeridi (üst)", hint: "Avantaj çubuğunun altındaki kayan marka adları." },
-  picks: { title: "Sizin İçin Seçtiklerimiz", hint: "Elle seçilen 15–20 ürünlük satır ve ücretsiz kargo notu." },
+  picks: { title: "Sizin İçin Seçtiklerimiz", hint: "Elle seçilen 3 satır × 5 (15) ürünlük ızgara ve ücretsiz kargo notu." },
   tabs: { title: "Çok Satanlar & Yeni Gelenler", hint: "Çok satanlar ve yeni gelenler sekmeli ürün satırı; kendiliğinden dolar." },
   lules: { title: "Lüle Alırken Kararsız Kalacaksınız", hint: "Lüle ürün satırı ve kurye ayrıcalığı." },
   sultanpuan: { title: "SultanPuan Bandı", hint: "%10 SultanPuan kartı ve ürünleri; program kapalıyken görünmez." },

@@ -643,18 +643,20 @@ export function AdminOrdersView() {
             </table>
             </div>
 
-            {/* Mobile cards */}
-            <ul className="divide-y divide-slate-100 md:hidden dark:divide-white/5">
+            {/* Mobile cards: each order framed in the brand red on its own
+                white card, a clear gap between them, so on a phone one order
+                never runs into the next. An opened card's frame is heavier. */}
+            <ul className="space-y-4 p-3 md:hidden">
               {current.orders.map((o) => {
                 const expanded = open.has(o.id);
                 return (
                   <li
                     key={o.id}
-                    className={
+                    className={`overflow-hidden rounded-xl bg-white dark:bg-zinc-900 ${
                       expanded
-                        ? "mx-2 my-3 overflow-hidden rounded-xl border-2 border-red-600 shadow-md shadow-red-600/10"
-                        : undefined
-                    }
+                        ? "border-2 border-red-600 shadow-md shadow-red-600/15"
+                        : "border-[1.5px] border-red-500 shadow-sm shadow-red-600/10 dark:border-red-500/80"
+                    }`}
                   >
                     <div className={`space-y-3 p-4 ${o.shipping_method === "ISTANBUL_FREE" ? "bg-sky-50/70 dark:bg-sky-500/5" : ""}`}>
                       {o.shipping_method === "ISTANBUL_FREE" && <IstanbulFlag />}

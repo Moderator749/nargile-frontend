@@ -96,7 +96,7 @@ const EDITORS: Record<
   },
   picks: {
     title: "Sizin İçin Seçtiklerimiz",
-    hint: "Seçili ürünler (15–20), başlık ve ücretsiz kargo notu; altta Çok Satanlar & Yeni Gelenler bölümünün yazıları.",
+    hint: "Seçili ürünler (3 satır × 5 = 15, en fazla 30), başlık ve ücretsiz kargo notu; altta Çok Satanlar & Yeni Gelenler bölümünün yazıları.",
     doc: "picks",
     sections: ["picks", "tabs"],
     size: "lg",

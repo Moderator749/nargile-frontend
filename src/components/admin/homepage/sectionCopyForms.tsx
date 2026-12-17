@@ -119,7 +119,7 @@ export function PicksForm({ value, set }: { value: Homepage["picks"]; set: Set<"
     <div className="space-y-6">
       <Panel
         title="Seçili ürünler"
-        hint="Satırda gösterilecek 15–20 ürün; tutamaçtan sürükleyerek sıralayın. Yayında olmayan ya da silinen ürün satırda gösterilmez."
+        hint="Ana sayfada 3 satır × 5 = 15 ürün gösterilir (15'ten fazlası oklarla 2. sayfada, en fazla 30); tutamaçtan sürükleyerek sıralayın. Yayında olmayan ya da silinen ürün gösterilmez."
       >
         <CuratedProductsPicker ids={value.products} onChange={(products) => set({ ...value, products })} />
       </Panel>

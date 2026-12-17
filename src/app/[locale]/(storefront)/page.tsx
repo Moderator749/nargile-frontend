@@ -17,6 +17,7 @@ import { KumbaraShowcase } from "@/components/home/KumbaraShowcase";
 import { LuleShowcase } from "@/components/home/LuleShowcase";
 import { SeoIntro } from "@/components/home/SeoIntro";
 import { StorePerks } from "@/components/home/StorePerks";
+import { CURATED_MAX, CURATED_PAGE_SIZE } from "@/lib/curatedPicks";
 import { advantageSources } from "@/lib/storeAdvantages";
 import { SultanPuanShowcase } from "@/components/home/SultanPuanShowcase";
 import { CategorySidebar } from "@/components/layout/CategorySidebar";
@@ -71,8 +72,6 @@ const PICKS_COUNT = 10;
 /** "Lüle Alırken Kararsız Kalacaksınız": this category's products, as the row under the picks. */
 const LULE_CATEGORY_SLUG = "luleler";
 
-/** "Sizin İçin Seçtiklerimiz": the admin's picks (at most this many); without any, as many of the house's own. */
-const CURATED_MAX = 20;
 const LULE_COUNT = 10;
 
 /** "Kumbara 20.000 TL": this category's products, in the band above the deals. */
@@ -339,13 +338,13 @@ export default async function HomePage() {
   // the brand rows — and failing those the automatic lists, so the section is
   // never empty on a fresh shop.
   const chosen = showable(forCards(fullCurated), CURATED_MAX);
-  const house = showable(ready, CURATED_MAX);
+  const house = showable(ready, CURATED_PAGE_SIZE);
   const curated =
     chosen.length > 0
       ? chosen
       : house.length > 0
         ? house
-        : [...new Map([...picks.bestsellers, ...picks.newest].map((p) => [p.id, p])).values()].slice(0, CURATED_MAX);
+        : [...new Map([...picks.bestsellers, ...picks.newest].map((p) => [p.id, p])).values()].slice(0, CURATED_PAGE_SIZE);
 
   // The homepage's sections between the hero and the footer, by id. The page
   // shows them in `home.order` (the admin's, else lib/homeBlocks' default), so
@@ -357,7 +356,7 @@ export default async function HomePage() {
     // once, in the other ticker ("brands").
     brands_top: () =>
       phones("brand_ticker", <BrandTicker brands={ticker} decorative className="pb-2 pt-4 sm:pt-5" />),
-    // "Sizin İçin Seçtiklerimiz": the admin's picks, one row that slides sideways.
+    // "Sizin İçin Seçtiklerimiz": the admin's picks, three rows of five a page.
     picks: () => <CuratedPicksShowcase products={curated} categories={allCategories} copy={home.picks} />,
     // "Çok Satanlar & Yeni Gelenler": the two automatic lists behind tabs, over the deals.
     tabs: () => phones("tabs", <FeaturedProductsShowcase lists={picks} categories={allCategories} copy={home.picks} />),
