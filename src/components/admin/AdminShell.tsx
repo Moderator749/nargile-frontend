@@ -24,13 +24,14 @@ import {
   Landmark,
   RotateCcw,
   Tablet,
-  type LucideIcon, Handshake, MessageSquareText, BookOpenText } from "lucide-react";
+  type LucideIcon, Handshake, MessageSquareText, BookOpenText, Bell } from "lucide-react";
 
 import { OrderAlerts } from "@/components/admin/OrderAlerts";
 import { SortableList } from "@/components/admin/SortableList";
 import { StaffHome } from "@/components/admin/team/StaffHome";
 import { TeamChannel } from "@/components/admin/team/TeamChannel";
 import { fetchMe } from "@/lib/authApi";
+import { PENDING_CHANGED_EVENT, adminPendingNotificationCount } from "@/lib/notificationsApi";
 import { applySavedOrder, isDefaultOrder } from "@/lib/savedOrder";
 import { markInternalTraffic } from "@/lib/consent";
 import { isAdminRole, isTeamRole } from "@/lib/roles";
@@ -48,6 +49,8 @@ interface NavItem {
   children?: NavItem[];
   /** Offered to the Sistem Yöneticisi only (the server holds the same line). */
   superadmin?: true;
+  /** A count beside the label: "Bildirimler"' automatic drafts waiting for approval. */
+  badge?: "notifications";
 }
 
 const NAV: NavItem[] = [
@@ -83,6 +86,7 @@ const NAV: NavItem[] = [
   },
   // The special-day strip and the landing popup.
   { href: "/admin/banner", label: "Duyurular", icon: Megaphone },
+  { href: "/admin/bildirimler", label: "Bildirimler", icon: Bell, badge: "notifications" },
   // Bulk SMS / e-mail and the log of everything sent.
   { href: "/admin/communications", label: "SMS & Mail", icon: MessagesSquare },
   // Every threshold the checkout applies, the İstanbul delivery limit included
@@ -148,6 +152,22 @@ function AdminNav({
   // the session), so the saved order is read from the first render.
   const [order, setOrder] = useState<string[]>(() => (typeof window === "undefined" ? DEFAULT_NAV_ORDER : readNavOrder()));
   const items = order.flatMap((href) => NAV_BY_HREF.get(href) ?? []).filter((item) => superadmin || !item.superadmin);
+  // "Bildirimler": automatic drafts waiting, asked on opening the panel and
+  // again whenever the page changes the queue.
+  const [pendingNotifications, setPendingNotifications] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      adminPendingNotificationCount()
+        .then((n) => alive && setPendingNotifications(n))
+        .catch(() => undefined);
+    void load();
+    window.addEventListener(PENDING_CHANGED_EVENT, load);
+    return () => {
+      alive = false;
+      window.removeEventListener(PENDING_CHANGED_EVENT, load);
+    };
+  }, []);
 
   function reorder(next: NavItem[]) {
     // An entry this account is not offered keeps its place in the saved order.
@@ -163,7 +183,8 @@ function AdminNav({
   }
 
   const link = (item: NavItem, sub: boolean) => {
-    const { href, label, icon: Icon, exact, also } = item;
+    const { href, label, icon: Icon, exact, also, badge } = item;
+    const count = badge === "notifications" ? pendingNotifications : 0;
     const active = isActive(href, exact, also);
     return (
       <Link
@@ -185,6 +206,11 @@ function AdminNav({
           aria-hidden
         />
         {label}
+        {count > 0 && (
+          <span className="ms-auto rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white tabular-nums" aria-label={`${count} onay bekliyor`}>
+            {count > 99 ? "99+" : count}
+          </span>
+        )}
       </Link>
     );
   };

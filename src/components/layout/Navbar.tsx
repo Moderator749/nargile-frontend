@@ -17,6 +17,7 @@ import { SearchField } from "@/components/search/SearchField";
 import { UserMenu } from "@/components/layout/UserMenu";
 import { chromeMessages } from "@/lib/i18n/messages/layout";
 import { isTeamRole } from "@/lib/roles";
+import { useNotificationPolling } from "@/hooks/useNotificationPolling";
 import { useAuthStore } from "@/store/useAuthStore";
 import { selectCartCount, useCartStore } from "@/store/useCartStore";
 import { useCategoryDrawer } from "@/store/useCategoryDrawer";
@@ -71,6 +72,8 @@ export function Navbar({
   const t = useT();
   const m = useMessages(chromeMessages);
   const user = useAuthStore((s) => s.user);
+  // The unread notification count behind the account menu's badge (and the phone tab bar's).
+  useNotificationPolling();
   const cartCount = useCartStore(selectCartCount);
   const openDrawer = useCategoryDrawer((s) => s.setOpen);
   // Without its language: "/" is the homepage in every language.

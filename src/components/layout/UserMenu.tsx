@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, LayoutDashboard, LogOut, PackageSearch, UserRound } from "lucide-react";
+import { Bell, ChevronDown, LayoutDashboard, LogOut, PackageSearch, UserRound } from "lucide-react";
 
 import Link from "@/components/i18n/Link";
 import { useMessages, useT } from "@/components/i18n/LocaleProvider";
 import { chromeMessages } from "@/lib/i18n/messages/layout";
+import { badgeText } from "@/lib/notificationDisplay";
 import { isTeamRole } from "@/lib/roles";
 import { useAuthStore } from "@/store/useAuthStore";
+import { useNotifications } from "@/store/useNotifications";
 import type { User } from "@/types";
 
 const itemClass =
@@ -16,8 +18,9 @@ const itemClass =
 /**
  * Who is signed in, and what they can do about it.
  *
- * The name is the handle: it opens a card with the two places an account goes
- * — their profile and their orders — and the way out. Logging out used to be a
+ * The name is the handle: it opens a card with the places an account goes
+ * — their profile, their notifications (with the unread count, also shown as a
+ * red counter on the button) and their orders — and the way out. Logging out used to be a
  * bare arrow beside the name, one slip away from ending a session somebody was
  * in the middle of using; behind this it takes a deliberate second click.
  *
@@ -29,6 +32,9 @@ export function UserMenu({ user }: { user: User }) {
   const t = useT();
   const m = useMessages(chromeMessages);
   const [open, setOpen] = useState(false);
+  // Unread notifications: a red counter on the button and beside "Bildirimler".
+  const unread = useNotifications((s) => s.unread);
+  const badge = user.is_guest ? null : badgeText(unread);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
@@ -59,9 +65,20 @@ export function UserMenu({ user }: { user: User }) {
         aria-expanded={open}
         aria-haspopup="menu"
         aria-controls="user-menu"
-        className="flex h-9 items-center gap-1.5 rounded-full px-2 text-[13px] text-foreground/80 transition-colors duration-200 hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        aria-label={badge ? m.accountMenuUnread(user.full_name || user.email, unread) : undefined}
+        className="relative flex h-9 items-center gap-1.5 rounded-full px-2 text-[13px] text-foreground/80 transition-colors duration-200 hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        <UserRound className="h-[18px] w-[18px] shrink-0" strokeWidth={1.5} aria-hidden />
+        <span className="relative shrink-0">
+          <UserRound className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden />
+          {badge && (
+            <span
+              aria-hidden
+              className="absolute -start-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-background tabular-nums"
+            >
+              {badge}
+            </span>
+          )}
+        </span>
         {/* The name on wide screens; the icon alone carries it on narrow ones. */}
         <span className="hidden max-w-36 truncate xl:block">{user.full_name || user.email}</span>
         <span className="sr-only xl:hidden">{t.nav.account}</span>
@@ -95,6 +112,17 @@ export function UserMenu({ user }: { user: User }) {
             <UserRound className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden />
             {m.profile}
           </Link>
+          {!user.is_guest && (
+            <Link href="/account/notifications" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>
+              <Bell className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+              <span className="flex-1">{m.notifications}</span>
+              {badge && (
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-none text-white tabular-nums">
+                  {badge}
+                </span>
+              )}
+            </Link>
+          )}
           <Link href="/orders" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>
             <PackageSearch className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden />
             {m.orders}

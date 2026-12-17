@@ -8,6 +8,7 @@ import Link from "@/components/i18n/Link";
 import { chromeMessages } from "@/lib/i18n/messages/layout";
 import { useAuthStore } from "@/store/useAuthStore";
 import { selectCartCount, useCartStore } from "@/store/useCartStore";
+import { useNotifications } from "@/store/useNotifications";
 import { useCategoryDrawer } from "@/store/useCategoryDrawer";
 import { useSearchSheet } from "@/store/useSearchSheet";
 
@@ -24,13 +25,28 @@ function Indicator({ active }: { active: boolean }) {
   return active ? <span aria-hidden className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-red-600 dark:bg-red-400" /> : null;
 }
 
-function TabLink({ href, label, Icon, active, badge }: { href: string; label: string; Icon: LucideIcon; active: boolean; badge?: number }) {
+function TabLink({
+  href,
+  label,
+  Icon,
+  active,
+  badge,
+  badgeLabel,
+}: {
+  href: string;
+  label: string;
+  Icon: LucideIcon;
+  active: boolean;
+  badge?: number;
+  /** How a screen reader hears the count; the cart's "(n ürün)" by default. */
+  badgeLabel?: (label: string, n: number) => string;
+}) {
   const m = useMessages(chromeMessages);
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      aria-label={badge ? m.withCount(label, badge) : undefined}
+      aria-label={badge ? (badgeLabel ?? m.withCount)(label, badge) : undefined}
       className={`${TAB} ${tabTone(active)}`}
     >
       <Indicator active={active} />
@@ -81,8 +97,11 @@ export function MobileTabBar() {
   // Without its language (/en/cart is /cart), as every check below expects.
   const pathname = usePagePath();
   const t = useT();
+  const m = useMessages(chromeMessages);
   const user = useAuthStore((s) => s.user);
   const cartCount = useCartStore(selectCartCount);
+  // Unread notifications, on the account tab (the account page links on to them).
+  const unread = useNotifications((s) => s.unread);
   const drawer = useCategoryDrawer((s) => s.open);
   const openDrawer = useCategoryDrawer((s) => s.setOpen);
   const searching = useSearchSheet((s) => s.open);
@@ -131,7 +150,14 @@ export function MobileTabBar() {
             <TabLink href="/cart" label={t.nav.cart} Icon={ShoppingCart} active={pathname === "/cart" || pathname === "/checkout"} badge={cartCount} />
           </li>
           <li>
-            <TabLink href={account} label={t.nav.account} Icon={UserRound} active={onAccount} />
+            <TabLink
+              href={account}
+              label={t.nav.account}
+              Icon={UserRound}
+              active={onAccount}
+              badge={user && !user.is_guest ? unread : 0}
+              badgeLabel={m.accountMenuUnread}
+            />
           </li>
         </ul>
       </nav>

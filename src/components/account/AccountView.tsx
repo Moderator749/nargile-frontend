@@ -21,12 +21,15 @@ import { guestMessages } from "@/lib/i18n/messages/guest";
 import { fetchMyWallet } from "@/lib/ordersApi";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useAuthHydrated } from "@/store/useHasHydrated";
+import { badgeText } from "@/lib/notificationDisplay";
+import { useNotifications } from "@/store/useNotifications";
 import type { Wallet } from "@/types";
 
 /** "Hesabım": the customer's details, addresses and password, the business
  *  application, the Sultan Puan wallet and communication preferences. */
 export function AccountView() {
   const m = useMessages(accountMessages);
+  const unreadBadge = badgeText(useNotifications((s) => s.unread));
   const g = useMessages(guestMessages).account;
   const hydrated = useAuthHydrated();
   const user = useAuthStore((s) => s.user);
@@ -123,7 +126,14 @@ export function AccountView() {
         <CommunicationPreferencesPanel key={promptAnswers} />
       </div>
 
-      <p className="mt-10 text-sm">
+      <p className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <Link href="/account/notifications" className="inline-flex items-center gap-1.5 font-medium text-red-600 hover:underline dark:text-red-400">
+          {m.notifications}
+          {unreadBadge && (
+            <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white tabular-nums">{unreadBadge}</span>
+          )}
+          <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
+        </Link>
         <Link href="/orders" className="font-medium text-red-600 hover:underline dark:text-red-400">
           {m.orders} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
         </Link>
