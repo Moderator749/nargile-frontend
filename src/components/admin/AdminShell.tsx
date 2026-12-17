@@ -349,8 +349,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
       }`}
     >
       {/* The same card the content area is made of, so navigation sits in the
-          layout rather than on top of it: white, a hairline border, soft shadow. */}
-      <aside className="h-fit rounded-2xl border border-slate-200/80 bg-white p-2 shadow-sm lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:w-64 lg:shrink-0 lg:p-3 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-none">
+          layout rather than on top of it: white, a hairline border, soft shadow.
+          On a desktop it stays put under the header and, being longer than
+          most screens, scrolls on its own inside the window's height (thin
+          scrollbar; `overscroll-contain` so reaching its end never scrolls the
+          page behind it) — every entry in reach however long the page. */}
+      <aside className="scroll-sidebar h-fit rounded-2xl border border-slate-200/80 bg-white p-2 shadow-sm lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:max-h-[calc(100dvh-var(--header-height)-3rem)] lg:w-64 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:p-3 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-none">
         <p className="hidden px-3 pt-2 pb-2 text-xs font-bold uppercase tracking-wider text-red-600 lg:block dark:text-red-500">
           Kontrol Merkezi
         </p>
