@@ -18,6 +18,7 @@ export const accountMessages = defineMessages({
     walletFailed: "Puan bilgileri yüklenemedi.",
     orders: "Siparişlerim",
     notifications: "Bildirimler",
+    cariPayment: "Cari Ödeme",
   },
   en: {
     metaTitle: "My Account",
@@ -29,6 +30,7 @@ export const accountMessages = defineMessages({
     walletFailed: "We couldn't load your points.",
     orders: "My orders",
     notifications: "Notifications",
+    cariPayment: "Account payment",
   },
   ar: {
     metaTitle: "حسابي",
@@ -40,6 +42,7 @@ export const accountMessages = defineMessages({
     walletFailed: "تعذّر تحميل بيانات النقاط.",
     orders: "طلباتي",
     notifications: "الإشعارات",
+    cariPayment: "دفع الحساب الجاري",
   },
 });
 

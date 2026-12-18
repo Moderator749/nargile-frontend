@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CircleCheck, CreditCard, Landmark, Printer, RefreshCw, Search, Store, Van, X, XCircle } from "lucide-react";
+import { CircleCheck, CreditCard, Landmark, Printer, RefreshCw, Search, Store, Van, Wallet, X, XCircle } from "lucide-react";
 
 import { AdminPageHeader, panelClass } from "@/components/admin/AdminShell";
 import { CargoSelect } from "@/components/admin/orders/CargoSelect";
@@ -20,7 +20,9 @@ import { canApproveOrder, canShipOrder, useOrderActions, type OrderPatch } from 
 import { StatusBadge } from "@/components/orders/StatusBadge";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { AdminCariPayments } from "@/components/admin/orders/AdminCariPayments";
 import { ADMIN_PAGE_SIZE, adminListOrders, adminOrderStatusCounts, type OrderKind } from "@/lib/adminApi";
+import { adminCariUnseenCount, adminMarkCariSeen } from "@/lib/cariPaymentsApi";
 import { segmentPill } from "@/lib/orderSegment";
 import { getApiErrorMessage } from "@/lib/errors";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -195,6 +197,9 @@ export function AdminOrdersView() {
   const searchParams = useSearchParams();
   const number = searchParams.get(ORDER_PARAM)?.trim().replace(/^#/, "") || null;
   const [status, setStatus] = useState<OrderStatus | null>(null);
+  // "Cari Ödemeler": Toptan / Bayi card payments, not orders — its own view in place of the list.
+  const [cari, setCari] = useState(false);
+  const [cariUnseen, setCariUnseen] = useState(0);
   const [istanbulOnly, setIstanbulOnly] = useState(false);
   // "Tümü" by default: a branch's or test account's orders stay in view, badged.
   const [kind, setKind] = useState<OrderKind>("all");
@@ -261,8 +266,16 @@ export function AdminOrdersView() {
       if (document.visibilityState === "hidden") return;
       adminOrderStatusCounts({ shippingMethod, kind: listKind }, controller.signal).then(setCounts).catch(() => {});
     };
+    const loadCari = () => {
+      if (document.visibilityState === "hidden") return;
+      adminCariUnseenCount(controller.signal).then(setCariUnseen).catch(() => {});
+    };
     load();
-    const timer = setInterval(load, COUNTS_REFRESH_MS);
+    loadCari();
+    const timer = setInterval(() => {
+      load();
+      loadCari();
+    }, COUNTS_REFRESH_MS);
     return () => {
       controller.abort();
       clearInterval(timer);
@@ -278,6 +291,11 @@ export function AdminOrdersView() {
     setChanges((n) => n + 1);
   }, []);
   const actions = useOrderActions(patch);
+
+  // Once the Cari Ödemeler list is on screen (its new rows marked "Yeni"), they count as seen.
+  const markCariSeen = useCallback(() => {
+    adminMarkCariSeen().then(setCariUnseen).catch(() => {});
+  }, []);
 
   const toggle = useCallback((id: string) => {
     setOpen((prev) => {
@@ -445,10 +463,12 @@ export function AdminOrdersView() {
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         {/* A phone scrolls the tabs sideways; a wider screen wraps them, so a
-            count on the last one is never cut off at the edge. */}
-        <div role="tablist" aria-label="Sipariş durumu" className="flex gap-1 overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
+            count on the last one is never cut off at the edge. `relative`
+            keeps the badges' screen-reader text (absolutely placed) inside the
+            scroller; without it the whole page scrolled sideways on a phone. */}
+        <div role="tablist" aria-label="Sipariş durumu" className="relative flex gap-1 overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
           {FILTERS.map((f) => {
-            const active = !number && f.value === status;
+            const active = !number && !cari && f.value === status;
             const count = f.value && COUNTED.has(f.value) ? (counts[f.value] ?? 0) : 0;
             return (
               <button
@@ -458,6 +478,7 @@ export function AdminOrdersView() {
                 aria-selected={active}
                 onClick={() => {
                   setStatus(f.value);
+                  setCari(false);
                   if (number) clearNumber();
                 }}
                 className={`inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors duration-200 ${
@@ -482,7 +503,32 @@ export function AdminOrdersView() {
               </button>
             );
           })}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={cari && !number}
+            onClick={() => {
+              setCari(true);
+              if (number) clearNumber();
+            }}
+            title="Toptan ve Bayi hesaplarının kartla cari ödemeleri (tek çekim)"
+            className={`inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors duration-200 ${
+              cari && !number
+                ? "bg-red-600 text-white shadow-sm shadow-red-600/20"
+                : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100"
+            }`}
+          >
+            <Wallet className="h-4 w-4" aria-hidden /> Cari Ödemeler
+            {cariUnseen > 0 && !(cari && !number) && (
+              <span className="min-w-5 rounded-full bg-amber-100 px-1.5 text-center text-[11px] font-bold leading-5 text-amber-800 tabular-nums ring-1 ring-inset ring-amber-300 dark:bg-amber-500/15 dark:text-amber-200 dark:ring-amber-500/40">
+                {cariUnseen > 999 ? "999+" : cariUnseen}
+                <span className="sr-only"> yeni cari ödeme</span>
+              </span>
+            )}
+          </button>
         </div>
+        {!(cari && !number) && (
+        <>
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-sm font-medium text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200">
           <input type="checkbox" checked={istanbulOnly} onChange={(e) => setIstanbulOnly(e.target.checked)} className="accent-sky-600" />
           <Van className="h-4 w-4" aria-hidden /> Sadece İstanbul içi
@@ -500,6 +546,8 @@ export function AdminOrdersView() {
             <option value="internal">Şube / Test</option>
           </select>
         </label>
+        </>
+        )}
       </div>
 
       {number && (
@@ -523,6 +571,10 @@ export function AdminOrdersView() {
         </div>
       )}
 
+      {cari && !number ? (
+        <AdminCariPayments refreshKey={attempt} onLoaded={markCariSeen} />
+      ) : (
+      <>
       <div className={panelClass}>
         {!current ? (
           <div className="space-y-2 p-4" aria-busy>
@@ -726,7 +778,9 @@ export function AdminOrdersView() {
           </>
         )}
       </div>
-      {pickedOrders.length > 0 && (
+      </>
+      )}
+      {!cari && pickedOrders.length > 0 && (
         // At the window's foot while the list scrolls; nothing above it moves when the first box is ticked.
         <div className="sticky bottom-4 z-20 mt-4 flex justify-center">
           <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white/95 px-4 py-2.5 text-sm shadow-lg backdrop-blur dark:border-white/10 dark:bg-zinc-900/95">

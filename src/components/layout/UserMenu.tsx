@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bell, ChevronDown, LayoutDashboard, LogOut, PackageSearch, UserRound } from "lucide-react";
+import { Bell, ChevronDown, CreditCard, LayoutDashboard, LogOut, PackageSearch, UserRound } from "lucide-react";
 
 import Link from "@/components/i18n/Link";
 import { useMessages, useT } from "@/components/i18n/LocaleProvider";
 import { chromeMessages } from "@/lib/i18n/messages/layout";
+import { canUseCari } from "@/lib/cariAccess";
 import { badgeText } from "@/lib/notificationDisplay";
 import { isTeamRole } from "@/lib/roles";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -121,6 +122,13 @@ export function UserMenu({ user }: { user: User }) {
                   {badge}
                 </span>
               )}
+            </Link>
+          )}
+          {/* Toptan and Bayi only (lib/cariAccess); the server refuses anyone else. */}
+          {canUseCari(user) && (
+            <Link href="/account/cari-payment" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>
+              <CreditCard className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+              {m.cariPayment}
             </Link>
           )}
           <Link href="/orders" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>

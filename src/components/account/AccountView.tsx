@@ -13,11 +13,14 @@ import { PasswordPanel } from "@/components/account/PasswordPanel";
 import { ProfilePanel } from "@/components/account/ProfilePanel";
 import { WalletPanel } from "@/components/account/WalletPanel";
 import { showsWallet } from "@/lib/loyaltyAccess";
+import { canUseCari } from "@/lib/cariAccess";
 import { AdminPanelLink } from "@/components/layout/AdminPanelLink";
 import { Alert } from "@/components/ui/Alert";
+import { CreditCard } from "lucide-react";
 import { getApiErrorMessage } from "@/lib/errors";
 import { accountMessages } from "@/lib/i18n/messages/account";
 import { guestMessages } from "@/lib/i18n/messages/guest";
+import { cariPaymentMessages } from "@/lib/i18n/messages/cariPayment";
 import { fetchMyWallet } from "@/lib/ordersApi";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useAuthHydrated } from "@/store/useHasHydrated";
@@ -31,6 +34,7 @@ export function AccountView() {
   const m = useMessages(accountMessages);
   const unreadBadge = badgeText(useNotifications((s) => s.unread));
   const g = useMessages(guestMessages).account;
+  const cariLead = useMessages(cariPaymentMessages).lead;
   const hydrated = useAuthHydrated();
   const user = useAuthStore((s) => s.user);
   const token = useAuthStore((s) => s.token);
@@ -89,6 +93,23 @@ export function AccountView() {
 
       <AdminPanelLink variant="card" className="mt-6" />
 
+      {/* Toptan and Bayi: their card payment towards the account (lib/cariAccess). */}
+      {canUseCari(user) && (
+        <Link
+          href="/account/cari-payment"
+          className="mt-6 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition-colors duration-200 hover:border-red-300 hover:bg-red-50/40 dark:border-white/10 dark:bg-zinc-900 dark:hover:border-red-500/40 dark:hover:bg-red-500/5"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-600/10 text-red-600 dark:text-red-400">
+            <CreditCard className="h-5 w-5" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">{m.cariPayment}</span>
+            <span className="block text-xs text-slate-500 dark:text-zinc-400">{cariLead}</span>
+          </span>
+          <span aria-hidden className="text-red-600 rtl:-scale-x-100 dark:text-red-400">→</span>
+        </Link>
+      )}
+
       <div className="mt-8 space-y-6">
         <ConsentPrompt onAnswered={() => setPromptAnswers((n) => n + 1)} />
         {/* Keyed on the account: a different sign-in starts the form afresh. */}
@@ -134,6 +155,11 @@ export function AccountView() {
           )}
           <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
         </Link>
+        {canUseCari(user) && (
+          <Link href="/account/cari-payment" className="font-medium text-red-600 hover:underline dark:text-red-400">
+            {m.cariPayment} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
+          </Link>
+        )}
         <Link href="/orders" className="font-medium text-red-600 hover:underline dark:text-red-400">
           {m.orders} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
         </Link>
