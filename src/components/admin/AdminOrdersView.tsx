@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -21,7 +21,13 @@ import { StatusBadge } from "@/components/orders/StatusBadge";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { AdminCariPayments } from "@/components/admin/orders/AdminCariPayments";
-import { ADMIN_PAGE_SIZE, adminListOrders, adminOrderStatusCounts, type OrderKind } from "@/lib/adminApi";
+import {
+  ADMIN_PAGE_SIZE,
+  adminListOrders,
+  adminMarkFailedSeen,
+  adminUnseenFailedCount,
+  type OrderKind,
+} from "@/lib/adminApi";
 import { adminCariUnseenCount, adminMarkCariSeen } from "@/lib/cariPaymentsApi";
 import { segmentPill } from "@/lib/orderSegment";
 import { getApiErrorMessage } from "@/lib/errors";
@@ -43,8 +49,12 @@ const FILTERS: { value: OrderStatus | null; label: string }[] = [
   { value: "PAYMENT_FAILED", label: "Ödeme başarısız" },
 ];
 
-/** Tabs that carry a count: the ones someone should act on. */
-const COUNTED: ReadonlySet<OrderStatus> = new Set(["PAYMENT_FAILED"]);
+/**
+ * "Ödeme başarısız" carries a badge: the failures no admin has seen on that
+ * tab yet (`payment_failed_seen_at`), never the whole history, so it clears
+ * once the tab has been looked at — as "Cari Ödemeler" does.
+ */
+const FAILED: OrderStatus = "PAYMENT_FAILED";
 /** How often the counts are asked for again while the page is open (and visible). */
 const COUNTS_REFRESH_MS = 60_000;
 
@@ -129,6 +139,12 @@ function SegmentFlag({ code }: { code: AdminOrder["customer_segment"] }) {
 function OrderFlags({ order }: { order: AdminOrder }) {
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-1">
+      {order.status === FAILED && order.payment_failed_seen_at === null && (
+        // New since the tab was last looked at (the badge counted it).
+        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-300 dark:bg-amber-500/15 dark:text-amber-200 dark:ring-amber-500/40">
+          Yeni
+        </span>
+      )}
       <SegmentFlag code={order.customer_segment} />
       {order.exclude_from_stock_and_reports && <BranchFlag />}
     </div>
@@ -255,16 +271,21 @@ export function AdminOrdersView() {
   /** Back to every order, on this tab. */
   const clearNumber = () => router.replace(pathname, { scroll: false });
 
-  // The tabs' counts: on opening, on "Yenile", on every tab or filter change,
+  // The badges ("Ödeme başarısız", "Cari Ödemeler"): on opening, on "Yenile", on every tab or filter change,
   // and every minute while the page is in view.
-  const [counts, setCounts] = useState<Partial<Record<OrderStatus, number>>>({});
+  const [failedUnseen, setFailedUnseen] = useState(0);
+  // Bumped by each mark-seen: a count asked for before it is out of date when it lands.
+  const failedMarks = useRef(0);
   // Bumped when a row changes here, so a tab's count follows at once.
   const [changes, setChanges] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     const load = () => {
       if (document.visibilityState === "hidden") return;
-      adminOrderStatusCounts({ shippingMethod, kind: listKind }, controller.signal).then(setCounts).catch(() => {});
+      const asked = failedMarks.current;
+      adminUnseenFailedCount({ shippingMethod, kind: listKind }, controller.signal)
+        .then((n) => asked === failedMarks.current && setFailedUnseen(n))
+        .catch(() => {});
     };
     const loadCari = () => {
       if (document.visibilityState === "hidden") return;
@@ -291,6 +312,19 @@ export function AdminOrdersView() {
     setChanges((n) => n + 1);
   }, []);
   const actions = useOrderActions(patch);
+
+  // Once the "Ödeme başarısız" list is on screen (its new rows marked "Yeni"),
+  // they count as seen, under the filters it is shown with; and on "Tümünü
+  // okundu işaretle", for one that came in while the tab was open.
+  const markFailedSeen = useCallback(() => {
+    failedMarks.current += 1;
+    adminMarkFailedSeen({ shippingMethod, kind: listKind }).then(setFailedUnseen).catch(() => {});
+  }, [shippingMethod, listKind]);
+  // Once per list shown (a tab change, "Yenile"), not again for "Daha fazla".
+  const failedListKey = current && !current.error && listStatus === FAILED && !number ? current.key : null;
+  useEffect(() => {
+    if (failedListKey) markFailedSeen();
+  }, [failedListKey, markFailedSeen]);
 
   // Once the Cari Ödemeler list is on screen (its new rows marked "Yeni"), they count as seen.
   const markCariSeen = useCallback(() => {
@@ -469,7 +503,7 @@ export function AdminOrdersView() {
         <div role="tablist" aria-label="Sipariş durumu" className="relative flex gap-1 overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
           {FILTERS.map((f) => {
             const active = !number && !cari && f.value === status;
-            const count = f.value && COUNTED.has(f.value) ? (counts[f.value] ?? 0) : 0;
+            const count = f.value === FAILED ? failedUnseen : 0;
             return (
               <button
                 key={f.label}
@@ -497,7 +531,7 @@ export function AdminOrdersView() {
                     }`}
                   >
                     {count > 999 ? "999+" : count}
-                    <span className="sr-only"> sipariş</span>
+                    <span className="sr-only"> yeni başarısız ödeme</span>
                   </span>
                 )}
               </button>
@@ -529,6 +563,19 @@ export function AdminOrdersView() {
         </div>
         {!(cari && !number) && (
         <>
+        {status === FAILED && !number && failedUnseen > 0 && (
+          // One that came in while the tab was open: the list has not shown it yet.
+          <button
+            type="button"
+            onClick={() => {
+              markFailedSeen();
+              setAttempt((n) => n + 1);
+            }}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 text-sm font-medium text-amber-900 transition-colors hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100 dark:hover:bg-amber-500/20"
+          >
+            <CircleCheck className="h-4 w-4" aria-hidden /> Tümünü okundu işaretle
+          </button>
+        )}
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-sm font-medium text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200">
           <input type="checkbox" checked={istanbulOnly} onChange={(e) => setIstanbulOnly(e.target.checked)} className="accent-sky-600" />
           <Van className="h-4 w-4" aria-hidden /> Sadece İstanbul içi

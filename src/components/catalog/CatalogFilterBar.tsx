@@ -66,11 +66,13 @@ function SidebarToggle() {
       onClick={() => setSidebarCollapsed(!collapsed)}
       aria-expanded={!collapsed}
       data-sidebar-toggle
+      title={collapsed ? t.showCategories : t.widenPage}
       className="hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-accent/25 bg-white px-3 text-xs font-semibold text-accent transition-colors duration-200 hover:border-accent/50 hover:bg-accent/5 hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:inline-flex dark:border-accent/40 dark:bg-neutral-900 dark:hover:bg-accent/10"
     >
       {/* The column is at the reading direction's start: on the right in Arabic. */}
       <Icon className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden />
-      {collapsed ? t.showCategories : t.widenPage}
+      {/* The icon alone where the bar is tight (see the bar's @container): its name stays for screen readers and as its tooltip. */}
+      <span className="@max-[51.5rem]:sr-only">{collapsed ? t.showCategories : t.widenPage}</span>
     </button>
   );
 }
@@ -127,6 +129,13 @@ export function CatalogFilterBar({ value, onChange, bounds, trailing }: CatalogF
         // drops whole to a second line, still at the end, so nothing is left
         // floating in the middle.
         "md:mb-8 md:flex-wrap md:justify-between md:gap-x-4 md:gap-y-3 md:rounded-2xl md:border md:p-4 md:shadow-sm",
+        // Its own width decides, not the window's (a zoomed browser, the
+        // category column, a long label in English): as the bar narrows, the
+        // labels the controls speak for themselves without step aside one by
+        // one — "Sırala", then the column switch's words, then "Fiyat", then
+        // the price boxes narrow — so every account's line holds down to a
+        // ~700px bar before it wraps.
+        "md:@container",
         // Phone: a strip held under the header (--header-height, set by the
         // Navbar), edge to edge across the page's padding, one line.
         "max-md:sticky max-md:top-[var(--header-height,4rem)] max-md:z-30 max-md:mb-4 max-md:-mx-4 max-md:w-auto max-md:flex-nowrap max-md:overflow-x-auto max-md:border-b max-md:bg-white/95 max-md:px-4 max-md:py-2 max-md:shadow-[0_6px_12px_-10px_rgb(0_0_0/0.35)] max-md:backdrop-blur-md max-md:[scrollbar-width:none] sm:max-md:-mx-6 sm:max-md:px-6 dark:max-md:bg-neutral-900/95",
@@ -136,7 +145,7 @@ export function CatalogFilterBar({ value, onChange, bounds, trailing }: CatalogF
       <div className="flex shrink-0 items-center gap-2 max-md:hidden">
         <div className="flex shrink-0 items-center gap-2">
           <SidebarToggle />
-          <span className={`${LABEL} whitespace-nowrap`} id={`${minId}-label`}>
+          <span className={`${LABEL} whitespace-nowrap @max-[47rem]:sr-only`} id={`${minId}-label`}>
             <span aria-hidden>{t.priceShort}</span>
             <span className="sr-only">{t.priceRange}</span>
           </span>
@@ -150,7 +159,7 @@ export function CatalogFilterBar({ value, onChange, bounds, trailing }: CatalogF
             value={value.min}
             onChange={(e) => onChange({ min: e.target.value })}
             placeholder={bounds ? String(bounds.min) : "0"}
-            className={`${FIELD} w-16 text-center`}
+            className={`${FIELD} w-16 text-center @max-[44rem]:w-14`}
           />
           <span aria-hidden className="text-xs font-bold text-neutral-400">
             –
@@ -165,7 +174,7 @@ export function CatalogFilterBar({ value, onChange, bounds, trailing }: CatalogF
             value={value.max}
             onChange={(e) => onChange({ max: e.target.value })}
             placeholder={bounds ? String(bounds.max) : "1000"}
-            className={`${FIELD} w-16 text-center`}
+            className={`${FIELD} w-16 text-center @max-[44rem]:w-14`}
           />
         </div>
 
@@ -196,7 +205,7 @@ export function CatalogFilterBar({ value, onChange, bounds, trailing }: CatalogF
       {/* The sort and any button (the catalogue's): never split, and at the
           far end (the left in Arabic) on its own line too when it has to wrap. */}
       <div className="flex items-center justify-end gap-2 max-md:min-w-[7rem] max-md:flex-1 md:ms-auto md:shrink-0 md:flex-nowrap">
-        <label className={`${LABEL} whitespace-nowrap`} htmlFor={sortId}>
+        <label className={`${LABEL} whitespace-nowrap @max-[55rem]:sr-only`} htmlFor={sortId}>
           {t.sort}
         </label>
         <select

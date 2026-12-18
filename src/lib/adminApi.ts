@@ -127,6 +127,33 @@ export async function adminOrderStatusCounts(
   return data;
 }
 
+/** The "Ödeme başarısız" tab's badge: failed card payments no admin has seen on it yet. */
+export async function adminUnseenFailedCount(
+  params: { shippingMethod?: ShippingMethod | null; kind?: OrderKind },
+  signal?: AbortSignal,
+): Promise<number> {
+  const { data } = await api.get<{ unseen_failed_count: number }>("/admin/orders/failed/unseen-count", {
+    params: failedParams(params),
+    signal,
+  });
+  return data.unseen_failed_count;
+}
+
+/** The tab has been looked at (under these filters): its new failures are seen. What is still new comes back. */
+export async function adminMarkFailedSeen(params: { shippingMethod?: ShippingMethod | null; kind?: OrderKind }): Promise<number> {
+  const { data } = await api.post<{ unseen_failed_count: number }>("/admin/orders/failed/mark-seen", null, {
+    params: failedParams(params),
+  });
+  return data.unseen_failed_count;
+}
+
+function failedParams(params: { shippingMethod?: ShippingMethod | null; kind?: OrderKind }) {
+  return {
+    shipping_method: params.shippingMethod ?? undefined,
+    kind: params.kind && params.kind !== "all" ? params.kind : undefined,
+  };
+}
+
 /**
  * One order as it stands now.
  *

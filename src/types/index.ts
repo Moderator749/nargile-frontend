@@ -1308,6 +1308,8 @@ export interface AdminOrder extends Omit<Order, "items"> {
   items: AdminOrderItem[];
   /** Only on a PAYMENT_FAILED order: its "Ödeme Hata Kaydı (PayTR)". */
   payment_failure?: PaymentFailure | null;
+  /** When an admin saw it on the "Ödeme başarısız" tab; null while it is new there. */
+  payment_failed_seen_at?: ISODateTime | null;
   /** "Gizli Mağaza Notu": the shop's own note, never sent to the customer. */
   internal_note?: string | null;
   /** "Mağaza Onayı": stock checked and packing released — apart from the payment status. */
