@@ -1,6 +1,8 @@
 /**
  * "Cari Ödeme": the Toptan / Bayi account's card payment towards its balance
- * (single charge, 3D Secure). Server refusals arrive in Turkish.
+ * (single charge, 3D Secure). Server refusals arrive in Turkish. No text a
+ * customer sees names the groups (user rule 2026-12-18): who may pay is the
+ * server's and lib/cariAccess's business, not the page's.
  */
 
 import { defineMessages } from "@/lib/i18n/messages";
@@ -8,9 +10,9 @@ import { defineMessages } from "@/lib/i18n/messages";
 export const cariPaymentMessages = defineMessages({
   tr: {
     metaTitle: "Cari Ödeme",
-    metaDescription: "Toptan ve Bayi hesaplarına özel, 3D Secure korumalı tek çekim cari tahsilat ekranı.",
+    metaDescription: "3D Secure korumalı tek çekim cari tahsilat ekranı.",
     title: "Cari Ödeme",
-    lead: "Toptan ve Bayi hesaplarına özel, 3D Secure korumalı tek çekim cari tahsilat ekranı.",
+    lead: "3D Secure korumalı tek çekim cari tahsilat ekranı.",
     trust: ["3D Secure ile korunur", "Yalnızca tek çekim", "Kart bilgileriniz bizde saklanmaz"],
     formHeading: "Ödeme yap",
     amount: "Ödenecek tutar (TL)",
@@ -46,17 +48,17 @@ export const cariPaymentMessages = defineMessages({
     columns: { date: "Tarih", reference: "Referans no", description: "Açıklama", amount: "Tutar", status: "Durum" },
     status: { paid: "Başarılı", pending: "Bekliyor", failed: "Başarısız" },
     test: "Test",
-    notAllowedTitle: "Bu sayfa hesabınıza açık değil",
-    notAllowed: "Cari ödeme yalnızca Toptan ve Bayi hesaplarına özeldir.",
+    notAllowedTitle: "Erişim kısıtlı",
+    notAllowed: "Bu ekran hesabınız için kullanıma açık değil.",
     toAccount: "Hesabıma dön",
     signIn: "Giriş yap",
     signInToContinue: "Cari ödeme yapmak için giriş yapın.",
   },
   en: {
     metaTitle: "Account Payment",
-    metaDescription: "Single-charge account payment for Wholesale and Dealer accounts, protected by 3D Secure.",
+    metaDescription: "3D Secure protected single-charge current account payment screen.",
     title: "Account payment",
-    lead: "Single-charge account payment for Wholesale and Dealer accounts, protected by 3D Secure.",
+    lead: "3D Secure protected single-charge current account payment screen.",
     trust: ["Protected by 3D Secure", "Single charge only", "We never store your card details"],
     formHeading: "Make a payment",
     amount: "Amount (TRY)",
@@ -92,17 +94,17 @@ export const cariPaymentMessages = defineMessages({
     columns: { date: "Date", reference: "Reference", description: "Note", amount: "Amount", status: "Status" },
     status: { paid: "Successful", pending: "Pending", failed: "Failed" },
     test: "Test",
-    notAllowedTitle: "This page isn't available for your account",
-    notAllowed: "Account payments are only for Wholesale and Dealer accounts.",
+    notAllowedTitle: "Access restricted",
+    notAllowed: "This screen isn't available for your account.",
     toAccount: "Back to my account",
     signIn: "Sign in",
     signInToContinue: "Sign in to make an account payment.",
   },
   ar: {
     metaTitle: "دفع الحساب الجاري",
-    metaDescription: "شاشة تحصيل الحساب الجاري بدفعة واحدة محمية بـ 3D Secure، خاصة بحسابات الجملة والوكلاء.",
+    metaDescription: "شاشة تحصيل الحساب الجاري بدفعة واحدة محمية بـ 3D Secure.",
     title: "دفع الحساب الجاري",
-    lead: "شاشة تحصيل الحساب الجاري بدفعة واحدة محمية بـ 3D Secure، خاصة بحسابات الجملة والوكلاء.",
+    lead: "شاشة تحصيل الحساب الجاري بدفعة واحدة محمية بـ 3D Secure.",
     trust: ["محمي بـ 3D Secure", "دفعة واحدة فقط", "لا نحتفظ ببيانات بطاقتك"],
     formHeading: "إجراء دفعة",
     amount: "المبلغ (ليرة تركية)",
@@ -138,8 +140,8 @@ export const cariPaymentMessages = defineMessages({
     columns: { date: "التاريخ", reference: "المرجع", description: "ملاحظة", amount: "المبلغ", status: "الحالة" },
     status: { paid: "ناجحة", pending: "قيد الانتظار", failed: "فاشلة" },
     test: "اختبار",
-    notAllowedTitle: "هذه الصفحة غير متاحة لحسابك",
-    notAllowed: "دفع الحساب الجاري متاح فقط لحسابات الجملة والوكلاء.",
+    notAllowedTitle: "الوصول مقيّد",
+    notAllowed: "هذه الشاشة غير متاحة للاستخدام في حسابك.",
     toAccount: "العودة إلى حسابي",
     signIn: "تسجيل الدخول",
     signInToContinue: "سجّل الدخول لإجراء دفعة على الحساب الجاري.",
