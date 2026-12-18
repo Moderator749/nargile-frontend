@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ExternalLink, Search, X } from "lucide-react";
+import { ChevronRight, ExternalLink, Search, X } from "lucide-react";
 
 import { AdminPageHeader, panelClass } from "@/components/admin/AdminShell";
 import { Alert } from "@/components/ui/Alert";
@@ -36,6 +36,7 @@ import {
   draftPrice, draftRule, draftTier, isDirtyRule, isDirtyTier,
   draftStock, EMPTY_DRAFT, isDirtyPrice, isDirtyStock, toBatch, UNSAVED_BODY, UNSAVED_TITLE,
 } from "@/lib/aromaKioskDraft";
+import { brandChangeCounts, groupByBrand, useBrandAccordion } from "@/lib/aromaKioskAccordion";
 import { getApiErrorMessage } from "@/lib/errors";
 import { downloadLookbookPdf } from "@/lib/lookbookPdf";
 import { AromaPriceCatalog } from "@/components/admin/aromaCatalog/AromaPriceCatalog";
@@ -168,10 +169,11 @@ export function AdminAromaKioskView() {
 
   const brands = useMemo(() => new Map((data?.brands ?? []).map((b) => [b.id, b.name])), [data]);
 
-  // The catalogue's brand logos, once, through the admin-only proxy (blob URLs: same-origin, so the PDF can draw them).
+  // Brand logos, once, through the admin-only proxy (blob URLs: same-origin, so the catalogue PDF can draw them);
+  // the stock list's brand headers use them too.
   const brandList = saved?.brands;
   useEffect(() => {
-    if (view !== "catalog" || !brandList) return;
+    if (!brandList) return;
     const controller = new AbortController();
     const made: string[] = [];
     Promise.all(brandList.map(async (b) => {
@@ -191,13 +193,25 @@ export function AdminAromaKioskView() {
       controller.abort();
       made.forEach((u) => URL.revokeObjectURL(u));
     };
-  }, [view, brandList]);
+  }, [brandList]);
 
   const list = useMemo(() => {
     if (!data) return [];
     return data.flavors.filter((f) =>
       (brandId === "all" || f.brand_id === brandId) && matchesFilter(f, filter) && matchesQuery(f, q, brands.get(f.brand_id)));
   }, [data, q, brandId, filter, brands]);
+
+  // Brand accordion: every brand closed on first load; search / filter / one brand open the matching ones.
+  const groups = useMemo(() => groupByBrand(list), [list]);
+  const groupIds = useMemo(() => groups.map((g) => g.brandId), [groups]);
+  const accordion = useBrandAccordion(groupIds, { query: q, filter, brand: brandId });
+  const brandDirty = useMemo(() => brandChangeCounts(Object.values(draft), (id) => savedById.get(id)?.brand_id), [draft, savedById]);
+  const brandTotals = useMemo(() => {
+    const m = new Map<number, number>();
+    for (const f of data?.flavors ?? []) m.set(f.brand_id, (m.get(f.brand_id) ?? 0) + 1);
+    return m;
+  }, [data]);
+  const brandById = useMemo(() => new Map((data?.brands ?? []).map((b) => [b.id, b])), [data]);
 
   const counts = useMemo(() => {
     const fl = data?.flavors ?? [];
@@ -475,64 +489,101 @@ export function AdminAromaKioskView() {
             )}
           </div>
 
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span className="text-slate-600 dark:text-zinc-400">
+              <b className="tabular-nums text-slate-900 dark:text-white">{groups.length}</b> marka ·{" "}
+              <b className="tabular-nums text-slate-900 dark:text-white">{list.length}</b> aroma
+            </span>
+            <button type="button" onClick={accordion.toggleAll} disabled={!groups.length}
+              className="h-9 rounded-lg border border-slate-200 bg-white px-3 font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-40 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-white/5">
+              {accordion.allOpen ? "Tümünü Kapat" : "Tümünü Aç"}
+            </button>
+          </div>
+
           <div className={`${panelClass} overflow-hidden`}>
             <div className="hidden grid-cols-[96px_minmax(0,1fr)_auto] items-center gap-4 border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500 md:grid dark:border-white/10 dark:bg-white/5 dark:text-zinc-400">
               <span>Kod</span><span>Aroma</span><span className="w-[276px]">Stok · Var / Yok · Fiyat ({scopeLabel(priceScope)})</span>
             </div>
             {list.length === 0 && <p className="px-4 py-12 text-center text-sm text-slate-500">Bu filtreyle aroma yok.</p>}
-            {list.map((f, i) => {
-              const showBrand = brandId === "all" && (i === 0 || list[i - 1].brand_id !== f.brand_id);
+            {groups.map(({ brandId: bid, flavors: rows }) => {
+              const brand = brandById.get(bid);
+              const isOpen = accordion.isOpen(bid);
+              const total = brandTotals.get(bid) ?? rows.length;
+              const brandChanges = brandDirty.get(bid) ?? 0;
               return (
-                <div key={f.id}>
-                  {showBrand && (
-                    <div className="border-b border-slate-200 bg-slate-50/70 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-amber-800 dark:border-white/10 dark:bg-white/[0.03] dark:text-amber-300">
-                      {brands.get(f.brand_id)}
-                    </div>
-                  )}
-                  <div data-dirty={dirtyIds.has(f.id) || undefined}
-                    className={`grid gap-x-4 gap-y-2 border-b border-l-4 border-b-slate-100 px-4 py-2.5 last:border-b-0 md:grid-cols-[96px_minmax(0,1fr)_auto] md:items-center dark:border-b-white/5 ${
-                      dirtyIds.has(f.id) ? "border-l-amber-400 bg-amber-50/60 dark:bg-amber-500/[0.06]" : "border-l-transparent"} ${f.visible ? "" : "opacity-60"}`}>
-                    <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">{f.code}</span>
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold text-slate-900 dark:text-white">
-                        {f.name_tr}
-                        {!f.visible && <span className="ml-2 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-600 dark:bg-white/10 dark:text-zinc-300">Gizli</span>}
-                      </div>
-                      <div className="truncate text-xs text-slate-500 dark:text-zinc-400">{f.notes_tr}</div>
-                    </div>
-                    <div className="space-y-1">
-                      {data.branches.map((b) => (
-                        <div key={b.slug} className="flex items-center gap-1.5" role="group" aria-label={`${f.code} ${b.code}`}>
-                          <span className="w-9 text-xs font-bold text-slate-500 dark:text-zinc-400">{b.code}</span>
-                          {data.sizes.map((g) => {
-                            const on = !!f.stock[b.slug]?.[String(g)];
-                            const dirty = isDirtyStock(draft, f.id, b.slug, g);
-                            return (
-                              <button key={g} type="button" role="switch" aria-checked={on} aria-label={`${f.code} ${b.code} ${g}GR`}
-                                data-dirty={dirty || undefined} onClick={() => toggle(f, b.slug, g)}
-                                className={`relative h-8 min-w-[72px] flex-1 rounded-md border text-xs font-bold tabular-nums transition-colors md:flex-none ${
-                                  on
-                                    ? "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700"
-                                    : "border-slate-300 bg-white text-slate-400 line-through hover:border-slate-400 dark:border-white/15 dark:bg-transparent dark:text-zinc-500"
-                                } ${dirty ? "ring-2 ring-amber-400 ring-offset-1 dark:ring-offset-zinc-900" : ""}`}>
-                                {g}GR
-                                {dirty && <span aria-hidden className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-white dark:ring-zinc-900" />}
-                              </button>
-                            );
-                          })}
+                <section key={bid} aria-label={brand?.name} className="border-b border-slate-200 last:border-b-0 dark:border-white/10">
+                  <h3>
+                    <button type="button" onClick={() => accordion.toggle(bid)} aria-expanded={isOpen} aria-controls={`kiosk-brand-${bid}`}
+                      className="flex min-h-12 w-full items-center gap-3 bg-slate-50/70 px-4 py-2 text-left transition-colors hover:bg-slate-100 dark:bg-white/[0.03] dark:hover:bg-white/[0.06]">
+                      <ChevronRight aria-hidden className={`h-4 w-4 shrink-0 text-amber-700 transition-transform duration-200 motion-reduce:transition-none dark:text-amber-300 ${isOpen ? "rotate-90" : ""}`} />
+                      <span aria-hidden className="flex h-7 w-10 shrink-0 items-center justify-center">
+                        {logos[bid] && (
+                          // eslint-disable-next-line @next/next/no-img-element -- blob URL from the admin-only proxy
+                          <img src={logos[bid]} alt="" className="max-h-7 max-w-10 object-contain dark:rounded dark:bg-white/90 dark:p-0.5" />
+                        )}
+                      </span>
+                      <span className="text-sm font-bold text-slate-900 dark:text-white">{brand?.name}</span>
+                      <span className="text-xs tabular-nums text-slate-500 dark:text-zinc-400">
+                        {rows.length === total ? `${total} aroma` : `${rows.length} / ${total} aroma`}
+                      </span>
+                      {brandChanges > 0 && (
+                        <span data-testid="brand-changes" className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold tabular-nums text-amber-800 ring-1 ring-amber-300 dark:bg-amber-500/15 dark:text-amber-200 dark:ring-amber-400/30">
+                          {brandChanges} değişiklik
+                        </span>
+                      )}
+                      {brand && !brand.active && <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-600 dark:bg-white/10 dark:text-zinc-300">Pasif</span>}
+                    </button>
+                  </h3>
+                  {isOpen && (
+                    <div id={`kiosk-brand-${bid}`} className="border-t border-slate-200 dark:border-white/10">
+                      {rows.map((f) => (
+                        <div key={f.id} data-dirty={dirtyIds.has(f.id) || undefined}
+                          className={`grid gap-x-4 gap-y-2 border-b border-l-4 border-b-slate-100 px-4 py-2.5 last:border-b-0 md:grid-cols-[96px_minmax(0,1fr)_auto] md:items-center dark:border-b-white/5 ${
+                            dirtyIds.has(f.id) ? "border-l-amber-400 bg-amber-50/60 dark:bg-amber-500/[0.06]" : "border-l-transparent"} ${f.visible ? "" : "opacity-60"}`}>
+                          <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">{f.code}</span>
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                              {f.name_tr}
+                              {!f.visible && <span className="ml-2 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-600 dark:bg-white/10 dark:text-zinc-300">Gizli</span>}
+                            </div>
+                            <div className="truncate text-xs text-slate-500 dark:text-zinc-400">{f.notes_tr}</div>
+                          </div>
+                          <div className="space-y-1">
+                            {data.branches.map((b) => (
+                              <div key={b.slug} className="flex items-center gap-1.5" role="group" aria-label={`${f.code} ${b.code}`}>
+                                <span className="w-9 text-xs font-bold text-slate-500 dark:text-zinc-400">{b.code}</span>
+                                {data.sizes.map((g) => {
+                                  const on = !!f.stock[b.slug]?.[String(g)];
+                                  const dirty = isDirtyStock(draft, f.id, b.slug, g);
+                                  return (
+                                    <button key={g} type="button" role="switch" aria-checked={on} aria-label={`${f.code} ${b.code} ${g}GR`}
+                                      data-dirty={dirty || undefined} onClick={() => toggle(f, b.slug, g)}
+                                      className={`relative h-8 min-w-[72px] flex-1 rounded-md border text-xs font-bold tabular-nums transition-colors md:flex-none ${
+                                        on
+                                          ? "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700"
+                                          : "border-slate-300 bg-white text-slate-400 line-through hover:border-slate-400 dark:border-white/15 dark:bg-transparent dark:text-zinc-500"
+                                      } ${dirty ? "ring-2 ring-amber-400 ring-offset-1 dark:ring-offset-zinc-900" : ""}`}>
+                                      {g}GR
+                                      {dirty && <span aria-hidden className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-white dark:ring-zinc-900" />}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            ))}
+                            <div className="flex items-center gap-1.5" role="group" aria-label={`${f.code} fiyat`}>
+                              <span className="w-9 text-xs font-bold text-slate-500 dark:text-zinc-400">₺</span>
+                              {data.sizes.map((g) => (
+                                <PriceInput key={`${g}:${draftVersion}:${priceScope}`} value={scopedPrice(f, priceScope, g)} label={`${f.code} ${g}GR fiyat`}
+                                  dirty={isTierScope(priceScope) ? isDirtyTier(draft, f.id, priceScope, g) : isDirtyPrice(draft, f.id, scopeBranches, g)}
+                                  onSave={(v) => savePrice(f, g, v)} />
+                              ))}
+                            </div>
+                          </div>
                         </div>
                       ))}
-                      <div className="flex items-center gap-1.5" role="group" aria-label={`${f.code} fiyat`}>
-                        <span className="w-9 text-xs font-bold text-slate-500 dark:text-zinc-400">₺</span>
-                        {data.sizes.map((g) => (
-                          <PriceInput key={`${g}:${draftVersion}:${priceScope}`} value={scopedPrice(f, priceScope, g)} label={`${f.code} ${g}GR fiyat`}
-                            dirty={isTierScope(priceScope) ? isDirtyTier(draft, f.id, priceScope, g) : isDirtyPrice(draft, f.id, scopeBranches, g)}
-                            onSave={(v) => savePrice(f, g, v)} />
-                        ))}
-                      </div>
                     </div>
-                  </div>
-                </div>
+                  )}
+                </section>
               );
             })}
           </div>
