@@ -20,6 +20,22 @@ export type FreeShippingFlags = Pick<
   "is_free_shipping" | "free_shipping_min_quantity" | "opp_is_free_shipping" | "opp_free_shipping_min_quantity"
 >;
 
+export type CartRuleFlags = Pick<
+  Product,
+  "is_cart_rule_applied" | "cart_rule_min_quantity" | "opp_is_cart_rule_applied" | "opp_cart_rule_min_quantity"
+>;
+
+/**
+ * The "%50 Kuralı"'s "Adet şartı" for this product (the Fırsat block's while
+ * the deal price is live), or null when it is out of the rule: "Sepet Kuralı"
+ * off, or no minimum. Mirrors checkout_engine.ResolvedCartItem.cart_rule_minimum.
+ */
+export function cartRuleFrom(product: CartRuleFlags, dealLive: boolean): number | null {
+  const on = dealLive ? product.opp_is_cart_rule_applied : product.is_cart_rule_applied;
+  const minimum = dealLive ? product.opp_cart_rule_min_quantity : product.cart_rule_min_quantity;
+  return on && minimum != null && minimum > 0 ? minimum : null;
+}
+
 /**
  * From how many units of this product a retail cart ships free by its own
  * "Kargo Bedava" switch (the Fırsat block's while the deal price is live), or

@@ -27,6 +27,11 @@ export const productMessages = defineMessages({
     // Under "Sepete Ekle" (ShippingAndTrust): the shipping status, the shop's guarantees, the WhatsApp line.
     freeHere: "Bu Üründe Kargo Bedava!",
     freeWithCart: "Sepetinizle birlikte kargo bedava!",
+    /** The "%50 Kuralı" ("Sepet Kuralı" → "Adet şartı"); `min` null when the products differ. */
+    cartRule: (min: number | null) =>
+      min === null
+        ? "Sepetinizdeki adet şartlı ürünler tamamlanınca kargo bedava."
+        : `Bu üründe ücretsiz kargo ${min} adetten itibaren geçerli.`,
     toFree: (threshold: string, remaining: string) =>
       `${threshold} üzeri ücretsiz kargo · Ücretsiz kargo için sepetinize ${remaining} daha ekleyin`,
     trustLabel: "Alışveriş güvenceleri",
@@ -134,6 +139,10 @@ export const productMessages = defineMessages({
     inStock: "In stock",
     freeHere: "Free shipping on this item!",
     freeWithCart: "Free shipping with your cart!",
+    cartRule: (min: number | null) =>
+      min === null
+        ? "Free shipping once the minimum quantities in your cart are reached."
+        : `Free shipping on this item from ${min} pieces.`,
     toFree: (threshold: string, remaining: string) =>
       `Free shipping over ${threshold} · Add ${remaining} more to your cart for free shipping`,
     trustLabel: "Shopping guarantees",
@@ -231,6 +240,10 @@ export const productMessages = defineMessages({
     inStock: "متوفر",
     freeHere: "شحن مجاني لهذا المنتج!",
     freeWithCart: "الشحن مجاني مع سلتك!",
+    cartRule: (min: number | null) =>
+      min === null
+        ? "الشحن مجاني عند اكتمال الحد الأدنى للكميات في سلتك."
+        : `الشحن مجاني لهذا المنتج ابتداءً من ${min} قطع.`,
     toFree: (threshold: string, remaining: string) =>
       `شحن مجاني للطلبات فوق ${threshold} · أضف ${remaining} إلى سلتك للحصول على شحن مجاني`,
     trustLabel: "ضمانات التسوق",

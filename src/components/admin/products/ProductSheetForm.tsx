@@ -16,9 +16,15 @@ import { MediaFields } from "@/components/admin/products/MediaFields";
 import { CrossSellPicker, MAX_CROSS_SELLS } from "@/components/admin/products/CrossSellPicker";
 import { ErpCatalogPrices } from "@/components/admin/products/ErpCatalogPrices";
 import { PricingGrid } from "@/components/admin/products/PricingGrid";
-import { QuantityCondition } from "@/components/admin/products/QuantityCondition";
+import { CART_RULE_QUANTITY_HINT, QuantityCondition } from "@/components/admin/products/QuantityCondition";
 import { RuleSwitch } from "@/components/admin/products/RuleSwitch";
-import { GENERAL_RULES, VOLUME_DISCOUNT_HINT } from "@/components/admin/products/generalRules";
+import {
+  CART_RULE_HINT,
+  CART_RULE_LABEL,
+  GENERAL_RULES,
+  VOLUME_DISCOUNT_HINT,
+} from "@/components/admin/products/generalRules";
+
 import { SheetField, SheetSection, sheetInputClass } from "@/components/admin/products/SheetParts";
 import { StockGrid } from "@/components/admin/products/StockGrid";
 import { TranslationFields } from "@/components/admin/products/TranslationFields";
@@ -51,6 +57,9 @@ import { nameWithCode, productSlug } from "@/lib/slug";
 import { approvalsHref, TRANSLATIONS_ANCHOR } from "@/lib/translationReturn";
 import type { AdminCategory, Brand, CurrencyType, SavedProductSheet, SheetSegment } from "@/types";
 import { stepOnArrowKey } from "@/lib/numberStep";
+
+/** The Fırsat block's "Adet Şartı" while the deal itself is off. */
+const OPP_OFF_HINT = "Fırsat kapalıyken bu şart uygulanmaz.";
 
 /** The crimson of the site's primary buttons (red-600), as a one-click preset. */
 const CRIMSON = "#DC2626";
@@ -519,7 +528,26 @@ export function ProductSheetForm({ productId }: { productId?: string }) {
                     id="rule-ship-qty"
                     value={draft.rules.free_shipping_min_quantity ?? null}
                     onChange={(value) => set("rules", { ...draft.rules, free_shipping_min_quantity: value })}
+                    disabled={!draft.rules.is_free_shipping}
                   />
+                )}
+                {field === "has_volume_discount" && (
+                  <>
+                    <RuleSwitch
+                      id="rule-cart"
+                      label={CART_RULE_LABEL}
+                      hint={CART_RULE_HINT}
+                      checked={draft.rules.is_cart_rule_applied ?? false}
+                      onChange={(v) => set("rules", { ...draft.rules, is_cart_rule_applied: v })}
+                    />
+                    <QuantityCondition
+                      id="rule-cart-qty"
+                      value={draft.rules.cart_rule_min_quantity ?? null}
+                      onChange={(value) => set("rules", { ...draft.rules, cart_rule_min_quantity: value })}
+                      disabled={!draft.rules.is_cart_rule_applied}
+                      hint={CART_RULE_QUANTITY_HINT}
+                    />
+                  </>
                 )}
               </Fragment>
             ))}
@@ -621,7 +649,8 @@ export function ProductSheetForm({ productId }: { productId?: string }) {
               id="opp-ship-qty"
               value={opp.opp_free_shipping_min_quantity}
               onChange={(value) => setOpp({ opp_free_shipping_min_quantity: value })}
-              disabled={!opp.is_opportunity}
+              disabled={!opp.is_opportunity || !opp.opp_is_free_shipping}
+              offHint={opp.is_opportunity ? undefined : OPP_OFF_HINT}
             />
             <RuleSwitch
               id="opp-havale"
@@ -635,6 +664,21 @@ export function ProductSheetForm({ productId }: { productId?: string }) {
               hint={VOLUME_DISCOUNT_HINT}
               checked={opp.opp_has_volume_discount}
               onChange={(v) => setOpp({ opp_has_volume_discount: v })}
+            />
+            <RuleSwitch
+              id="opp-cart"
+              label={CART_RULE_LABEL}
+              hint={CART_RULE_HINT}
+              checked={opp.opp_is_cart_rule_applied}
+              onChange={(v) => setOpp({ opp_is_cart_rule_applied: v })}
+            />
+            <QuantityCondition
+              id="opp-cart-qty"
+              value={opp.opp_cart_rule_min_quantity}
+              onChange={(value) => setOpp({ opp_cart_rule_min_quantity: value })}
+              disabled={!opp.is_opportunity || !opp.opp_is_cart_rule_applied}
+              hint={CART_RULE_QUANTITY_HINT}
+              offHint={opp.is_opportunity ? undefined : OPP_OFF_HINT}
             />
             <RuleSwitch
               id="opp-earn"

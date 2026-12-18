@@ -246,6 +246,8 @@ export interface SheetDraft {
     opp_free_shipping_min_quantity: number | null;
     opp_has_havale_discount: boolean;
     opp_has_volume_discount: boolean;
+    opp_is_cart_rule_applied: boolean;
+    opp_cart_rule_min_quantity: number | null;
     opp_gives_points: boolean;
     opp_can_use_points: boolean;
   };
@@ -289,6 +291,8 @@ export function emptyDraft(): SheetDraft {
       has_toptan_havale_discount: false,
       has_cafe_havale_discount: false,
       has_volume_discount: true,
+      is_cart_rule_applied: false,
+      cart_rule_min_quantity: null,
       gives_points: true,
       can_use_points: true,
       allow_retail_kurus: false,
@@ -304,6 +308,8 @@ export function emptyDraft(): SheetDraft {
       opp_free_shipping_min_quantity: null,
       opp_has_havale_discount: true,
       opp_has_volume_discount: true,
+      opp_is_cart_rule_applied: false,
+      opp_cart_rule_min_quantity: null,
       opp_gives_points: true,
       opp_can_use_points: true,
     },
@@ -389,6 +395,8 @@ export function draftFromSheet(sheet: SavedProductSheet): SheetDraft {
       has_toptan_havale_discount: sheet.rules.has_toptan_havale_discount ?? false,
       has_cafe_havale_discount: sheet.rules.has_cafe_havale_discount ?? false,
       allow_retail_kurus: sheet.rules.allow_retail_kurus ?? false,
+      is_cart_rule_applied: sheet.rules.is_cart_rule_applied ?? false,
+      cart_rule_min_quantity: sheet.rules.cart_rule_min_quantity ?? null,
     },
     erp: sheet.erp
       ? {
@@ -413,6 +421,8 @@ export function draftFromSheet(sheet: SavedProductSheet): SheetDraft {
       opp_free_shipping_min_quantity: sheet.opportunity.opp_free_shipping_min_quantity ?? null,
       opp_has_havale_discount: sheet.opportunity.opp_has_havale_discount,
       opp_has_volume_discount: sheet.opportunity.opp_has_volume_discount,
+      opp_is_cart_rule_applied: sheet.opportunity.opp_is_cart_rule_applied ?? false,
+      opp_cart_rule_min_quantity: sheet.opportunity.opp_cart_rule_min_quantity ?? null,
       opp_gives_points: sheet.opportunity.opp_gives_points,
       opp_can_use_points: sheet.opportunity.opp_can_use_points,
     },
@@ -567,6 +577,8 @@ export function toPayload(draft: SheetDraft): ProductSheet {
       opp_free_shipping_min_quantity: opp.opp_free_shipping_min_quantity,
       opp_has_havale_discount: opp.opp_has_havale_discount,
       opp_has_volume_discount: opp.opp_has_volume_discount,
+      opp_is_cart_rule_applied: opp.opp_is_cart_rule_applied,
+      opp_cart_rule_min_quantity: opp.opp_cart_rule_min_quantity,
       opp_gives_points: opp.opp_gives_points,
       opp_can_use_points: opp.opp_can_use_points,
     },

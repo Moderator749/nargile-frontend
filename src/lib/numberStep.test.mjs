@@ -70,3 +70,14 @@ test("whole numbers stay whole; a points adjustment may go negative; a key alrea
   assert.deepEqual(got, ["5", "-1"]);
 });
 
+
+test("quantityValue: an Adet şartı is 1 and up, else no condition", async () => {
+  const { quantityValue } = await import("./numberStep.ts");
+  assert.equal(quantityValue("3"), 3);
+  assert.equal(quantityValue("0"), null);
+  assert.equal(quantityValue(""), null);
+  assert.equal(quantityValue("-2"), 2); // a minus sign is not a digit; the field takes digits only
+  assert.equal(quantityValue("12a"), 12);
+  assert.equal(quantityValue(0), null);
+  assert.equal(quantityValue("999999"), 100000);
+});

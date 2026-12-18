@@ -77,6 +77,7 @@ import {
 import { ISTANBUL } from "@/lib/provinces";
 import { productHref } from "@/lib/seo";
 import { useCartLines } from "@/hooks/useCartLines";
+import { cartRules, ruleLine } from "@/lib/cartRules";
 import { checkStock } from "@/lib/catalogApi";
 import { heldToOnlineStock } from "@/lib/stockLimit";
 import { formatMoney } from "@/lib/format";
@@ -425,6 +426,12 @@ export function CartView({
   const estimatedSubtotal = items.reduce(
     (sum, i) => sum + Number(i.segment_price ?? i.price) * i.quantity,
     0,
+  );
+  // The visitor's estimate by the products' cart rules ("Kargo Bedava", the
+  // "%50 Kuralı", "Sepet İndirimi"): live from cart-lines where they are in,
+  // else what each line kept when it was added.
+  const guestRules = cartRules(
+    items.map((i) => ruleLine(i, Number(i.segment_price ?? i.price) * i.quantity, guestLines?.get(i.variant_id))),
   );
 
   /**
@@ -934,6 +941,7 @@ export function CartView({
           quoteOnly={quoteOnly}
           shippingMethod={method}
           estimatedSubtotal={estimatedSubtotal}
+          guestRules={guestRules}
           quote={quote}
           quoteLoading={quoteLoading}
           quoteError={quoteError}
@@ -971,7 +979,11 @@ export function CartView({
         label={t.view.checkoutBar}
         totalLabel={t.view.barTotal}
         total={formatMoney(
-          quote ? Number(quote.net_total) : isLoggedIn ? estimatedSubtotal : estimateCart(estimatedSubtotal, params).total,
+          quote
+            ? Number(quote.net_total)
+            : isLoggedIn
+              ? estimatedSubtotal
+              : estimateCart(estimatedSubtotal, params, guestRules).total,
         )}
         action={!isLoggedIn && checkoutStep ? guestStart.submit : t.view.goToPayment}
         onGo={() => {

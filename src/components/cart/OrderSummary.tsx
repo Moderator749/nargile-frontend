@@ -16,8 +16,7 @@ import { PaymentBadges } from "@/components/payment/PaymentBadges";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { estimateCart } from "@/lib/cartEstimate";
-import { lineShipsFree } from "@/lib/freeShippingBadge";
-import { useCartStore } from "@/store/useCartStore";
+import type { CartRules } from "@/lib/cartRules";
 import { formatMoney } from "@/lib/format";
 import { pointsEarnedOn } from "@/lib/sultanPuan";
 import type { Locale } from "@/lib/i18n/config";
@@ -53,6 +52,8 @@ interface OrderSummaryProps {
   shippingMethod: ShippingMethod;
   /** Local subtotal from cart snapshots; used until the server quote arrives. */
   estimatedSubtotal: number;
+  /** A visitor's lines by the products' cart rules (lib/cartRules), for the estimate. */
+  guestRules?: CartRules;
   quote: Cart | null;
   quoteLoading: boolean;
   quoteError: string | null;
@@ -126,6 +127,9 @@ function ShippingNote({ quote }: { quote: Cart }) {
       </div>
     );
   }
+  if (s.reason === "cart_rule") {
+    return <CartRuleNote minimum={s.cart_rule_min_quantity ?? null} quantity={s.cart_rule_quantity ?? 0} />;
+  }
   const threshold = Number(s.free_threshold);
   if ((s.reason === "free" || s.reason === "below_threshold") && threshold > 0) {
     return (
@@ -155,6 +159,20 @@ function ShippingNote({ quote }: { quote: Cart }) {
   );
 }
 
+/**
+ * The "%50 Kuralı" holds the cart back from free shipping: the products with an
+ * "Adet şartı" are more than half of it and short of it, whatever the total.
+ */
+function CartRuleNote({ minimum, quantity }: { minimum: number | null; quantity: number }) {
+  const t = useMessages(cartMessages).summary;
+  return (
+    <div className="flex gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900 ring-1 ring-inset ring-amber-200 dark:bg-amber-500/10 dark:text-amber-100 dark:ring-amber-500/30">
+      <Truck className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+      <p>{t.cartRule(minimum, quantity)}</p>
+    </div>
+  );
+}
+
 /** "₺X more for the next volume tier", only when it's within reach — and only
  * for an account that would actually get it. */
 function VolumeNudge({ quote }: { quote: Cart }) {
@@ -162,7 +180,8 @@ function VolumeNudge({ quote }: { quote: Cart }) {
   const locale = useLocale();
   const next = quote.volume_next_tier;
   if (!next || !quote.perks_eligible) return null;
-  const remaining = Number(next.threshold) - Number(quote.subtotal);
+  // Judged on the "Sepet İndirimi" lines (`volume_base`), as checkout does.
+  const remaining = Number(next.threshold) - Number(quote.volume_base ?? quote.subtotal);
   if (remaining > Number(next.threshold) / 3) return null; // too far to be a useful nudge
   return (
     <p className="flex gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs leading-5 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
@@ -300,12 +319,11 @@ function FreeShippingProgress({
  * total, by the rules checkout applies to a bireysel order (`estimateCart`).
  * The server prices the order once they have signed in.
  */
-function GuestEstimate({ subtotal, params }: { subtotal: number; params: StoreParameters }) {
+function GuestEstimate({ subtotal, params, rules }: { subtotal: number; params: StoreParameters; rules?: CartRules }) {
   const t = useMessages(cartMessages).summary;
   const locale = useLocale();
-  // A line whose product ships free ("Kargo Bedava") frees the whole cart, as checkout has it.
-  const shipsFree = useCartStore((s) => s.items.some(lineShipsFree));
-  const e = estimateCart(subtotal, params, { shipsFree });
+  // "Kargo Bedava" frees the whole cart and the "%50 Kuralı" can hold it back, as checkout has it.
+  const e = estimateCart(subtotal, params, rules ?? {});
   // Within reach only, as for a signed-in cart (VolumeNudge).
   const nudge = e.nextTier && e.nextTier.remaining <= e.nextTier.threshold / 3 ? e.nextTier : null;
   return (
@@ -322,7 +340,11 @@ function GuestEstimate({ subtotal, params }: { subtotal: number; params: StorePa
         </dd>
       </div>
       <div className="space-y-2 pt-1">
-        <FreeShippingProgress subtotal={e.subtotal} threshold={e.shippingThreshold} done={e.freeShipping} />
+        {e.cartRuleShort ? (
+          <CartRuleNote minimum={e.cartRuleShort.minimum} quantity={e.cartRuleShort.quantity} />
+        ) : (
+          <FreeShippingProgress subtotal={e.subtotal} threshold={e.shippingThreshold} done={e.freeShipping} />
+        )}
         {nudge && (
           <p className="flex gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs leading-5 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
             <TrendingUp className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -582,7 +604,7 @@ export function OrderSummary(props: OrderSummaryProps) {
             <p className="text-xs text-slate-500 dark:text-zinc-400">{t.calculating}</p>
           </>
         ) : (
-          <GuestEstimate subtotal={props.estimatedSubtotal} params={params} />
+          <GuestEstimate subtotal={props.estimatedSubtotal} params={params} rules={props.guestRules} />
         )}
       </dl>
 

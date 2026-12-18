@@ -226,6 +226,11 @@ export const cartMessages = defineMessages({
       tierPrice:
         "Gönderim ücreti sipariş tutarınıza eklenmez; teslimatta kargo görevlisine ödenir. Fiyat listenize kargo dahil değildir.",
       receiverPaysNote: "Gönderim ücreti sipariş tutarınıza eklenmez; teslimatta kargo görevlisine ödenir.",
+      /** The "%50 Kuralı": `min` null when the products have different minimums. */
+      cartRule: (min: number | null, have: number) =>
+        min === null
+          ? `Sepetinizin yarısından fazlası adet şartlı ürünlerden oluşuyor ve bu şart henüz tamamlanmadı (sepette ${have} adet); gönderim ücreti teslimatta alıcı tarafından ödenir.`
+          : `Sepetinizin yarısından fazlası adet şartlı ürünlerden oluşuyor: ücretsiz kargo için bu ürünlerden en az ${min} adet gerekir, sepetinizde ${have} adet var. Gönderim ücreti teslimatta alıcı tarafından ödenir.`,
       volumeNudge: (remaining: string, rate: string) =>
         `${remaining} daha ekleyin, ${rate} ciro indirimi otomatik uygulansın.`,
     },
@@ -396,6 +401,10 @@ export const cartMessages = defineMessages({
       tierPrice:
         "Shipping is not added to your order total; you pay the courier on delivery. Your price list does not include shipping.",
       receiverPaysNote: "Shipping is not added to your order total; you pay the courier on delivery.",
+      cartRule: (min: number | null, have: number) =>
+        min === null
+          ? `Over half of your cart is products with a minimum quantity, and it has not been reached yet (${have} in your cart); the recipient pays for shipping on delivery.`
+          : `Over half of your cart is products with a minimum quantity: free shipping needs at least ${min} of them, and your cart has ${have}. The recipient pays for shipping on delivery.`,
       volumeNudge: (remaining: string, rate: string) =>
         `Add ${remaining} more and a ${rate} volume discount is applied automatically.`,
     },
@@ -566,6 +575,10 @@ export const cartMessages = defineMessages({
       internationalNote: "تُحدَّد تكاليف الشحن الدولي والجمارك بعد الطلب وتُفوتَر بشكل منفصل.",
       tierPrice: "لا تُضاف رسوم الشحن إلى إجمالي طلبك؛ تُدفع لمندوب الشحن عند التسليم. قائمة أسعارك لا تشمل الشحن.",
       receiverPaysNote: "لا تُضاف رسوم الشحن إلى إجمالي طلبك؛ تُدفع لمندوب الشحن عند التسليم.",
+      cartRule: (min: number | null, have: number) =>
+        min === null
+          ? `أكثر من نصف سلتك منتجات لها حد أدنى للكمية ولم يكتمل بعد (${have} في سلتك)؛ يدفع المستلم رسوم الشحن عند التسليم.`
+          : `أكثر من نصف سلتك منتجات لها حد أدنى للكمية: الشحن المجاني يتطلب ${min} قطعة منها على الأقل، وفي سلتك ${have}. يدفع المستلم رسوم الشحن عند التسليم.`,
       volumeNudge: (remaining: string, rate: string) =>
         `أضف منتجات بقيمة ${remaining} ليُطبَّق خصم حجم المشتريات ${rate} تلقائيًا.`,
     },

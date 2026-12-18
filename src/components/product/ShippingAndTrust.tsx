@@ -15,8 +15,8 @@ import { STORES, WHATSAPP_STORE, whatsappLink } from "@/lib/stores";
 import { useCartStore } from "@/store/useCartStore";
 import { useCartHydrated } from "@/store/useHasHydrated";
 import { shippingState, type ShippingState } from "@/lib/freeShipping";
-import { freeShippingFrom } from "@/lib/freeShippingBadge";
-import { lineShipsFree } from "@/lib/freeShippingBadge";
+import { cartRules, ruleLine } from "@/lib/cartRules";
+import { cartRuleFrom, freeShippingFrom } from "@/lib/freeShippingBadge";
 import type { CatalogProduct, StoreParameters } from "@/types";
 
 /** From this unit price up, the WhatsApp line is offered: a set worth a question before paying. */
@@ -58,16 +58,33 @@ export function ShippingAndTrust({
   if (showShipping && unitPrice !== null && cartHydrated) {
     const others = items.filter((i) => i.variant_id !== variantId);
     const amount = (i: (typeof items)[number]) => Number(i.segment_price ?? i.price) * i.quantity;
+    const units = Math.max(1, quantity);
+    // This colour at the stepper's quantity, as checkout would see it.
+    const here = ruleLine(
+      {
+        variant_id: variantId,
+        product_id: product.id,
+        quantity: units,
+        ships_free_from: freeShippingFrom(product, dealLive),
+        cart_rule_from: cartRuleFrom(product, dealLive),
+        volume_discount: true,
+      },
+      unitPrice * units,
+    );
+    const rest = others.map((i) => ruleLine(i, amount(i)));
+    const mine = rest.filter((l) => l.key === product.id);
     state = shippingState(
       {
-        amount: unitPrice * Math.max(1, quantity),
-        shipsFree: flaggedFree(product, dealLive, Math.max(1, quantity)),
+        amount: here.amount,
+        // Its other colours in the cart count towards its "Adet şartı".
+        shipsFree: cartRules([here, ...mine]).shipsFree,
       },
       {
-        amount: others.reduce((sum, i) => sum + amount(i), 0),
-        shipsFree: others.some(lineShipsFree),
+        amount: rest.reduce((sum, l) => sum + l.amount, 0),
+        shipsFree: cartRules(rest.filter((l) => l.key !== product.id)).shipsFree,
       },
       params,
+      cartRules([here, ...rest]).cartRuleShort,
     );
   }
   const threshold = formatMoneyCompact(params.free_shipping_threshold);
@@ -93,6 +110,13 @@ export function ShippingAndTrust({
             <div className="flex min-h-11 items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] leading-snug text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-zinc-200">
               <Truck className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden />
               <p>{t.toFree(threshold, formatMoney(state.remaining))}</p>
+            </div>
+          )}
+          {state && state.kind === "cart_rule" && (
+            <div className="flex min-h-11 items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] leading-snug text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-zinc-200">
+              <Truck className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden />
+              {/* This product's own minimum when it is under the rule; else the cart's. */}
+              <p>{t.cartRule(cartRuleFrom(product, dealLive))}</p>
             </div>
           )}
         </div>
@@ -145,8 +169,4 @@ export function ShippingAndTrust({
   );
 }
 
-/** The product's "Kargo Bedava" switch holds at `quantity` (checkout_engine.ResolvedCartItem.ships_free). */
-function flaggedFree(product: CatalogProduct, dealLive: boolean, quantity: number): boolean {
-  const from = freeShippingFrom(product, dealLive);
-  return from !== null && quantity >= from;
-}
+

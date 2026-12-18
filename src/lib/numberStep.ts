@@ -70,3 +70,18 @@ export function stepOnArrowKey(
   onValue(next);
 }
 
+
+/** The server's limit for an "Adet şartı" (app/schemas/product_sheet: ge=1, le=100000). */
+const MAX_UNITS = 100000;
+
+/**
+ * An "Adet şartı" box as a condition: a whole number from 1 (capped at the
+ * server's limit), or null for none — 0 and an empty box both mean "no
+ * condition", so the sheet never sends a 0 the server refuses.
+ */
+export function quantityValue(raw: string | number): number | null {
+  const digits = String(raw).replace(/\D/g, "");
+  if (!digits) return null;
+  const n = Math.min(MAX_UNITS, Number(digits));
+  return n >= 1 ? n : null;
+}

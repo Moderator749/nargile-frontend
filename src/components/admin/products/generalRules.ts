@@ -3,6 +3,11 @@ import type { BulkRule } from "@/lib/categoryBulk";
 export const VOLUME_DISCOUNT_HINT =
   "sepet indirim limitine gelindiğinde %5 ve %8 ciro indirimi otomatik olarak uygulansın";
 
+/** "Sepet Kuralı", the "%50 Kuralı": sits under Sepet İndirimi with its own "Adet Şartı". */
+export const CART_RULE_LABEL = "Sepet Kuralı (%50)";
+export const CART_RULE_HINT =
+  "Açıkken ürün %50 kuralına girer: bu tür ürünler sepet tutarının yarısından fazlasıysa, sepet tutarı ne olursa olsun ücretsiz kargo için alttaki adet şartı aranır.";
+
 /**
  * "Genel Kurallar"'s switches, in the sheet's order: the product sheet and a
  * category's "Tüm Ürünlere Toplu Ayar Uygula" both read them from here, so

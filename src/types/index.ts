@@ -437,6 +437,17 @@ export interface Product {
   free_shipping_min_quantity?: number | null;
   opp_is_free_shipping?: boolean;
   opp_free_shipping_min_quantity?: number | null;
+  /** "Sepet İndirimi": the product takes part in the ciro tiers (the Fırsat block's while the deal price is live). Absent = on. */
+  has_volume_discount?: boolean;
+  opp_has_volume_discount?: boolean;
+  /**
+   * "Sepet Kuralı" (the "%50 Kuralı") with its "Adet şartı" (null = the product
+   * stays out of it): checkout_engine.cart_rule_short. Absent = off.
+   */
+  is_cart_rule_applied?: boolean;
+  cart_rule_min_quantity?: number | null;
+  opp_is_cart_rule_applied?: boolean;
+  opp_cart_rule_min_quantity?: number | null;
 }
 
 // Catalog listing (GET /products/): prices resolved for the caller's segment.
@@ -548,6 +559,15 @@ export interface CartLineInfo {
   product_slug: string | null;
   sku: string;
   in_stock: boolean;
+  /**
+   * The product's cart rules as they stand now (the Fırsat block's while
+   * `deal_live`), for the visitor's estimate: they win over the line's
+   * snapshot. Absent on an older API.
+   */
+  deal_live?: boolean;
+  ships_free_from?: number | null;
+  cart_rule_from?: number | null;
+  volume_discount?: boolean;
 }
 
 /** A quantity held to the stock (`POST /products/stock-check`): as asked, or the most there is (`capped`). */
@@ -592,6 +612,12 @@ export interface CartLineItem extends CartItem {
    * the server quote has the last word.
    */
   ships_free_from?: number | null;
+  /** The product, so its colours count together for an "Adet şartı". Absent on older lines. */
+  product_id?: string;
+  /** The "%50 Kuralı"'s "Adet şartı" (lib/cartRules); null/absent = out of the rule. */
+  cart_rule_from?: number | null;
+  /** "Sepet İndirimi": takes part in the ciro tiers; absent = yes. */
+  volume_discount?: boolean;
 }
 
 /**
@@ -713,8 +739,14 @@ export interface ShippingBreakdown {
    * tier_price: a B2B account, whose price list does not include carriage, so
    * the free-shipping threshold never applies to it.
    */
-  reason: "free" | "below_threshold" | "freight" | "international" | "tier_price";
+  reason: "free" | "below_threshold" | "cart_rule" | "freight" | "international" | "tier_price";
   free_threshold: DecimalString;
+  /**
+   * reason "cart_rule" (the "%50 Kuralı"): the one "Adet şartı" of the products
+   * under it (null when they differ) and how many of them the cart holds.
+   */
+  cart_rule_min_quantity?: number | null;
+  cart_rule_quantity?: number | null;
 }
 
 export interface Cart {
@@ -732,6 +764,8 @@ export interface Cart {
   /** Volume ("ciro") discount, on the subtotal. */
   volume_discount_rate: DecimalString;
   volume_discount_amount: DecimalString;
+  /** What the ciro tiers are judged on: the lines with "Sepet İndirimi" on (absent on an older API = the subtotal). */
+  volume_base?: DecimalString;
   /** The next volume tier not yet reached; null at the top tier. */
   volume_next_tier: { threshold: DecimalString; rate: DecimalString } | null;
   /** Bank transfer (havale/EFT) discount, after the volume discount. */
@@ -1151,6 +1185,13 @@ export interface SheetRules {
   has_cafe_havale_discount: boolean;
   /** "Ciro indirimi": counts towards, and is discounted by, the volume tiers. */
   has_volume_discount: boolean;
+  /**
+   * "Sepet Kuralı" (the "%50 Kuralı"): while such products are more than half of
+   * a retail cart, it ships free only from their "Adet şartı"; null = no
+   * condition, the product stays out of the rule.
+   */
+  is_cart_rule_applied?: boolean;
+  cart_rule_min_quantity?: number | null;
   gives_points: boolean;
   can_use_points: boolean;
   /** "Perakende TL kuruşlu kalsın": retail TL is kept as typed (7,50), not rounded up to whole lira. */
@@ -1169,6 +1210,8 @@ export interface SheetOpportunity {
   opp_free_shipping_min_quantity?: number | null;
   opp_has_havale_discount: boolean;
   opp_has_volume_discount: boolean;
+  opp_is_cart_rule_applied?: boolean;
+  opp_cart_rule_min_quantity?: number | null;
   opp_gives_points: boolean;
   opp_can_use_points: boolean;
 }

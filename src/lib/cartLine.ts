@@ -1,4 +1,4 @@
-import { freeShippingFrom } from "@/lib/freeShippingBadge";
+import { cartRuleFrom, freeShippingFrom } from "@/lib/freeShippingBadge";
 import type { CartLineItem, CatalogPrice, CatalogProduct, CatalogVariant } from "@/types";
 
 /**
@@ -24,7 +24,11 @@ export function cartLineFor(
     sku: variant.sku,
     brand: product.brand,
     category: opts.category ?? null,
-    // The product's own "Kargo Bedava", for the visitor's shipping estimate.
+    // The product's own rules, for the visitor's estimate (lib/cartRules); the
+    // cart page refreshes them from GET /products/cart-lines.
+    product_id: product.id,
     ships_free_from: freeShippingFrom(product, opts.saleLive),
+    cart_rule_from: cartRuleFrom(product, opts.saleLive),
+    volume_discount: (opts.saleLive ? product.opp_has_volume_discount : product.has_volume_discount) ?? true,
   };
 }
