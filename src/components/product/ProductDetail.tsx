@@ -14,6 +14,7 @@ import { ProductCategoryLink } from "@/components/product/ProductCategoryLink";
 import { RetailPerks, showsRetailPerks } from "@/components/product/RetailPerks";
 import { FreeShippingBadge } from "@/components/catalog/FreeShippingBadge";
 import { SultanPuanPriceCallout } from "@/components/catalog/SultanPuanBadge";
+import { earnsPoints, takesHavale } from "@/lib/productPerks";
 import { ShippingAndTrust } from "@/components/product/ShippingAndTrust";
 import { StockAlertForm } from "@/components/product/StockAlertForm";
 import type { AdvantageSources } from "@/lib/storeAdvantages";
@@ -345,6 +346,7 @@ export function ProductDetail({
                 was={was}
                 discount={discount}
                 retail={perksShown}
+                havale={takesHavale(product, sale.kind === "live")}
                 installments={advantages.sections.perks ? advantages.perks.installments.value || null : null}
                 params={params}
                 rates={money.rates}
@@ -356,7 +358,9 @@ export function ProductDetail({
             )}
             <p className="mt-1.5 text-xs text-muted-foreground">{t.vatIncluded}</p>
             {/* "%10 SultanPuan" by the price that earns it, as on its card. */}
-            {!pricesPending && <SultanPuanPriceCallout priceInclTax={price?.price_incl_tax} />}
+            {!pricesPending && earnsPoints(product, sale.kind === "live") && (
+              <SultanPuanPriceCallout priceInclTax={price?.price_incl_tax} />
+            )}
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">

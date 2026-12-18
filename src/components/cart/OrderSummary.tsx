@@ -219,6 +219,10 @@ function LoyaltyEarnCard({ points, rate, quote }: { points: number | null | unde
   if (!points || !(points > 0)) return null;
   const worth = rate > 0 ? formatMoney(points * rate) : null;
   const spentPoints = Number(quote.points_discount) > 0;
+  // Some lines earn nothing ("Sultan Puan Kazandırır" off): the base is below the goods less the points.
+  const partial =
+    quote.points_base !== undefined &&
+    Number(quote.points_base) < Number(quote.subtotal) - Number(quote.points_discount) - 0.005;
   return (
     <div className="rounded-xl border border-amber-300/80 bg-gradient-to-br from-amber-50 via-amber-50 to-orange-50 px-3.5 py-3 text-amber-950 dark:border-amber-400/30 dark:from-amber-400/15 dark:via-amber-500/10 dark:to-orange-500/5 dark:text-amber-50">
       <div className="flex items-center gap-3">
@@ -241,9 +245,11 @@ function LoyaltyEarnCard({ points, rate, quote }: { points: number | null | unde
           </div>
         </div>
       </div>
-      {spentPoints && (
+      {(spentPoints || partial) && (
         <p className="mt-2 text-[11px] font-medium leading-4 text-amber-900 dark:text-amber-100">
-          {t.pointsOnPaid(formatMoney(pointsEarnedOn(quote)))}
+          {partial
+            ? t.pointsOnEarning(formatMoney(pointsEarnedOn(quote)))
+            : t.pointsOnPaid(formatMoney(pointsEarnedOn(quote)))}
         </p>
       )}
       <p className="mt-2 text-[11px] leading-4 text-amber-800/85 dark:text-amber-200/80">{t.pointsWhen}</p>
@@ -438,6 +444,17 @@ export function OrderSummary(props: OrderSummaryProps) {
               conversionRate={params.loyalty.conversion_rate}
             />
           )}
+          {/* Fewer points taken than asked: only "Sultan Puan ile Alınabilir" lines take them. */}
+          {loyalty &&
+            quote?.points_spend_cap !== undefined &&
+            // The switches limit it, not the cart's size.
+            Number(quote.points_spend_cap) <
+              Number(quote.subtotal) - Number(quote.volume_discount_amount) - Number(quote.discount_amount) - 0.005 &&
+            props.points * Number(params.loyalty.conversion_rate) > Number(quote.points_spend_cap) + 0.005 && (
+              <p className="text-xs leading-5 text-amber-800 dark:text-amber-200">
+                {t.pointsCapped(formatMoney(quote.points_spend_cap))}
+              </p>
+            )}
         </div>
       )}
 

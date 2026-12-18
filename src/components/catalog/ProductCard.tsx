@@ -11,6 +11,7 @@ import { ProductImage } from "@/components/catalog/ProductImage";
 import { useProductList } from "@/components/catalog/ProductListContext";
 import { FreeShippingBadge } from "@/components/catalog/FreeShippingBadge";
 import { SultanPuanCardBadge } from "@/components/catalog/SultanPuanBadge";
+import { earnsPoints } from "@/lib/productPerks";
 import { useDisplayMoney } from "@/hooks/useDisplayMoney";
 import { useNow } from "@/hooks/useNow";
 import { categoryCopy } from "@/lib/categories";
@@ -227,7 +228,9 @@ export function ProductCard({ product, category, isLoggedIn, publicPrices, price
                 sold-out card (nothing to earn it with), nor while a signed-in
                 buyer's own price is still on its way. The cargo pill, if any,
                 sits under it. */}
-            {!soldOut && !pricesPending && <SultanPuanCardBadge priceInclTax={price?.price_incl_tax} />}
+            {!soldOut && !pricesPending && earnsPoints(product, sale.kind === "live") && (
+              <SultanPuanCardBadge priceInclTax={price?.price_incl_tax} />
+            )}
             {isHeavy && (
               <span className={`${badgeClass} bg-black/70 text-white`}>
                 <Truck className="h-3 w-3" aria-hidden /> {t.heavy}

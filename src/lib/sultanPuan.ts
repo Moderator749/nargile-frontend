@@ -18,8 +18,10 @@
  * the points themselves (`loyalty_points_to_earn`); this is the amount the
  * cart says they are worked out on, when points were spent.
  */
-export function pointsEarnedOn(quote: { subtotal: string; points_discount: string }): number {
-  const base = Number(quote.subtotal) - Number(quote.points_discount);
+export function pointsEarnedOn(quote: { subtotal: string; points_discount: string; points_base?: string }): number {
+  // Since 2026-12-18 the server says it: only the "Sultan Puan Kazandırır" lines count.
+  const base =
+    quote.points_base !== undefined ? Number(quote.points_base) : Number(quote.subtotal) - Number(quote.points_discount);
   if (!Number.isFinite(base) || base <= 0) return 0;
   return Math.round(base * 100) / 100;
 }

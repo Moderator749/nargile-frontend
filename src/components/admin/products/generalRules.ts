@@ -15,7 +15,12 @@ export const CART_RULE_HINT =
  */
 export const GENERAL_RULES: readonly { field: BulkRule; id: string; label: string; hint?: string }[] = [
   { field: "is_free_shipping", id: "rule-shipping", label: "Ücretsiz Kargo", hint: "Bu ürün için gönderim ücreti firmaya ait." },
-  { field: "has_havale_discount", id: "rule-havale", label: "Havale / EFT İndirimi" },
+  {
+    field: "has_havale_discount",
+    id: "rule-havale",
+    label: "Havale / EFT İndirimi",
+    hint: "Perakende havale/EFT indirimi bu üründe uygulanır; kademe yalnızca açık ürünlerin toplamına göre belirlenir.",
+  },
   {
     field: "has_dealer_havale_discount",
     id: "rule-dealer-havale",
@@ -35,6 +40,16 @@ export const GENERAL_RULES: readonly { field: BulkRule; id: string; label: strin
     hint: "Havale / EFT indirimi kafe fiyat grubundaki müşteriler için de geçerli.",
   },
   { field: "has_volume_discount", id: "rule-volume", label: "Sepet İndirimi", hint: VOLUME_DISCOUNT_HINT },
-  { field: "gives_points", id: "rule-earn", label: "Sultan Puan Kazandırır" },
-  { field: "can_use_points", id: "rule-spend", label: "Sultan Puan ile Alınabilir" },
+  {
+    field: "gives_points",
+    id: "rule-earn",
+    label: "Sultan Puan Kazandırır",
+    hint: "Kapalıysa bu ürünün tutarı kazanılan Sultan Puan'a sayılmaz; üründe Sultan Puan rozeti gösterilmez.",
+  },
+  {
+    field: "can_use_points",
+    id: "rule-spend",
+    label: "Sultan Puan ile Alınabilir",
+    hint: "Kapalıysa sepetteki Sultan Puan bu ürüne harcanamaz.",
+  },
 ];

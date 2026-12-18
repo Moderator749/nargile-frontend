@@ -441,6 +441,17 @@ export interface Product {
   has_volume_discount?: boolean;
   opp_has_volume_discount?: boolean;
   /**
+   * "Havale / EFT İndirimi", "Sultan Puan Kazandırır", "Sultan Puan ile
+   * Alınabilir" (and the Fırsat block's while the deal price is live): what
+   * checkout applies (lib/productPerks). Absent = on.
+   */
+  has_havale_discount?: boolean;
+  opp_has_havale_discount?: boolean;
+  gives_points?: boolean;
+  opp_gives_points?: boolean;
+  can_use_points?: boolean;
+  opp_can_use_points?: boolean;
+  /**
    * "Sepet Kuralı" (the "%50 Kuralı") with its "Adet şartı" (null = the product
    * stays out of it): checkout_engine.cart_rule_short. Absent = off.
    */
@@ -766,6 +777,13 @@ export interface Cart {
   volume_discount_amount: DecimalString;
   /** What the ciro tiers are judged on: the lines with "Sepet İndirimi" on (absent on an older API = the subtotal). */
   volume_base?: DecimalString;
+  /**
+   * Sultan Puan: what the cart earns on (the "Sultan Puan Kazandırır" lines less
+   * their share of the points spent) and the most points may take off (the
+   * "Sultan Puan ile Alınabilir" lines after ciro and havale). Absent on an older API.
+   */
+  points_base?: DecimalString;
+  points_spend_cap?: DecimalString;
   /** The next volume tier not yet reached; null at the top tier. */
   volume_next_tier: { threshold: DecimalString; rate: DecimalString } | null;
   /** Bank transfer (havale/EFT) discount, after the volume discount. */

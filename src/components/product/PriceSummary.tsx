@@ -25,6 +25,7 @@ export function PriceSummary({
   was,
   discount,
   retail,
+  havale = true,
   installments,
   params,
   rates,
@@ -35,6 +36,8 @@ export function PriceSummary({
   was: CatalogPrice | null;
   discount: number;
   retail: boolean;
+  /** The product takes the havale discount ("Havale / EFT İndirimi"); absent = yes. */
+  havale?: boolean;
   /** The homepage's installments line ("Peşin fiyatına 3 taksit"); null while it is not shown there. */
   installments: string | null;
   params: StoreParameters;
@@ -46,7 +49,8 @@ export function PriceSummary({
   const locale = useLocale();
   const t = useMessages(productMessages).priceTable;
   const card = useMessages(catalogMessages).card;
-  const transfer = retail ? transferPriceFor(price, params, rates) : null;
+  // The product's own "Havale / EFT İndirimi" too (lib/productPerks).
+  const transfer = retail && havale ? transferPriceFor(price, params, rates) : null;
   const row = "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3";
   const label = "text-xs font-semibold uppercase tracking-wider text-muted-foreground";
 

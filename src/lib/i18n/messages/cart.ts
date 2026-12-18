@@ -206,6 +206,11 @@ export const cartMessages = defineMessages({
       pointsWorth: (money: string) => `≈ ${money} değerinde`,
       pointsWhen: "Siparişiniz onaylandığında hesabınıza eklenir; sonraki alışverişlerinizde indirim olarak kullanabilirsiniz.",
       pointsOnPaid: (money: string) => `Kullandığınız Sultan Puan düşüldükten sonra kalan ${money} ürün tutarı üzerinden hesaplanır.`,
+      /** Some lines earn no Sultan Puan ("Sultan Puan Kazandırır" off). */
+      pointsOnEarning: (money: string) => `Sultan Puan kazandıran ürünlerin ${money} tutarı üzerinden hesaplanır.`,
+      /** Fewer points used than asked: only "Sultan Puan ile Alınabilir" lines take them. */
+      pointsCapped: (money: string) =>
+        `Sultan Puan yalnızca puanla alınabilen ürünlerde kullanılır; bu sepette en fazla ${money} kullanılabilir.`,
       calculating: "Kargo ve indirimler hesaplanıyor…",
       guestNote: (threshold: string) =>
         `Ciro ve havale indirimleri ödeme adımında hesaplanır; firma hesapları kendi fiyatlarını giriş yaparak görür. ${threshold} üzeri kargo ücretsiz; altında gönderim ücreti teslimatta alıcı tarafından ödenir.`,
@@ -382,6 +387,9 @@ export const cartMessages = defineMessages({
       pointsWorth: (money: string) => `worth ≈ ${money}`,
       pointsWhen: "Added to your account once your order is approved; use them as a discount on your next purchases.",
       pointsOnPaid: (money: string) => `Worked out on the ${money} of goods left after the Sultan Puan you use.`,
+      pointsOnEarning: (money: string) => `Worked out on the ${money} of products that earn Sultan Puan.`,
+      pointsCapped: (money: string) =>
+        `Sultan Puan can only be used on products that accept it; this cart can take at most ${money}.`,
       calculating: "Calculating shipping and discounts…",
       guestNote: (threshold: string) =>
         `Volume and bank transfer discounts are calculated at checkout; business accounts see their own prices once signed in. Shipping is free over ${threshold}; below that, the recipient pays for shipping on delivery.`,
@@ -557,6 +565,9 @@ export const cartMessages = defineMessages({
       pointsWorth: (money: string) => `بقيمة ≈ ${money}`,
       pointsWhen: "تُضاف إلى حسابك عند الموافقة على طلبك، ويمكنك استخدامها كخصم في مشترياتك القادمة.",
       pointsOnPaid: (money: string) => `تُحتسب على مبلغ ${money} المتبقي من قيمة المنتجات بعد خصم نقاط Sultan Puan المستخدمة.`,
+      pointsOnEarning: (money: string) => `تُحتسب على مبلغ ${money} من المنتجات التي تمنح نقاط Sultan Puan.`,
+      pointsCapped: (money: string) =>
+        `لا تُستخدم نقاط Sultan Puan إلا على المنتجات التي تقبلها؛ يمكن استخدام ${money} كحد أقصى في هذه السلة.`,
       calculating: "جارٍ حساب الشحن والخصومات…",
       guestNote: (threshold: string) =>
         `تُحتسب خصومات حجم المشتريات والتحويل البنكي في خطوة الدفع، وترى حسابات الشركات أسعارها بعد تسجيل الدخول. الشحن مجاني فوق ${threshold}؛ وما دون ذلك يدفع المستلم رسوم الشحن عند التسليم.`,
