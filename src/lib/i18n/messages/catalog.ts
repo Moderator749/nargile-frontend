@@ -70,6 +70,8 @@ export const catalogMessages = defineMessages({
       viewOne: "Tek sütun, büyük kart",
       widenPage: "Kategorileri Gizle",
       priceRange: "Fiyat Aralığı",
+      /** The bar's visible label (short, so it stays one line); `priceRange` is read to screen readers. */
+      priceShort: "Fiyat",
       minPrice: "En düşük fiyat",
       maxPrice: "En yüksek fiyat",
       inStock: "Stokta Olanlar",
@@ -150,6 +152,8 @@ export const catalogMessages = defineMessages({
     },
     priceCatalog: {
       download: "Fiyat Kataloğu İndir",
+      /** The filter bar's button: short, so the bar stays one line; `download` is its accessible name. */
+      downloadShort: "Katalog İndir",
       title: "Fiyat kataloğu oluştur",
       close: "Kapat",
       whichGroup: "Hangi fiyat grupları kataloğa girsin?",
@@ -204,6 +208,7 @@ export const catalogMessages = defineMessages({
       viewOne: "One per row, large cards",
       widenPage: "Hide Categories",
       priceRange: "Price Range",
+      priceShort: "Price",
       minPrice: "Minimum price",
       maxPrice: "Maximum price",
       inStock: "In Stock Only",
@@ -281,6 +286,7 @@ export const catalogMessages = defineMessages({
     },
     priceCatalog: {
       download: "Download Price Catalog",
+      downloadShort: "Download Catalog",
       title: "Create a price catalog",
       close: "Close",
       whichGroup: "Which price groups should the catalog show?",
@@ -333,6 +339,7 @@ export const catalogMessages = defineMessages({
       showCategories: "إظهار الأقسام",
       widenPage: "إخفاء الأقسام",
       priceRange: "نطاق السعر",
+      priceShort: "السعر",
       minPrice: "أدنى سعر",
       maxPrice: "أعلى سعر",
       inStock: "المتوفر فقط",
@@ -409,6 +416,7 @@ export const catalogMessages = defineMessages({
     },
     priceCatalog: {
       download: "تحميل كتالوج الأسعار",
+      downloadShort: "تحميل الكتالوج",
       title: "إنشاء كتالوج أسعار",
       close: "إغلاق",
       whichGroup: "ما فئات الأسعار التي يتضمنها الكتالوج؟",

@@ -44,11 +44,15 @@ export function PriceCatalogExport({ listing, collection }: { listing: CatalogLi
         type="button"
         onClick={() => setOpen(true)}
         disabled={listing.products.length === 0}
+        aria-label={t.download}
+        title={t.download}
         className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-red-600 bg-red-600 px-3 text-[11px] max-md:w-9 max-md:justify-center max-md:px-0 font-bold uppercase tracking-wider text-white shadow-sm transition-colors duration-200 hover:border-red-500 hover:bg-red-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
       >
         <FileDown className="h-3.5 w-3.5" aria-hidden />
-        {/* The icon alone in a phone's filter strip; its name stays for screen readers. */}
-        <span className="max-md:sr-only">{t.download}</span>
+        {/* The icon alone in a phone's filter strip; "Katalog İndir" beside it from a
+            tablet up, short so the filter bar keeps to one line (the full
+            "Fiyat Kataloğu İndir" is its accessible name and tooltip). */}
+        <span aria-hidden className="max-md:hidden">{t.downloadShort}</span>
       </button>
       {/* On <body>: on a phone the button sits in the filter strip, whose
           backdrop blur would hold a `fixed` child to the strip itself — the

@@ -30,9 +30,11 @@ interface CatalogFilterBarProps {
 }
 
 /**
- * One row, three controls: price range, stock, sort — and, for a B2B account,
- * the catalogue button at the far right. One line on a desktop (from xl, where
- * the column beside the category sidebar has the room); a tablet wraps.
+ * One row in two clusters: the filters (the category column's switch, price
+ * range, stock) at the start; the sort — and, for a B2B account or an admin,
+ * the red catalogue button — at the end. One line on a desktop, for every
+ * group and language; where it cannot be (a narrow window, a tablet), the end
+ * cluster wraps whole to a second line, still at the end.
  *
  * On a phone it is a compact strip instead, held under the header as the grid
  * scrolls: the sort across the free width, then "Filtrele" (the price range
@@ -119,78 +121,81 @@ export function CatalogFilterBar({ value, onChange, bounds, trailing }: CatalogF
     <div
       className={[
         "flex w-full items-center justify-between gap-2 border-neutral-200/80 bg-white dark:border-neutral-800 dark:bg-neutral-900",
-        // Tablet and up: the rounded box it has always been.
-        "md:mb-8 md:flex-wrap md:justify-between md:rounded-2xl md:border md:p-4 md:shadow-sm",
+        // Tablet and up: the rounded box it has always been, holding two
+        // clusters — the filters at the start, the sort and any button at the
+        // end. One line wherever they fit; where they do not, the end cluster
+        // drops whole to a second line, still at the end, so nothing is left
+        // floating in the middle.
+        "md:mb-8 md:flex-wrap md:justify-between md:gap-x-4 md:gap-y-3 md:rounded-2xl md:border md:p-4 md:shadow-sm",
         // Phone: a strip held under the header (--header-height, set by the
         // Navbar), edge to edge across the page's padding, one line.
         "max-md:sticky max-md:top-[var(--header-height,4rem)] max-md:z-30 max-md:mb-4 max-md:-mx-4 max-md:w-auto max-md:flex-nowrap max-md:overflow-x-auto max-md:border-b max-md:bg-white/95 max-md:px-4 max-md:py-2 max-md:shadow-[0_6px_12px_-10px_rgb(0_0_0/0.35)] max-md:backdrop-blur-md max-md:[scrollbar-width:none] sm:max-md:-mx-6 sm:max-md:px-6 dark:max-md:bg-neutral-900/95",
       ].join(" ")}
     >
-      {/* On a phone the range is in the "Filtrele" sheet. */}
+      {/* The filters: on a phone the range and the stock pill are in the "Filtrele" sheet. */}
       <div className="flex shrink-0 items-center gap-2 max-md:hidden">
-        <SidebarToggle />
-        <span className={`${LABEL} whitespace-nowrap`} id={`${minId}-label`}>
-          {t.priceRange}
-        </span>
-        <label className="sr-only" htmlFor={minId}>
-          {t.minPrice}
-        </label>
-        <input
-          id={minId}
-          inputMode="decimal"
-          maxLength={9}
-          value={value.min}
-          onChange={(e) => onChange({ min: e.target.value })}
-          placeholder={bounds ? String(bounds.min) : "0"}
-          className={`${FIELD} w-16 text-center`}
-        />
-        <span aria-hidden className="text-xs font-bold text-neutral-400">
-          –
-        </span>
-        <label className="sr-only" htmlFor={maxId}>
-          {t.maxPrice}
-        </label>
-        <input
-          id={maxId}
-          inputMode="decimal"
-          maxLength={9}
-          value={value.max}
-          onChange={(e) => onChange({ max: e.target.value })}
-          placeholder={bounds ? String(bounds.max) : "1000"}
-          className={`${FIELD} w-16 text-center`}
-        />
-      </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <SidebarToggle />
+          <span className={`${LABEL} whitespace-nowrap`} id={`${minId}-label`}>
+            <span aria-hidden>{t.priceShort}</span>
+            <span className="sr-only">{t.priceRange}</span>
+          </span>
+          <label className="sr-only" htmlFor={minId}>
+            {t.minPrice}
+          </label>
+          <input
+            id={minId}
+            inputMode="decimal"
+            maxLength={9}
+            value={value.min}
+            onChange={(e) => onChange({ min: e.target.value })}
+            placeholder={bounds ? String(bounds.min) : "0"}
+            className={`${FIELD} w-16 text-center`}
+          />
+          <span aria-hidden className="text-xs font-bold text-neutral-400">
+            –
+          </span>
+          <label className="sr-only" htmlFor={maxId}>
+            {t.maxPrice}
+          </label>
+          <input
+            id={maxId}
+            inputMode="decimal"
+            maxLength={9}
+            value={value.max}
+            onChange={(e) => onChange({ max: e.target.value })}
+            placeholder={bounds ? String(bounds.max) : "1000"}
+            className={`${FIELD} w-16 text-center`}
+          />
+        </div>
 
-      {/* A button rather than a checkbox: `aria-pressed` says the same thing to
-          a screen reader, and the pill can then carry the shop's red when on. */}
-      <button
-        type="button"
-        aria-pressed={value.inStock}
-        onClick={() => onChange({ inStock: !value.inStock })}
-        // Not on a phone: it is in the "Filtrele" sheet there.
-        className={`hidden h-9 shrink-0 select-none items-center gap-2 whitespace-nowrap rounded-xl border px-3 text-[11px] font-bold md:flex uppercase tracking-wider transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-          value.inStock
-            ? "border-red-600 bg-red-600 text-white shadow-sm"
-            : "border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-red-400/50 hover:text-red-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
-        }`}
-      >
-        <span
-          aria-hidden
-          className={`flex h-4 w-4 items-center justify-center rounded-md border transition-colors duration-200 ${
-            value.inStock ? "border-white/70 bg-white/20" : "border-neutral-300 dark:border-neutral-600"
+        {/* A button rather than a checkbox: `aria-pressed` says the same thing to
+            a screen reader, and the pill can then carry the shop's red when on. */}
+        <button
+          type="button"
+          aria-pressed={value.inStock}
+          onClick={() => onChange({ inStock: !value.inStock })}
+          className={`flex h-9 shrink-0 select-none items-center gap-2 whitespace-nowrap rounded-xl border px-3 text-[11px] font-bold uppercase tracking-wider transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+            value.inStock
+              ? "border-red-600 bg-red-600 text-white shadow-sm"
+              : "border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-red-400/50 hover:text-red-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
           }`}
         >
-          {value.inStock && <Check className="h-3 w-3" strokeWidth={3} />}
-        </span>
-        {t.inStock}
-      </button>
+          <span
+            aria-hidden
+            className={`flex h-4 w-4 items-center justify-center rounded-md border transition-colors duration-200 ${
+              value.inStock ? "border-white/70 bg-white/20" : "border-neutral-300 dark:border-neutral-600"
+            }`}
+          >
+            {value.inStock && <Check className="h-3 w-3" strokeWidth={3} />}
+          </span>
+          {t.inStock}
+        </button>
+      </div>
 
-      {/* With something beside the sort (the catalogue button) the group may
-          wrap under the rest; it stays in the far corner (the left in Arabic) when it does.
-          Without it, the bar keeps its three-way spacing. */}
-      <div
-        className={`flex items-center justify-end gap-2 max-md:min-w-[7rem] max-md:flex-1 md:shrink-0 md:flex-wrap xl:flex-nowrap ${trailing ? "md:ms-auto" : ""}`}
-      >
+      {/* The sort and any button (the catalogue's): never split, and at the
+          far end (the left in Arabic) on its own line too when it has to wrap. */}
+      <div className="flex items-center justify-end gap-2 max-md:min-w-[7rem] max-md:flex-1 md:ms-auto md:shrink-0 md:flex-nowrap">
         <label className={`${LABEL} whitespace-nowrap`} htmlFor={sortId}>
           {t.sort}
         </label>
@@ -198,7 +203,7 @@ export function CatalogFilterBar({ value, onChange, bounds, trailing }: CatalogF
           id={sortId}
           value={value.sort}
           onChange={(e) => onChange({ sort: e.target.value as SortKey })}
-          className={`${FIELD} cursor-pointer pe-8 max-md:h-10 max-md:w-full max-md:min-w-0 max-md:ps-3 md:w-36`}
+          className={`${FIELD} cursor-pointer pe-8 max-md:h-10 max-md:w-full max-md:min-w-0 max-md:ps-3 md:w-40`}
         >
           {SORT_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
