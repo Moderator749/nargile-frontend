@@ -9,6 +9,7 @@ import type {
   CorporateInvoiceDetails,
   InvoiceAddress,
   Order,
+  OrderDetail,
   PaymentMethod,
   SavedAddress,
   ShippingAddress,
@@ -112,6 +113,19 @@ export async function fetchMyOrders(signal?: AbortSignal): Promise<Order[]> {
 
 export async function fetchOrder(id: string, signal?: AbortSignal): Promise<Order> {
   const { data } = await api.get<Order>(`/orders/${id}`, { signal });
+  return data;
+}
+
+/**
+ * "Siparişlerim" › Detay: one of the customer's own orders in full, by id or
+ * order number — the lines with their products (names in `lang`), delivery,
+ * invoice, carriage and the amounts broken down. Another customer's is a 404.
+ */
+export async function fetchOrderDetail(ref: string, lang: string | null, signal?: AbortSignal): Promise<OrderDetail> {
+  const { data } = await api.get<OrderDetail>(`/orders/${encodeURIComponent(ref)}`, {
+    params: lang && lang !== "tr" ? { lang } : undefined,
+    signal,
+  });
   return data;
 }
 

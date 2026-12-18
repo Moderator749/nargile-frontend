@@ -844,6 +844,34 @@ export interface Order {
   items: OrderItem[];
 }
 
+/** An order line on "Siparişlerim" › Detay: what was bought, from the catalogue as it stands now. */
+export interface OrderDetailItem extends OrderItem {
+  sku: string | null;
+  product_code: string | null;
+  /** In the page's language when the product has a translation; Turkish otherwise. */
+  product_name: string | null;
+  /** The "Renk" that was sold; null on a colourless product. */
+  color_name: string | null;
+  /** Null when the product has no photo, or is no longer on the storefront. */
+  image_url: string | null;
+  product_id: UUID | null;
+  /** Its page — only while it is on the storefront (published, not deleted). */
+  product_slug: string | null;
+}
+
+/** GET /orders/{id or number}: one of the customer's own orders, in full. */
+export interface OrderDetail extends Omit<Order, "items"> {
+  items: OrderDetailItem[];
+  /** The goods before any discount (= `total_amount`). */
+  subtotal: DecimalString;
+  /** Volume ("ciro") and havale/EFT discounts together. */
+  other_discount: DecimalString;
+  /** Sultan Puan redeemed, in TRY. */
+  points_discount: DecimalString;
+  /** What was paid / is to be paid: goods − discounts + carriage. */
+  grand_total: DecimalString;
+}
+
 // ---- Errors ----
 
 /** FastAPI error body: `detail` is a string, or a list for 422 validation errors. */
