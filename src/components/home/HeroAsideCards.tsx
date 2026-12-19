@@ -124,7 +124,7 @@ export function ChannelsCard({ box, t }: { box?: PromoBox; t: HeroAsideWords }) 
     // A phone's card is as high as its words: some more height there keeps the signs in view between them.
     // From `lg` to `xl`, where the advantages card below is its title and button only, this one takes
     // more of the column's height (1.35 to 1), so the tiles stay clear of the signs.
-    <div className={`${CARD} [container-type:inline-size] max-sm:min-h-[290px] lg:max-xl:flex-[1.35_1_0%]`}>
+    <div data-snow="promo" className={`${CARD} [container-type:inline-size] max-sm:min-h-[290px] lg:max-xl:flex-[1.35_1_0%]`}>
       {/* Faded in over its own first 24px only, where it starts below the card's edge (a phone, the narrow
           column), so no seam shows and the rest is untouched; on a wider card it starts above the edge and
           the fade falls outside it. */}
@@ -182,6 +182,7 @@ export function AdvantagesCard({ box, t }: { box?: PromoBox; t: HeroAsideWords }
   return (
     <SmoothAnchor
       href={advantagesHref(box?.href)}
+      snow="promo"
       style={box?.bottomImage ? ownPhoto(box.bottomImage, box.bottomFocusX) : undefined}
       className={`group ${CARD} ${box?.bottomImage ? "" : PHOTO.advantages} transition-shadow duration-300 hover:shadow-[0_22px_48px_-18px_rgb(0_0_0/0.65)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}
     >

@@ -21,6 +21,11 @@ export function flakeCount(width: number): number {
   return width < PHONE_MAX_WIDTH ? 22 : 40;
 }
 
+/** A few slow-turning six-armed crystals among them (counted on top). */
+export function crystalCount(width: number): number {
+  return width < PHONE_MAX_WIDTH ? 4 : 7;
+}
+
 export type Theme = "light" | "dark";
 
 /**
@@ -35,9 +40,12 @@ export const SNOW_COLORS: Record<Theme, readonly string[]> = {
 
 /** Opacity range per theme (light needs the stronger end to be seen at all). */
 export const SNOW_ALPHA: Record<Theme, readonly [number, number]> = {
-  light: [0.4, 0.75],
-  dark: [0.35, 0.7],
+  light: [0.55, 0.85],
+  dark: [0.4, 0.75],
 };
+
+/** dot: a crisp round flake; bokeh: a soft, out-of-focus disc; crystal: a six-armed star. */
+export type FlakeShape = "dot" | "bokeh" | "crystal";
 
 interface Layer {
   /** Share of the flakes in this layer. */
@@ -47,16 +55,18 @@ interface Layer {
   speed: [number, number];
   /** Sideways sway amplitude, CSS px. */
   sway: [number, number];
-  /** A soft, out-of-focus disc (front layer) rather than a crisp crystal. */
-  bokeh: boolean;
+  shape: FlakeShape;
 }
 
 /** Far: tiny and slow. Middle. Near: a few larger, soft bokeh flakes. */
 export const LAYERS: readonly Layer[] = [
-  { share: 0.5, radius: [1.1, 1.8], speed: [14, 24], sway: [6, 14], bokeh: false },
-  { share: 0.35, radius: [1.9, 2.8], speed: [24, 38], sway: [10, 20], bokeh: false },
-  { share: 0.15, radius: [3, 4.4], speed: [36, 52], sway: [14, 26], bokeh: true },
+  { share: 0.5, radius: [1.1, 1.8], speed: [14, 24], sway: [6, 14], shape: "dot" },
+  { share: 0.35, radius: [1.9, 2.8], speed: [24, 38], sway: [10, 20], shape: "dot" },
+  { share: 0.15, radius: [3, 4.4], speed: [36, 52], sway: [14, 26], shape: "bokeh" },
 ];
+
+/** The crystals drift in the middle distance, slowly turning. */
+export const CRYSTAL_LAYER: Layer = { share: 0, radius: [3.6, 5.6], speed: [20, 32], sway: [10, 18], shape: "crystal" };
 
 export interface Flake {
   /** Resting x the sway swings around, CSS px. */
@@ -71,12 +81,15 @@ export interface Flake {
   alpha: number;
   /** Index into the theme's colours (taken modulo their count). */
   color: number;
-  bokeh: boolean;
+  shape: FlakeShape;
+  /** Turn (radians) and how fast it turns (radians per second); crystals only. */
+  angle: number;
+  spin: number;
 }
 
 const between = (random: () => number, [low, high]: readonly [number, number]) => low + random() * (high - low);
 
-/** Which layer the i-th of n flakes belongs to, by the layers' shares. */
+/** Which layer the i-th of n round flakes belongs to, by the layers' shares. */
 export function layerOf(i: number, n: number): Layer {
   let edge = 0;
   for (const layer of LAYERS) {
@@ -87,8 +100,9 @@ export function layerOf(i: number, n: number): Layer {
 }
 
 /**
- * One flake. `anywhere` scatters it over the whole screen (the first frame,
- * so the snow is already falling rather than arriving as a line); otherwise it
+ * One flake. `i` < `n` picks a round flake from the layers; past `n` it is a
+ * crystal. `anywhere` scatters it over the whole screen (the first frame, so
+ * the snow is already falling rather than arriving as a line); otherwise it
  * starts just above the top edge.
  */
 export function makeFlake(
@@ -100,7 +114,7 @@ export function makeFlake(
   anywhere: boolean,
   random: () => number = Math.random,
 ): Flake {
-  const layer = layerOf(i, n);
+  const layer = i < n ? layerOf(i, n) : CRYSTAL_LAYER;
   const r = between(random, layer.radius);
   return {
     x: random() * width,
@@ -112,7 +126,9 @@ export function makeFlake(
     phase: random() * Math.PI * 2,
     alpha: between(random, SNOW_ALPHA[theme]),
     color: Math.floor(random() * 6),
-    bokeh: layer.bokeh,
+    shape: layer.shape,
+    angle: random() * Math.PI,
+    spin: (random() - 0.5) * 0.8,
   };
 }
 
@@ -133,9 +149,70 @@ export function swayedX(flake: Flake, seconds: number): number {
 export function stepFlake(flake: Flake, dt: number, seconds: number, width: number, height: number): boolean {
   flake.y += flake.speed * dt;
   flake.x += wind(seconds) * dt * (flake.r / 3);
+  flake.angle += flake.spin * dt;
   // Off one side: come back in on the other, so the edges never empty out.
   const margin = flake.sway + flake.r * 4;
   if (flake.x < -margin) flake.x += width + margin * 2;
   else if (flake.x > width + margin) flake.x -= width + margin * 2;
   return flake.y - flake.r * 4 <= height;
 }
+
+/** How far around the pointer its "wind" reaches, CSS px. */
+export const GUST_RADIUS = 110;
+
+/**
+ * The pointer's wind: a flake within GUST_RADIUS of a moving pointer drifts
+ * away from it, more the closer and the faster the pointer (`speed`, CSS px
+ * per ms). Returns the push (dx, dy) for `dt` seconds.
+ */
+export function gust(dx: number, dy: number, speed: number, dt: number): [number, number] {
+  const d = Math.hypot(dx, dy);
+  if (!speed || d >= GUST_RADIUS || d < 0.001) return [0, 0];
+  const force = (1 - d / GUST_RADIUS) ** 2 * Math.min(speed, 2.5) * 70 * dt;
+  return [(dx / d) * force, (dy / d) * force * 0.5];
+}
+
+export interface Powder {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  /** Seconds left, and the whole life (for the fade). */
+  life: number;
+  span: number;
+}
+
+/**
+ * The sparkling powder a sweep throws: 6–10 grains from the pointer, flung
+ * the way it moves (`vx`, CSS px per ms) and up a little, then falling.
+ */
+export function powderBurst(x: number, y: number, vx: number, random: () => number = Math.random): Powder[] {
+  const count = 6 + Math.floor(random() * 5);
+  const push = Math.max(-1.5, Math.min(1.5, vx)) * 60;
+  return Array.from({ length: count }, () => {
+    const span = 0.9 + random() * 0.9;
+    return {
+      x: x + (random() - 0.5) * 10,
+      y: y + (random() - 0.5) * 6,
+      vx: push + (random() - 0.5) * 70,
+      vy: -30 - random() * 50,
+      r: 0.8 + random() * 1.6,
+      life: span,
+      span,
+    };
+  });
+}
+
+/** Powder falls under light gravity, drags in the air, drifts with the wind. Returns false when spent. */
+export function stepPowder(p: Powder, dt: number, seconds: number): boolean {
+  p.vy += 140 * dt;
+  p.vx *= 1 - Math.min(1, 1.8 * dt);
+  p.x += (p.vx + wind(seconds) * 2) * dt;
+  p.y += p.vy * dt;
+  p.life -= dt;
+  return p.life > 0;
+}
+
+/** Most grains in the air at once: a frantic pointer cannot pile up work. */
+export const MAX_POWDER = 180;

@@ -59,6 +59,7 @@ export function AnnouncementBar({ message, backgroundStyle, bgImageUrl, textColo
   return (
     <section
       aria-label={t.announcement}
+      data-snow="banner"
       className={`relative isolate overflow-hidden border-b border-black/20 ${custom ? "" : SURFACE[style as keyof typeof SURFACE]} ${TEXT[tone]}`}
       style={custom || text ? { ...(custom && { backgroundColor: style }), ...(text && { color: text }) } : undefined}
     >

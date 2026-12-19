@@ -16,11 +16,14 @@ export function SmoothAnchor({
   href,
   className,
   style,
+  snow,
   children,
 }: {
   href: string;
   className?: string;
   style?: CSSProperties;
+  /** Marks the link as a surface for the seasonal snow (`data-snow`, see components/layout/snowDrifts). */
+  snow?: string;
   children: ReactNode;
 }) {
   const page = usePagePath();
@@ -36,7 +39,7 @@ export function SmoothAnchor({
   }
 
   return (
-    <Link href={href} onClick={onClick} className={className} style={style}>
+    <Link href={href} onClick={onClick} className={className} style={style} data-snow={snow}>
       {children}
     </Link>
   );

@@ -72,6 +72,8 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
         if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false);
       }}
       className={HERO_FRAME}
+      // "Yılbaşı Kar Efekti" settles here (components/layout/snowDrifts).
+      data-snow="hero"
     >
       <HeroBackdrop />
 

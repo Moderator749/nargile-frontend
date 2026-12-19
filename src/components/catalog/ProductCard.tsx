@@ -196,6 +196,8 @@ export function ProductCard({ product, category, isLoggedIn, publicPrices, price
   return (
     <article
       ref={article}
+      // A thin cap of "Yılbaşı Kar Efekti" snow settles on its top edge (components/layout/snowDrifts).
+      data-snow="card"
       // Hover: the frame changes (HOVER), rather than the card floating up.
       className={`${cardClass} transition-[border-color,box-shadow] duration-300 ease-out ${dealHover ? DEAL_HOVER : HOVER}`}
     >
