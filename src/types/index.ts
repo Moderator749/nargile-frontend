@@ -1871,6 +1871,8 @@ export interface StoreParameters {
   loyalty: LoyaltyParameters;
   /** "İstanbul İçi B2B Ücretsiz Teslimat Alt Limiti (TL)"; "0" = every İstanbul order. */
   istanbul_free_min_subtotal: DecimalString;
+  /** "Yılbaşı Kar Efekti": the storefront's seasonal snowfall (on unless switched off). */
+  snow_effect_enabled: boolean;
 }
 
 /** Sultan Puan: how points are earned, what they are worth, the annual bonus. */

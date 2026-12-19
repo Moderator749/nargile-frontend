@@ -29,6 +29,7 @@ export const DEFAULT_STORE_PARAMETERS: StoreParameters = {
     annual_order_ceiling: "20000.00",
   },
   istanbul_free_min_subtotal: "20000.00",
+  snow_effect_enabled: true,
 };
 
 /**

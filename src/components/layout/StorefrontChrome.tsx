@@ -9,6 +9,7 @@ import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { SearchSheet } from "@/components/search/SearchSheet";
 import { Navbar } from "@/components/layout/Navbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { SnowEffect } from "@/components/layout/SnowEffect";
 import { TopBanner } from "@/components/layout/TopBanner";
 import { getBrands, getCategories } from "@/lib/server/catalog";
 import { getHomepage } from "@/lib/server/homepage";
@@ -52,6 +53,9 @@ export async function StorefrontChrome({ children }: { children: ReactNode }) {
       <CartToast />
       {/* WhatsApp, in the bottom corner of every page but the basket and checkout. */}
       <FloatingWhatsApp />
+      {/* "Yılbaşı Kar Efekti" (Parametreler): renders nothing while switched
+          off, with reduced motion, and on the basket and payment steps. */}
+      <SnowEffect />
     </>
   );
 }

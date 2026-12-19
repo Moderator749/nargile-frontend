@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type ComponentType, type ReactNode } from "react";
-import { CreditCard, Info, Plus, Save, TrendingUp, Trash2, Truck } from "lucide-react";
+import { CreditCard, Info, Plus, Save, Snowflake, TrendingUp, Trash2, Truck } from "lucide-react";
 
 import { AdminPageHeader, panelClass } from "@/components/admin/AdminShell";
 import { KumbaraIcon, SultanPuanMark, type MarkProps } from "@/components/icons/LoyaltyIcons";
@@ -45,6 +45,8 @@ interface Draft {
   transfer: TierDraft[];
   volume: TierDraft[];
   loyalty: LoyaltyDraft;
+  /** "Yılbaşı Kar Efekti" on the storefront. */
+  snow: boolean;
 }
 
 /** The Sultan Puan card, as typed (percent for the rate). */
@@ -87,6 +89,7 @@ function toDraft(p: StoreParameters): Draft {
       annualDays: String(p.loyalty.annual_period_days),
       annualCeiling: typed(Number(p.loyalty.annual_order_ceiling)),
     },
+    snow: p.snow_effect_enabled,
   };
 }
 
@@ -156,6 +159,7 @@ function fromDraft(d: Draft): { body: StoreParameters | null; errors: Errors } {
     volume_tiers: ladder("volume", d.volume),
     loyalty,
     istanbul_free_min_subtotal: amount("istanbul", d.istanbul, { max: ISTANBUL_FREE_MIN_MAX }),
+    snow_effect_enabled: d.snow,
   };
   return { body: Object.keys(errors).length ? null : body, errors };
 }
@@ -168,6 +172,7 @@ function sameRules(a: StoreParameters, b: StoreParameters): boolean {
       Number(p.istanbul_free_min_subtotal),
       ...[p.bank_transfer_tiers, p.volume_tiers].map((l) => l.map((t) => [Number(t.threshold), Number(t.rate)])),
       p.loyalty.enabled,
+      p.snow_effect_enabled,
       ...[
         p.loyalty.base_rate,
         p.loyalty.band_min,
@@ -687,6 +692,15 @@ export function AdminStoreParametersView() {
                 </div>
               </div>
             </fieldset>
+          </Card>
+
+          <Card Icon={Snowflake} title="Vitrin Efektleri">
+            <Toggle
+              label="Yılbaşı Kar Efekti"
+              checked={draft.snow}
+              onChange={(snow) => update({ snow })}
+              info="Açık: müşteri vitrininde hafif bir kar yağışı görünür (sepet ve ödeme adımlarında, yönetim panelinde ve hareketi azalt ayarı açık cihazlarda görünmez). Kapalı: efekt tamamen kalkar. Değişiklik vitrine yaklaşık bir dakika içinde yansır."
+            />
           </Card>
 
           {result && <Alert variant={result.kind === "success" ? "success" : "error"}>{result.text}</Alert>}
