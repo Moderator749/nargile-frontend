@@ -1529,6 +1529,12 @@ export interface SocialWidget {
   youtube_href: string | null;
   youtube_label: string;
   anchor_label: string;
+  /**
+   * "Karartma efekti (Siyah CSS katmanı)" on each card's uploaded photo: the
+   * dark side veil behind the words. Absent (a box saved before it) = on.
+   */
+  top_scrim?: boolean;
+  bottom_scrim?: boolean;
 }
 
 /** Where a promo card's dark veil starts ("Gölge Yönü"); "left" mirrors in Arabic. */

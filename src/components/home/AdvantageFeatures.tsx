@@ -8,6 +8,34 @@ import { useStoreParameters } from "@/hooks/useStoreParameters";
 import { homeMessages } from "@/lib/i18n/messages/home";
 import { rateRange } from "@/lib/storeParameters";
 
+interface Item {
+  Icon: LucideIcon;
+  text: string;
+  /** The figure inside `text` to set apart ("%5 – %8", "3.000 TL"); none for a typed line. */
+  figure?: string;
+}
+
+/**
+ * One line, its figure set apart: the figure in a warm near-white, semibold
+ * with tabular numerals; the words around it lighter and quieter. The figure
+ * is found inside the translated sentence, so it is emphasised wherever each
+ * language puts it.
+ */
+function Line({ text, figure }: { text: string; figure?: string }) {
+  const at = figure ? text.indexOf(figure) : -1;
+  if (!figure || at < 0) return <span className="min-w-0 truncate font-normal text-white/85">{text}</span>;
+  return (
+    <span className="min-w-0 truncate font-normal text-white/85">
+      {text.slice(0, at)}
+      {/* Isolated left-to-right, so "5% – 8%" keeps its order inside an Arabic line. */}
+      <span dir="ltr" className="font-semibold tabular-nums text-amber-50 [unicode-bidi:isolate]">
+        {figure}
+      </span>
+      {text.slice(at + figure.length)}
+    </span>
+  );
+}
+
 /**
  * The advantages card's short lines: the shop's money-saving rules as
  * "Parametreler" sets them today, each one line long. For a retail shopper,
@@ -24,24 +52,27 @@ export function AdvantageFeatures({ lines }: { lines?: string[] }) {
   const { show, thresholdTl } = useShippingPerks();
   const rate = Number(params.loyalty.base_rate) * 100;
 
-  const items: { Icon: LucideIcon; text: string }[] = [];
+  const items: Item[] = [];
   if (lines?.length) {
     items.push(...lines.map((text) => ({ Icon: Check, text })));
   } else if (show) {
     const volume = rateRange(params.volume_tiers, locale);
     const transfer = rateRange(params.bank_transfer_tiers, locale);
-    if (volume) items.push({ Icon: Percent, text: t.aside.featureVolume(volume) });
-    if (transfer) items.push({ Icon: Banknote, text: t.aside.featureTransfer(transfer) });
-    if (params.loyalty.enabled && rate > 0) items.push({ Icon: Coins, text: t.aside.featureLoyalty(t.percent(rate)) });
-    items.push({ Icon: Truck, text: t.aside.featureShipping(thresholdTl) });
+    if (volume) items.push({ Icon: Percent, text: t.aside.featureVolume(volume), figure: volume });
+    if (transfer) items.push({ Icon: Banknote, text: t.aside.featureTransfer(transfer), figure: transfer });
+    if (params.loyalty.enabled && rate > 0) {
+      const percent = t.percent(rate);
+      items.push({ Icon: Coins, text: t.aside.featureLoyalty(percent), figure: percent });
+    }
+    items.push({ Icon: Truck, text: t.aside.featureShipping(thresholdTl), figure: thresholdTl });
   } else {
     items.push({ Icon: Handshake, text: t.aside.featureWholesale });
   }
 
   return (
-    <ul className="space-y-1.5">
-      {items.map(({ Icon, text }, i) => (
-        <li key={i} className="flex max-w-full items-center gap-2 whitespace-nowrap text-[12.5px] font-semibold leading-5 tracking-[-0.005em] text-white/90">
+    <ul className="space-y-2">
+      {items.map(({ Icon, text, figure }, i) => (
+        <li key={i} className="flex max-w-full items-center gap-2 whitespace-nowrap text-[12.5px] leading-5 tracking-[-0.005em]">
           {/* A small gold medallion: a fine ring, a warm glint, the line's own mark. */}
           <span
             aria-hidden
@@ -49,8 +80,7 @@ export function AdvantageFeatures({ lines }: { lines?: string[] }) {
           >
             <Icon className="h-[11px] w-[11px]" strokeWidth={2.5} />
           </span>
-          {/* Never cut on the site's own lines (they are written to fit); a long typed one ends in "…". */}
-          <span className="min-w-0 truncate">{text}</span>
+          <Line text={text} figure={figure} />
         </li>
       ))}
     </ul>

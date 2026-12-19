@@ -113,19 +113,47 @@ function SideVeil() {
   );
 }
 /**
- * The words' own shadow: a tight dark edge that holds each letter against the
- * picture's glints, and a soft halo around it — on the letters only.
+ * The words' own shadow, on the letters only. Over the veil, a tight dark edge
+ * and a soft halo. With the veil switched off ("Karartma efekti" in
+ * /admin/promos) the picture is left raw and bright, and the letters carry a
+ * finer but slightly deeper drop of their own instead, so they still read
+ * without dirtying the picture around them.
  */
-const LIFT = "[text-shadow:0_1px_2px_rgb(0_0_0/0.85),0_0_12px_rgb(0_0_0/0.5)]";
-const OVERLINE = `text-[10.5px] font-bold uppercase tracking-[0.2em] lg:tracking-[0.14em] ${LIFT}`;
-const TITLE = `text-balance text-[1.375rem] font-extrabold leading-[1.12] tracking-tight text-white ${LIFT}`;
+const LIFT = {
+  veiled: "[text-shadow:0_1px_2px_rgb(0_0_0/0.8),0_0_12px_rgb(0_0_0/0.45)]",
+  bare: "[text-shadow:0_1px_1.5px_rgb(0_0_0/0.9),0_2px_9px_rgb(0_0_0/0.6)]",
+};
+/** Eyebrow: small caps at a measured 0.14em, a hair below the card's edge, held back in opacity. */
+const OVERLINE = "pt-0.5 text-[10.5px] font-semibold uppercase leading-none tracking-[0.14em]";
+/** Title: tight leading, slightly negative tracking, its full weight, flush with the start edge. */
+const TITLE = "text-balance text-[1.375rem] font-extrabold leading-[1.08] tracking-tight text-white";
+/** The quiet line under a title. */
+const LEAD = "text-[12px] leading-[1.4] text-white/75";
 /**
  * The column the words keep to: about 62% of a wide card (under the slider),
- * leaving its right side to the picture. The 264px column beside the slider is
- * too narrow to split, so there the words take what they need and the veil
- * carries them.
+ * leaving its right side to the picture. In the 264px column beside the slider
+ * the heading takes what it needs and the veil carries it; the line under it
+ * keeps to 62% there too.
  */
 const WORDS = "max-w-full @min-[19rem]:max-w-[62%]";
+/** Two lines at most, then "…". */
+const TWO_LINES = "overflow-hidden [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]";
+
+/**
+ * A card's picture layer: the admin's photo (focus across it) or the shop's
+ * own, labelled for a screen reader; and the side veil over an admin's photo
+ * unless it is switched off.
+ */
+function Photo({ own, focusX, shop, label, veil }: { own?: string; focusX?: number; shop: string; label: string; veil: boolean }) {
+  return own ? (
+    <>
+      <span role="img" aria-label={label} className={`${PHOTO_LAYER} bg-no-repeat`} style={ownPhoto(own, focusX)} />
+      {veil && <SideVeil />}
+    </>
+  ) : (
+    <span role="img" aria-label={label} className={`${PHOTO_LAYER} ${shop}`} />
+  );
+}
 
 /**
  * Where the advantages box leads: its own link, unless that is empty or the
@@ -137,9 +165,11 @@ function advantagesHref(href: string | null | undefined): string {
   return !link || /^\/?#avantajlar$/.test(link) ? PERKS_PAGE.href : link;
 }
 
-/** The community card: the heading at the top left, the shop's channels as frosted pills at the foot. */
+/** The community card: the heading and a short line at the top left, the shop's channels as frosted pills at the foot. */
 export function ChannelsCard({ box, t }: { box?: PromoBox; t: HeroAsideWords }) {
   const widget = box?.widget;
+  const veil = widget?.top_scrim !== false;
+  const lift = box?.topImage && !veil ? LIFT.bare : LIFT.veiled;
   const channels = CHANNELS.flatMap(({ key, ...channel }) => {
     const href = widget?.[`${key}_href`];
     return href ? [{ key, href, label: widget![`${key}_label`] || key, ...channel }] : [];
@@ -147,36 +177,29 @@ export function ChannelsCard({ box, t }: { box?: PromoBox; t: HeroAsideWords }) 
   return (
     // A phone's card is as high as its words: some more height there keeps the picture in view between them.
     <div data-snow="promo" className={`${CARD} ${EDGE.channels} max-sm:min-h-[290px]`}>
-      {/* An admin's own picture covers the card under the side veil; the shop's is placed for its signs (PHOTO). */}
-      {box?.topImage ? (
-        <>
-          <span aria-hidden className={`${PHOTO_LAYER} bg-no-repeat`} style={ownPhoto(box.topImage, box.topFocusX)} />
-          <SideVeil />
-        </>
-      ) : (
-        <span aria-hidden className={`${PHOTO_LAYER} ${PHOTO.channels}`} />
-      )}
-      <div className={WORDS}>
-        <p className={`${OVERLINE} text-white/75`}>{box?.text || t.followUs}</p>
-        <h2 className={`${TITLE} mt-1.5`}>{box?.topTitle || t.aside.channelsTitle}</h2>
-        {/* One short, quiet line where the card is wide enough; the narrow column leaves the space clear.
-            The fuller sentence stays for a screen reader. */}
-        <p aria-hidden className={`mt-1.5 hidden text-[12.5px] text-white/70 @min-[19rem]:block ${LIFT}`}>{t.aside.channelsLine}</p>
-        <p className="sr-only">{t.aside.channelsNote}</p>
+      <Photo own={box?.topImage} focusX={box?.topFocusX} shop={PHOTO.channels} label={t.aside.channelsImage} veil={veil} />
+      <div className={`${WORDS} ${lift}`}>
+        <p className={`${OVERLINE} text-white/70`}>{box?.text || t.followUs}</p>
+        <h2 className={`${TITLE} mt-2`}>{box?.topTitle || t.aside.channelsTitle}</h2>
       </div>
+      {/* Right under the title, in every width (the narrow column too): what following brings, two
+          lines at most, kept to the start side so the picture's subject stays clear. */}
+      <p className={`mt-2 max-w-[62%] ${LEAD} ${TWO_LINES} ${lift}`}>{t.aside.channelsLine}</p>
       {channels.length > 0 && (
-        // Stacked at the start in the narrow column, side by side on a wider card: either way the
-        // picture's lower right (the phone, the hookah's base) stays in view.
-        <ul className="mt-auto flex flex-col items-start gap-1.5 pt-4 @min-[19rem]:flex-row @min-[19rem]:gap-2">
+        // Stacked at the start in the narrow column, side by side on a wider card; equal widths either
+        // way, and the picture's lower right (the phone, the hookah's base) stays in view.
+        <ul className="mt-auto grid w-max gap-2 pt-4 @min-[19rem]:auto-cols-fr @min-[19rem]:grid-flow-col">
           {channels.map(({ key, href, label, Icon, badge, glow }) => (
-            <li key={key}>
+            <li key={key} className="flex">
               <a
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`group/channel inline-flex h-9 items-center gap-2 rounded-full border border-white/15 bg-black/45 ps-1.5 pe-3.5 text-[13px] font-semibold text-white backdrop-blur-md transition-[border-color,box-shadow,background-color] duration-200 hover:bg-black/55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${glow}`}
+                // The badge sits 5px in from the pill's edge on all three sides (36 − 26 = 10), the
+                // name 8px after it and 16px from the far end: optically even.
+                className={`group/channel flex h-9 w-full items-center gap-2 rounded-full border border-white/15 bg-black/45 ps-[5px] pe-4 text-[13px] font-semibold leading-none tracking-[-0.005em] text-white backdrop-blur-md transition-[border-color,box-shadow,background-color] duration-200 hover:bg-black/55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${glow}`}
               >
-                <span aria-hidden className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white shadow-sm shadow-black/40 transition-transform duration-200 motion-safe:group-hover/channel:scale-110 ${badge}`}>
+                <span aria-hidden className={`flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full text-white shadow-sm shadow-black/40 transition-transform duration-200 motion-safe:group-hover/channel:scale-110 ${badge}`}>
                   <Icon className="h-3.5 w-3.5" />
                 </span>
                 {label}
@@ -194,42 +217,36 @@ export function ChannelsCard({ box, t }: { box?: PromoBox; t: HeroAsideWords }) 
 export function AdvantagesCard({ box, t }: { box?: PromoBox; t: HeroAsideWords }) {
   // The admin types the dots into the eyebrow; the overline has none.
   const eyebrow = box?.eyebrow.replace(/^[•·\s]+|[•·\s]+$/g, "") || t.aside.advantagesEyebrow;
+  const veil = box?.widget?.bottom_scrim !== false;
+  const lift = box?.bottomImage && !veil ? LIFT.bare : LIFT.veiled;
   return (
     <SmoothAnchor
       href={advantagesHref(box?.href)}
       snow="promo"
       className={`${CARD} ${EDGE.advantages} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}
     >
-      {box?.bottomImage ? (
-        <>
-          <span aria-hidden className={`${PHOTO_LAYER} bg-no-repeat`} style={ownPhoto(box.bottomImage, box.bottomFocusX)} />
-          <SideVeil />
-        </>
-      ) : (
-        <span aria-hidden className={`${PHOTO_LAYER} ${PHOTO.advantages}`} />
-      )}
+      <Photo own={box?.bottomImage} focusX={box?.bottomFocusX} shop={PHOTO.advantages} label={t.aside.advantagesImage} veil={veil} />
       {/* The eyebrow is short and sits above the picture's subject: the card's full width. */}
-      <p className={`${OVERLINE} flex items-center gap-2 text-amber-300`}>
-        <SultanPuanMark className="h-6 w-6 shrink-0 drop-shadow-[0_2px_4px_rgb(120_53_15/0.45)]" />
+      <p className={`${OVERLINE} flex items-center gap-1.5 text-amber-300/90 ${lift}`}>
+        <SultanPuanMark className="-my-1 h-5 w-5 shrink-0 drop-shadow-[0_2px_4px_rgb(120_53_15/0.45)]" />
         <span className="min-w-0 truncate">{eyebrow}</span>
       </p>
-      <div className={WORDS}>
+      <div className={`${WORDS} ${lift}`}>
         <h2 className={`${TITLE} mt-2.5`}>{box?.title || t.aside.advantagesTitle}</h2>
         {/* The admin's line, on a card wide enough for it (under the slider), in two lines at most;
             not in the narrow column. */}
-        <p className={`mt-1.5 hidden overflow-hidden text-[12.5px] leading-snug text-white/70 [-webkit-box-orient:vertical] [-webkit-line-clamp:2] @min-[19rem]:[display:-webkit-box] ${LIFT}`}>
-          {box?.bottomText || t.aside.advantagesText}
-        </p>
+        <p className={`mt-1.5 ${LEAD} ${TWO_LINES} @max-[19rem]:!hidden`}>{box?.bottomText || t.aside.advantagesText}</p>
       </div>
-      {/* The lines, straight on the veil: each one line at its own width (never cut), a gold medallion
-          before it. Shown at every width: beside the slider the card is 260–310px high. */}
-      <div className={`mt-3 lg:mt-2.5 ${LIFT}`}>
+      {/* The lines: figures emphasised, labels quieter, each one line at its own width (never cut), a
+          gold medallion before it. Shown at every width: beside the slider the card is 260–310px high. */}
+      <div className={`mt-3.5 ${lift}`}>
         <AdvantageFeatures lines={box?.features} />
       </div>
       {/* A compact 24-karat pill at the foot's start, clear of the coins and the gift on the right, at
-          least 16px under the lines; the whole card stays the link. */}
-      <span className="mt-auto pt-4" />
-      <span className="inline-flex h-9 items-center gap-2 self-start rounded-full bg-[linear-gradient(135deg,#FEF3C7_0%,#FCD34D_28%,#E8B53A_58%,#C9921A_82%,#F6D77A_100%)] ps-4 pe-1.5 pt-px text-[13px] font-bold text-amber-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.6),inset_0_-1px_0_rgb(120_53_15/0.25),0_8px_20px_-8px_rgb(217_160_40/0.7)] ring-1 ring-inset ring-amber-200/40 transition-[filter,box-shadow] duration-200 group-hover/card:brightness-105 group-hover/card:shadow-[inset_0_1px_0_rgb(255_255_255/0.6),inset_0_-1px_0_rgb(120_53_15/0.25),0_10px_26px_-8px_rgb(217_160_40/0.85)]">
+          least 14px under the lines; the whole card stays the link. The arrow's disc sits 5px in from
+          the pill's end, as far as it is from its top and bottom (34 − 24 = 10). */}
+      <span className="mt-auto pt-3.5" />
+      <span className="inline-flex h-[34px] items-center gap-2.5 self-start rounded-full bg-[linear-gradient(135deg,#FEF3C7_0%,#FCD34D_28%,#E8B53A_58%,#C9921A_82%,#F6D77A_100%)] ps-4 pe-[5px] text-[12.5px] font-semibold leading-none tracking-[0.02em] text-amber-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.6),inset_0_-1px_0_rgb(120_53_15/0.25),0_8px_20px_-8px_rgb(217_160_40/0.7)] ring-1 ring-inset ring-amber-200/40 transition-[filter,box-shadow] duration-200 group-hover/card:brightness-105 group-hover/card:shadow-[inset_0_1px_0_rgb(255_255_255/0.6),inset_0_-1px_0_rgb(120_53_15/0.25),0_10px_26px_-8px_rgb(217_160_40/0.85)]">
         {box?.widget?.anchor_label || t.aside.advantagesLink}
         <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-950/90 text-amber-200">
           <ArrowRight className="h-3.5 w-3.5 transition-transform rtl:-scale-x-100 motion-safe:group-hover/card:translate-x-0.5 rtl:motion-safe:group-hover/card:-translate-x-0.5" />

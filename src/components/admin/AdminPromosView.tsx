@@ -19,6 +19,8 @@ const DEFAULT_WIDGET: SocialWidget = {
   youtube_href: "https://www.youtube.com/@sultannargile1982",
   youtube_label: "YouTube",
   anchor_label: "Keşfet",
+  top_scrim: true,
+  bottom_scrim: true,
 };
 
 const BLANK: PromoBoxWrite = {

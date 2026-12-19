@@ -1,10 +1,13 @@
 "use client";
 
+import { useId } from "react";
+
 import { AdvantagesCard, ChannelsCard } from "@/components/home/HeroAsideCards";
 import { useMessages } from "@/components/i18n/LocaleProvider";
 import { PromoImageField } from "@/components/admin/promos/PromoImageField";
 import { inputClass } from "@/components/admin/homepage/fields";
 import { Input } from "@/components/ui/Input";
+import { Switch } from "@/components/ui/Switch";
 import type { PromoBox } from "@/lib/home";
 import { homeMessages } from "@/lib/i18n/messages/home";
 import type { PromoBoxWrite, SocialWidget } from "@/types";
@@ -76,6 +79,11 @@ export function TopCardFields({
         fallback={SHOP_PHOTO.top}
         onChange={(top_card_image_url) => set({ top_card_image_url })}
         onFocusX={(top_card_focus_x) => set({ top_card_focus_x })}
+      />
+      <ScrimSwitch
+        checked={widget.top_scrim !== false}
+        ownPhoto={!!v.top_card_image_url}
+        onChange={(top_scrim) => setWidget({ top_scrim })}
       />
     </fieldset>
   );
@@ -150,7 +158,36 @@ export function BottomCardFields({
         onChange={(bottom_card_image_url) => set({ bottom_card_image_url })}
         onFocusX={(bottom_card_focus_x) => set({ bottom_card_focus_x })}
       />
+      <ScrimSwitch
+        checked={widget.bottom_scrim !== false}
+        ownPhoto={!!v.bottom_card_image_url}
+        onChange={(bottom_scrim) => setWidget({ bottom_scrim })}
+      />
     </fieldset>
+  );
+}
+
+/**
+ * "Karartma efekti (Siyah CSS katmanı)": the dark veil from the start side
+ * over a card's uploaded photo, behind its words. Off, the photo shows as it
+ * is and only the letters keep a fine shadow of their own. The preview below
+ * follows it at once; the shop's own pictures never have a veil.
+ */
+function ScrimSwitch({ checked, ownPhoto, onChange }: { checked: boolean; ownPhoto: boolean; onChange: (on: boolean) => void }) {
+  const id = useId();
+  return (
+    <div className="flex items-start justify-between gap-4 rounded-lg border border-slate-200 px-3 py-2.5 dark:border-white/10">
+      <div className="min-w-0">
+        <p id={`${id}-label`} className="text-sm font-medium text-slate-800 dark:text-zinc-100">
+          Karartma efekti (Siyah CSS katmanı)
+        </p>
+        <p id={`${id}-hint`} className={`${fixed} mt-0.5`}>
+          Açık: yazıların okunması için görsel soldan sağa yumuşakça koyulaştırılır. Kapalı: görsel ham ve parlak görünür,
+          yalnızca yazılarda ince bir gölge kalır.{ownPhoto ? "" : " Yalnızca yüklenen görsele uygulanır; sitenin kendi görselinde karartma yoktur."}
+        </p>
+      </div>
+      <Switch checked={checked} onChange={onChange} labelledBy={`${id}-label`} describedBy={`${id}-hint`} />
+    </div>
   );
 }
 
