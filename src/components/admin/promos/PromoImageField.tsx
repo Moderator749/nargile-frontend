@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { Loader2 } from "lucide-react";
 
 import { ImageDropZone, MAX_UPLOAD_BYTES } from "@/components/admin/ImageDropZone";
+import { PROMO_FOCUS_DEFAULT } from "@/components/home/HeroAsideCards";
 import { inputClass } from "@/components/admin/homepage/fields";
 import { adminUploadPromoCard } from "@/lib/adminApi";
 import { getApiErrorMessage } from "@/lib/errors";
@@ -38,6 +39,8 @@ export function PromoImageField({
     setError(null);
     try {
       onChange((await adminUploadPromoCard(file)).url);
+      // A new picture starts with its subject on the right, the words' side clear (the admin can move it).
+      onFocusX(PROMO_FOCUS_DEFAULT);
     } catch (err) {
       setError(getApiErrorMessage(err, "Görsel yüklenemedi."));
     } finally {
@@ -99,8 +102,10 @@ export function PromoImageField({
       ) : (
         <p className="text-[11px] text-slate-500 dark:text-zinc-500">
           PNG, JPEG veya WebP, en fazla 5 MB; 1200 px WebP olarak saklanır. Kart neredeyse kare: kareye yakın bir görsel seçin.
-          Görsel kartı kaplar; “Yatay odak” hangi kısmının görüneceğini seçer. Açık renkli görsellerde de yazılar okunsun diye
-          yüklenen görselin üstü ve altı otomatik olarak koyulaştırılır, ortası olduğu gibi kalır.
+          Görsel kartı kaplar; “Yatay odak” hangi kısmının görüneceğini seçer: değeri büyüttükçe görselin sağ kenarı görünür ve
+          objeler sola (yazılara doğru) kayar, küçülttükçe sağa açılır. Yazılar solda durur: okunsunlar diye görsel soldan sağa
+          yumuşakça koyulaştırılır, sağ tarafı neredeyse olduğu gibi kalır. En iyi sonuç için ana objesi sağda, solu sade bir
+          görsel seçin; yeni yüklenen görselin odağı %60 ile başlar.
         </p>
       )}
     </div>

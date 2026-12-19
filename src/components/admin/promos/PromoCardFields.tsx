@@ -168,7 +168,7 @@ function FeatureLines({ value, onChange }: { value: string[] | null; onChange: (
     while (next.length && !next[next.length - 1].trim()) next.pop();
     onChange(next.length ? next : null);
   };
-  const own = [t.aside.featureOriginal, t.aside.featureShipping("…"), t.aside.featureLoyalty("…")];
+  const own = [t.aside.featureVolume("…"), t.aside.featureTransfer("…"), t.aside.featureLoyalty("…"), t.aside.featureShipping("…")];
   return (
     <div className="space-y-1.5">
       <p className="text-sm font-medium text-slate-700 dark:text-zinc-300">Özellik satırları</p>
@@ -184,9 +184,9 @@ function FeatureLines({ value, onChange }: { value: string[] | null; onChange: (
         />
       ))}
       <p className={fixed}>
-        En fazla 4 kısa satır (~30 karakter, dar kartta tek satıra sığsın); her biri onay işaretiyle gösterilir. Hepsi boş:
-        sitenin kendi satırları (güncel ücretsiz kargo limiti ve SultanPuan oranıyla, her dilde çevrili). 1024–1279 px
-        genişlikte kart dar olduğundan liste gizlenir.
+        En fazla 4 kısa satır (~26 karakter, dar kartta tek satıra sığsın); her biri altın bir işaretle gösterilir. Hepsi boş:
+        sitenin kendi satırları: Parametreler&apos;deki sepet (ciro) ve havale/EFT indirim aralıkları, SultanPuan oranı ve
+        ücretsiz kargo limiti, her dilde çevrili ve her zaman güncel.
       </p>
     </div>
   );
