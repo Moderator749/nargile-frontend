@@ -245,11 +245,25 @@ export function leadText(text: string, name: string, brand: string | null): stri
 }
 
 /**
+ * A text's sentences, each with its closing mark: a full stop ends one only
+ * before a space or the end — never inside "3.000 TL" or "1.5 kg".
+ */
+export function sentencesOf(text: string): string[] {
+  return (text.match(/[^]*?(?:[.!?…]+(?=\s|$)|$)/g) ?? []).map((x) => x.trim()).filter(Boolean);
+}
+
+/** A sub-heading the editor's text carried ("Öne Çıkan Özellikler.", "Kutu İçeriği."): a few capitalised words, nothing said. */
+const isHeading = (sentence: string) => {
+  const words = sentence.replace(/[.!?…:]+$/, "").split(/\s+/).filter(Boolean);
+  return words.length > 0 && words.length <= 5 && words.every((w) => /^[\p{Lu}\d&(]/u.test(w) || /^(?:ve|ile|and|of|the|için)$/i.test(w));
+};
+
+/**
  * Where a sentence may be cut short and still read whole: at a comma, a
  * semicolon, a colon or a dash — never at a conjunction, which can turn a
  * phrase around ("tobacco and nicotine free" cut at "and" reads "tobacco").
  */
-const CLAUSE = /(?:,|;|:|،|؛|\s[–—])\s/gu;
+const CLAUSE = /(?:,(?=\s\D)|;|:|،|؛|\s[–—])\s/gu;
 /** A cut must not end on what a product is free of (law 4207: never "tütün" left standing alone). */
 const NEGATED_AT_END = /(?:t[üu]t[üu]n|tobacco|nikotin|nicotine|تبغ|التبغ|نيكوتين|النيكوتين)\p{L}*$/iu;
 
@@ -263,11 +277,12 @@ export function fit(text: string, budget: number): string {
   const trimmed = text.replace(/\s+/g, " ").trim();
   const ended = /[.!?…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
   if (ended.length <= budget) return ended;
-  const sentences = trimmed.match(/[^.!?]+[.!?]+/g) ?? [];
+  const sentences = sentencesOf(trimmed).filter((x) => /[.!?…]$/.test(x));
   let out = "";
   for (const sentence of sentences) {
-    if ((out + sentence).trim().length > budget) break;
-    out += sentence;
+    const joined = out ? `${out} ${sentence}` : sentence;
+    if (joined.length > budget) break;
+    out = joined;
   }
   // Whole sentences, unless they leave most of the room empty.
   if (out.trim().length >= budget * 0.6) return out.trim();
@@ -314,9 +329,8 @@ export function fit(text: string, budget: number): string {
 export function wholeSentences(text: string, budget: number): string {
   const trimmed = text.replace(/\s+/g, " ").trim();
   if (!trimmed) return "";
-  const sentences = (trimmed.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [])
-    .map((x) => x.trim())
-    .filter(Boolean)
+  const sentences = sentencesOf(trimmed)
+    .filter((x) => !isHeading(x))
     .map((x) => (/[.!?…]$/.test(x) ? x : `${x}.`));
   const join = (a: string, b: string) => (a ? `${a} ${b}` : b);
   // 1. The opening sentences, in order, while they fit.
@@ -372,8 +386,8 @@ export function distinctDescription(text: string, label: string, max = DESCRIPTI
   if (!plain) return closing(fit(label, max));
   if (names(plain, label)) return fit(plain, max);
   const model = label.split(" - ")[0].replace(/\s*\([^)]*\)$/, "");
-  const sentences = plain.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [plain];
-  const rest = sentences.slice(1).join("").trim();
+  const sentences = sentencesOf(plain).length > 0 ? sentencesOf(plain) : [plain];
+  const rest = sentences.slice(1).join(" ").trim();
   const body = sentences.length > 1 && names(sentences[0], model) && rest.length >= 60 ? rest : plain;
   const room = max - label.length - 2;
   const said = room >= 30 ? wholeSentences(body, room) : "";
@@ -435,11 +449,11 @@ export function productDescription({
   const replica = isReplica(name);
   // Leading sentences that only name the product (headings: "Copper Balance
   // Klasik.", "Panada Hookah. Bobby Robot Nargile Takımı.") say nothing the title does not.
-  const sentences = lead.trim().match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [];
+  const sentences = sentencesOf(lead.trim());
   const naming = new Set(fold(`${brand ?? ""} ${name}`).split(/[^a-z0-9]+/).filter(Boolean));
   let first = 0;
   while (first < sentences.length - 1 && onlyNames(sentences[first] ?? "", naming)) first++;
-  const own = sentences.slice(first).join("").trim();
+  const own = sentences.slice(first).join(" ").trim();
   // A line that only repeats the name says nothing: say what it is instead.
   const body =
     own.length >= 40 && squash(own) !== squash(name)
