@@ -65,8 +65,11 @@ export interface AdminCariPayment extends CariPayment {
   pos_provider: string;
   pos_transaction_id: string | null;
   collected_amount: DecimalString | null;
+  /** When an admin (the first to look) saw it; shared by the team. */
   admin_seen_at: ISODateTime | null;
   completed_at: ISODateTime | null;
+  /** Whether the signed-in admin has seen it: the "Yeni" mark is theirs alone (lib/adminSeen). */
+  seen_by_me?: boolean;
 }
 
 export interface AdminCariSummary {

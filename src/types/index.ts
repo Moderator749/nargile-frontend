@@ -1369,8 +1369,10 @@ export interface AdminOrder extends Omit<Order, "items"> {
   items: AdminOrderItem[];
   /** Only on a PAYMENT_FAILED order: its "Ödeme Hata Kaydı (PayTR)". */
   payment_failure?: PaymentFailure | null;
-  /** When an admin saw it on the "Ödeme başarısız" tab; null while it is new there. */
+  /** When an admin (the first to look) saw it on the "Ödeme başarısız" tab; null while no one has. Shared by the team. */
   payment_failed_seen_at?: ISODateTime | null;
+  /** Only on a PAYMENT_FAILED order: whether the signed-in admin has seen it (lib/adminSeen). */
+  failed_seen_by_me?: boolean | null;
   /** "Gizli Mağaza Notu": the shop's own note, never sent to the customer. */
   internal_note?: string | null;
   /** "Mağaza Onayı": stock checked and packing released — apart from the payment status. */

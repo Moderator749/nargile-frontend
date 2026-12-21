@@ -16,6 +16,7 @@ import {
   type AdminCariPayment,
 } from "@/lib/cariPaymentsApi";
 import { getApiErrorMessage } from "@/lib/errors";
+import { SEEN_IS_PERSONAL, cariIsNewForMe } from "@/lib/adminSeen";
 import { formatDate, formatMoney } from "@/lib/format";
 import { segmentPill } from "@/lib/orderSegment";
 
@@ -46,8 +47,8 @@ function StatusPill({ p }: { p: AdminCariPayment }) {
           Test
         </span>
       )}
-      {!p.admin_seen_at && p.status === "paid" && (
-        <span className="inline-flex rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">Yeni</span>
+      {cariIsNewForMe(p) && (
+        <span title={SEEN_IS_PERSONAL} className="inline-flex rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">Yeni</span>
       )}
       {p.status === "failed" && p.failure_reason && (
         <p className="line-clamp-2 max-w-full break-words text-[11px] leading-4 text-slate-500" title={p.failure_reason}>{p.failure_reason}</p>
@@ -260,7 +261,7 @@ export function AdminCariPayments({ refreshKey, onLoaded }: { refreshKey: number
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                   {data.items.map((p) => (
-                    <tr key={p.id} className={`align-top transition-colors hover:bg-slate-50/80 dark:hover:bg-white/[0.02] ${!p.admin_seen_at && p.status === "paid" ? "bg-emerald-50/40 dark:bg-emerald-500/[0.04]" : ""}`}>
+                    <tr key={p.id} className={`align-top transition-colors hover:bg-slate-50/80 dark:hover:bg-white/[0.02] ${cariIsNewForMe(p) ? "bg-emerald-50/40 dark:bg-emerald-500/[0.04]" : ""}`}>
                       <td className="px-3 py-3 text-xs text-slate-600 dark:text-zinc-400">
                         {formatDate(p.created_at)}
                         {p.paid_at && <p className="mt-0.5 text-[11px] text-emerald-700 dark:text-emerald-400">Ödendi {formatDate(p.paid_at)}</p>}
@@ -326,7 +327,8 @@ export function AdminCariPayments({ refreshKey, onLoaded }: { refreshKey: number
       </div>
       <p className="text-xs text-slate-500 dark:text-zinc-400">
         Toptan ve Bayi hesaplarının sitedeki “Cari Ödeme” ekranından yaptığı tek çekim kart tahsilatları. Sipariş değildir: stok, kargo
-        veya sepet içermez. Toplamlar yalnızca başarılı ve test modu dışındaki ödemeleri sayar.
+        veya sepet içermez. Toplamlar yalnızca başarılı ve test modu dışındaki ödemeleri sayar. {SEEN_IS_PERSONAL} Başka bir
+        yöneticinin bakması sizin “Yeni” işaretlerinizi ve rozetinizi değiştirmez.
       </p>
     </div>
   );

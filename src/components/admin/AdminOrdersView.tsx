@@ -31,6 +31,7 @@ import {
 import { adminCariUnseenCount, adminMarkCariSeen } from "@/lib/cariPaymentsApi";
 import { segmentPill } from "@/lib/orderSegment";
 import { getApiErrorMessage } from "@/lib/errors";
+import { SEEN_IS_PERSONAL, failedIsNewForMe } from "@/lib/adminSeen";
 import { formatDate, formatMoney } from "@/lib/format";
 import { orderNetTotal } from "@/lib/ordersApi";
 import type { AdminOrder, OrderStatus } from "@/types";
@@ -50,9 +51,10 @@ const FILTERS: { value: OrderStatus | null; label: string }[] = [
 ];
 
 /**
- * "Ödeme başarısız" carries a badge: the failures no admin has seen on that
- * tab yet (`payment_failed_seen_at`), never the whole history, so it clears
- * once the tab has been looked at — as "Cari Ödemeler" does.
+ * "Ödeme başarısız" carries a badge: the failures the signed-in admin has not
+ * seen on that tab yet, never the whole history, so it clears once they have
+ * looked at it — as "Cari Ödemeler" does. Both are each admin's own: a
+ * colleague opening the tab never clears them (lib/adminSeen).
  */
 const FAILED: OrderStatus = "PAYMENT_FAILED";
 /** How often the counts are asked for again while the page is open (and visible). */
@@ -139,9 +141,9 @@ function SegmentFlag({ code }: { code: AdminOrder["customer_segment"] }) {
 function OrderFlags({ order }: { order: AdminOrder }) {
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-1">
-      {order.status === FAILED && order.payment_failed_seen_at === null && (
-        // New since the tab was last looked at (the badge counted it).
-        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-300 dark:bg-amber-500/15 dark:text-amber-200 dark:ring-amber-500/40">
+      {failedIsNewForMe(order) && (
+        // New since this admin last looked at the tab (their badge counted it).
+        <span title={SEEN_IS_PERSONAL} className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-300 dark:bg-amber-500/15 dark:text-amber-200 dark:ring-amber-500/40">
           Yeni
         </span>
       )}
@@ -554,7 +556,7 @@ export function AdminOrdersView() {
           >
             <Wallet className="h-4 w-4" aria-hidden /> Cari Ödemeler
             {cariUnseen > 0 && !(cari && !number) && (
-              <span className="min-w-5 rounded-full bg-amber-100 px-1.5 text-center text-[11px] font-bold leading-5 text-amber-800 tabular-nums ring-1 ring-inset ring-amber-300 dark:bg-amber-500/15 dark:text-amber-200 dark:ring-amber-500/40">
+              <span title={SEEN_IS_PERSONAL} className="min-w-5 rounded-full bg-amber-100 px-1.5 text-center text-[11px] font-bold leading-5 text-amber-800 tabular-nums ring-1 ring-inset ring-amber-300 dark:bg-amber-500/15 dark:text-amber-200 dark:ring-amber-500/40">
                 {cariUnseen > 999 ? "999+" : cariUnseen}
                 <span className="sr-only"> yeni cari ödeme</span>
               </span>
@@ -571,10 +573,14 @@ export function AdminOrdersView() {
               markFailedSeen();
               setAttempt((n) => n + 1);
             }}
+            title={SEEN_IS_PERSONAL}
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 text-sm font-medium text-amber-900 transition-colors hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100 dark:hover:bg-amber-500/20"
           >
             <CircleCheck className="h-4 w-4" aria-hidden /> Tümünü okundu işaretle
           </button>
+        )}
+        {status === FAILED && !number && (
+          <span className="text-xs text-slate-500 dark:text-zinc-400">{SEEN_IS_PERSONAL}</span>
         )}
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-sm font-medium text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200">
           <input type="checkbox" checked={istanbulOnly} onChange={(e) => setIstanbulOnly(e.target.checked)} className="accent-sky-600" />
