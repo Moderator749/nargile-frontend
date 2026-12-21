@@ -115,3 +115,23 @@ test("category trail and derived descriptions in each language", () => {
     assert.ok(d.startsWith("WOH Çelik Nargile Takımı") && d.length > 40, `${locale}: ${d}`);
   }
 });
+
+// 2026-12-21: Search Console "description alanı eksik" on hasVariant items (Tradi Lacivert-Gold, NFX Deluxe Kahverengi).
+test("every hasVariant Product has its own, non-empty description — in every language, with or without the model's text", () => {
+  for (const locale of ["tr", "en", "ar"]) {
+    for (const description of [product().description, "", null]) {
+      const ld = productJsonLd(product({ description }), category, locale, terms());
+      assert.equal(ld["@type"], "ProductGroup");
+      const ds = ld.hasVariant.map((v) => v.description);
+      for (const [i, d] of ds.entries()) {
+        assert.equal(typeof d, "string", `${locale} #${i}`);
+        assert.ok(d.trim().length >= 20, `${locale} #${i}: "${d}"`);
+        assert.ok(d.startsWith(ld.hasVariant[i].name), `${locale} #${i} names its variant: "${d}"`);
+        assert.ok(d.length <= 320 && !d.includes("…"), `${locale} #${i}: ${d.length}`);
+      }
+      assert.equal(new Set(ds).size, ds.length, `${locale}: colours differ`);
+    }
+  }
+  const tr = productJsonLd(product(), category, "tr", terms()).hasVariant[0].description;
+  assert.match(tr, /^Alpha Hookah Echo Nargile Takımı - Gold Noir\. Paslanmaz çelik gövde/);
+});

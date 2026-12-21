@@ -26,6 +26,7 @@
 import { DEFAULT_LOCALE, localePath, type Locale } from "./i18n/config.ts";
 import { colorLabel } from "./i18n/colors.ts";
 import { freeShippingFrom } from "./freeShippingBadge.ts";
+import { fit, wholeSentences } from "./productSeo.ts";
 import { htmlToText } from "./richText.ts";
 import { ratingJsonLd, type RatingInput } from "./reviewJsonLd.ts";
 import { schemaGroupId, schemaSku, uniqueSkus } from "./schemaSku.ts";
@@ -191,6 +192,32 @@ export function schemaDescription(
   return own && !said.toLocaleLowerCase("tr").includes(own.toLocaleLowerCase("tr")) ? `${own.replace(/[.\s]+$/, "")}. ${said}` : said;
 }
 
+/** How long a variant's own description may be: its name and a summary of the model's text. */
+const VARIANT_DESCRIPTION_MAX = 320;
+
+/** The words a variant's description adds after its name, per language. */
+const VARIANT_WORDS: Record<Locale, { colour: (c: string) => string }> = {
+  tr: { colour: (c) => `${c} renk` },
+  en: { colour: (c) => `in ${c}` },
+  ar: { colour: (c) => `باللون ${c}` },
+};
+
+/**
+ * A colour of a ProductGroup as its own description (Search Console reads
+ * every `hasVariant` Product as a merchant listing of its own and rejected the
+ * ones without one, 2026-12-21: "description alanı eksik"): the variant's
+ * name and colour, then the model's text in whole sentences — never empty,
+ * and never the same for two colours.
+ */
+export function variantDescription(variantName: string, colour: string | null, modelText: string, locale: Locale = DEFAULT_LOCALE): string {
+  const name = variantName.replace(/\s+/g, " ").trim();
+  const lead = colour && !name.toLocaleLowerCase("tr").includes(colour.toLocaleLowerCase("tr")) ? `${name}, ${VARIANT_WORDS[locale].colour(colour)}.` : `${name}.`;
+  const text = modelText.replace(/\s+/g, " ").trim();
+  const room = VARIANT_DESCRIPTION_MAX - lead.length - 1;
+  const summary = text && room >= 40 ? wholeSentences(text, room) || fit(text, room) : "";
+  return summary ? `${lead} ${summary}` : lead;
+}
+
 /** What the product page's markup needs to know about the shop's terms. */
 export interface ProductTerms {
   /** The retail free-shipping limit in TRY; null when it is not known. */
@@ -276,12 +303,13 @@ export function productJsonLd(
     hasMerchantReturnPolicy: returns,
   });
 
+  const description = schemaDescription(product, { brand, shelf: category?.name, locale });
   const common = {
     "@context": "https://schema.org",
     name: product.name,
     url,
     ...(images.length > 0 ? { image: images } : {}),
-    description: schemaDescription(product, { brand, shelf: category?.name, locale }),
+    description,
     ...(brand ? { brand: { "@type": "Brand", name: brand } } : {}),
     ...(shelf ? { category: shelf } : {}),
     ...ratingJsonLd(terms.reviews),
@@ -295,9 +323,11 @@ export function productJsonLd(
       variesBy: ["https://schema.org/color"],
       hasVariant: product.variants.map((variant, i) => {
         const colour = variant.color_name ? colorLabel(variant.color_name, locale) : null;
+        const name = colour ? `${product.name} - ${colour}` : product.name;
         return {
           "@type": "Product",
-          name: colour ? `${product.name} - ${colour}` : product.name,
+          name,
+          description: variantDescription(name, colour, description, locale),
           sku: skus[i],
           mpn: skus[i],
           url,
