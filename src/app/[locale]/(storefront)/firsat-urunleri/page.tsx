@@ -20,7 +20,7 @@ export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getI18n();
-  return pageMetadata({ title: t.nav.deals, description: t.meta.dealsDescription, href: DEALS_HREF, locale, locales: "all" });
+  return pageMetadata({ title: t.meta.dealsTitle, description: t.meta.dealsDescription, href: DEALS_HREF, locale, locales: "all" });
 }
 
 export default async function DealsPage() {

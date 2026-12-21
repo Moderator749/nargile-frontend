@@ -326,7 +326,7 @@ export function fit(text: string, budget: number): string {
  * For a description led by the product's name, where a fragment ("…: Nargile
  * takımınızın hava tahliye.") reads worse than the name and the shop's promise.
  */
-export function wholeSentences(text: string, budget: number): string {
+export function wholeSentences(text: string, budget: number, later = false): string {
   const trimmed = text.replace(/\s+/g, " ").trim();
   if (!trimmed) return "";
   const sentences = sentencesOf(trimmed)
@@ -346,8 +346,8 @@ export function wholeSentences(text: string, budget: number): string {
     const cut = sentence.slice(0, at).replace(/[\s,;:–—(-]+$/u, "");
     if (!NEGATED_AT_END.test(cut)) return join(out, `${cut}.`);
   }
-  if (out) return out;
-  // 3. Else the later sentences that fit whole, the long ones passed over.
+  if (out || !later) return out;
+  // 3. Else (when asked) the later sentences that fit whole, the long ones passed over.
   for (const later of sentences.slice(next + 1)) if (join(out, later).length <= budget) out = join(out, later);
   return out.length >= 30 ? out : "";
 }
@@ -390,7 +390,7 @@ export function distinctDescription(text: string, label: string, max = DESCRIPTI
   const rest = sentences.slice(1).join(" ").trim();
   const body = sentences.length > 1 && names(sentences[0], model) && rest.length >= 60 ? rest : plain;
   const room = max - label.length - 2;
-  const said = room >= 30 ? wholeSentences(body, room) : "";
+  const said = room >= 30 ? wholeSentences(body, room, true) : "";
   // Nothing of its own fits whole beside the name: the name and the shop's promise.
   return said ? closing(`${label}: ${said}`) : closing(fit(label, max));
 }
@@ -473,9 +473,10 @@ export function productDescription({
   // does, so no colour or size of one model reads like another.
   const lead_ = label && body === own && !names(body, label) ? `${label}: ` : "";
   const ended = /[.!?…]$/.test(body) ? body : `${body}.`;
-  if (lead_) {
-    // Led by the name: whole sentences of its own only, the closing line as
-    // long as the room allows; none fits whole — the name, its kind, the promise.
+  if (label && body === own) {
+    // Whole sentences of its own only (led by the name unless they name it),
+    // the closing line as long as the room allows; none fits whole — the
+    // name, its kind, the promise. Never a sentence cut short.
     for (const t of tails) {
       const said = wholeSentences(body, DESCRIPTION_MAX - t.length - 1 - lead_.length);
       if (said.length >= 30) return `${lead_}${said} ${t}`;

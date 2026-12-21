@@ -14,7 +14,7 @@ import { pageMetadata } from "@/lib/seo";
 export async function generateMetadata(): Promise<Metadata> {
   const { locale } = await getI18n();
   const m = blogMessages[locale];
-  return pageMetadata({ title: m.title, description: m.description, href: BLOG_HREF, locale, locales: "all" });
+  return pageMetadata({ title: m.metaTitle, description: m.description, href: BLOG_HREF, locale, locales: "all" });
 }
 
 /**

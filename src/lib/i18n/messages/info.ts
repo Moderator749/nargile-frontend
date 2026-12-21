@@ -52,6 +52,8 @@ export const bilgiMessages = defineMessages({
 export const blogMessages = defineMessages({
   tr: {
     title: "Blog",
+    /** The <title>: the page's subject, not the one word (2026-12-21: under 30 characters). */
+    metaTitle: "Nargile Blogu: Lüle, Takım ve Kömür Rehberleri",
     description:
       "Nargile hakkında merak edilenler: lüle, takım, marpuç ve kömür seçimi; hazırlık ve temizlik üzerine Sultan Nargile rehberleri.",
     questionsTitle: "Nargile Hakkında Merak Edilenler",
@@ -65,6 +67,7 @@ export const blogMessages = defineMessages({
   },
   en: {
     title: "Blog",
+    metaTitle: "Hookah Blog: Bowl, Set and Charcoal Guides",
     description:
       "Your hookah questions, answered: Sultan Nargile guides to choosing bowls, sets, hoses and charcoal, and to preparing and cleaning your hookah.",
     questionsTitle: "Your Hookah Questions, Answered",
@@ -78,6 +81,7 @@ export const blogMessages = defineMessages({
   },
   ar: {
     title: "المدونة",
+    metaTitle: "مدونة الشيشة: أدلة الرؤوس والأطقم والفحم",
     description:
       "كل ما تسأل عنه حول الشيشة: أدلة Sultan Nargile لاختيار الرأس والطقم والخرطوم والفحم، ولتحضير الشيشة وتنظيفها.",
     questionsTitle: "كل ما تسأل عنه حول الشيشة",
