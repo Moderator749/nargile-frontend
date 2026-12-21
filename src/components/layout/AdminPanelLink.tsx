@@ -11,13 +11,36 @@ import { useAuthStore } from "@/store/useAuthStore";
 /**
  * "Yönetim Paneli": the way into /admin for the panel team (admins and
  * staff) on a phone, where the header's "Yönetim" link has no room — at the
- * top of the ☰ drawer (`row`) and of "Hesabım", the bottom bar's account tab
- * (`card`). Nothing for anyone else.
+ * top of the ☰ drawer (`row`), as a card (`card`), and as one compact line
+ * under the name on "Hesabım", the bottom bar's account tab (`inline`).
+ * Nothing for anyone else.
  */
-export function AdminPanelLink({ variant, onNavigate, className = "" }: { variant: "row" | "card"; onNavigate?: () => void; className?: string }) {
+export function AdminPanelLink({
+  variant,
+  onNavigate,
+  className = "",
+}: {
+  variant: "row" | "card" | "inline";
+  onNavigate?: () => void;
+  className?: string;
+}) {
   const m = useMessages(chromeMessages);
   const role = useAuthStore((s) => s.user?.role);
   if (!isTeamRole(role)) return null;
+
+  if (variant === "inline") {
+    return (
+      <Link
+        href="/admin"
+        onClick={onNavigate}
+        className={`group inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-red-50 px-2.5 text-xs font-bold text-red-700 ring-1 ring-inset ring-red-200 transition-colors duration-200 hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/30 dark:hover:bg-red-500/15 ${className}`}
+      >
+        <LayoutDashboard className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden />
+        {m.adminPanel}
+        <ChevronRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" aria-hidden />
+      </Link>
+    );
+  }
 
   if (variant === "row") {
     return (

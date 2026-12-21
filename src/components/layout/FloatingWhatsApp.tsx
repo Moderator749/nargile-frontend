@@ -9,8 +9,15 @@ import { LOCALES } from "@/lib/i18n/config";
 import { storeMessages } from "@/lib/i18n/messages/stores";
 import { STORES, WHATSAPP_STORE, storeHref, whatsappLink } from "@/lib/stores";
 
-/** Where a shopper is paying or reviewing the basket: nothing should float over its buttons. */
-const HIDDEN_ON = ["/cart", "/sepet", "/checkout", "/odeme"];
+/**
+ * Where nothing should float over the page: the basket and checkout (their
+ * buttons), and the account pages — "Hesabım" with its sections, Bildirimler,
+ * Siparişlerim — whose cards, titles and "Ürüne Git" buttons run to the
+ * screen's edge. Support stays a tap away there in the footer.
+ */
+const HIDDEN_ON = ["/cart", "/sepet", "/checkout", "/odeme", "/account"];
+/** Only the page itself: an order's own page (its confirmation, a transfer to make) keeps the button. */
+const HIDDEN_EXACTLY = ["/orders"];
 
 /**
  * Whether the button would cover something marked `data-float-clear` (the
@@ -92,7 +99,7 @@ function withoutLocale(path: string): string {
  * page: Bahçelievler's line, or the store's own on a store's page. On a
  * phone it rides above the bottom tab bar — and above a product's or the
  * cart's buy bar (--buy-bar-height) — so it never covers their buttons; it
- * is not shown on the basket and checkout, and it steps aside (fades out)
+ * is not shown on the basket, checkout and account pages, and it steps aside (fades out)
  * while it would cover the homepage's cards beside the slider, and on a phone
  * while the page is scrolled down. In Arabic it sits in the left corner,
  * where a right-to-left line ends, so it never covers the start of a title.
@@ -104,7 +111,7 @@ export function FloatingWhatsApp() {
   const covers = useCovers(ref, path);
   const scrollingDown = useScrollingDown();
   const away = covers || scrollingDown;
-  if (HIDDEN_ON.some((p) => path === p || path.startsWith(`${p}/`))) return null;
+  if (HIDDEN_EXACTLY.includes(path) || HIDDEN_ON.some((p) => path === p || path.startsWith(`${p}/`))) return null;
 
   const store = STORES.find((s) => path === storeHref(s)) ?? STORES.find((s) => s.slug === WHATSAPP_STORE);
   if (!store?.whatsapp) return null;

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import axios from "axios";
-import { ArrowRight, Bell, BellRing, CheckCheck, Megaphone, PackageCheck, Sparkles, TrendingDown, type LucideIcon } from "lucide-react";
+import { ArrowRight, Bell, BellRing, CheckCheck, ChevronLeft, Megaphone, PackageCheck, Sparkles, TrendingDown, type LucideIcon } from "lucide-react";
 
 import Link from "@/components/i18n/Link";
 import { useLocale, useMessages } from "@/components/i18n/LocaleProvider";
@@ -113,7 +113,17 @@ export function NotificationsView() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-8 pt-4 sm:px-6 sm:pt-6">
+      {/* One tap back to the account centre the badge led here from. */}
+      {token && (
+        <Link
+          href="/account"
+          className="-ms-2 mb-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-slate-700 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-red-500 dark:text-zinc-300 dark:hover:bg-white/5 dark:hover:text-white"
+        >
+          <ChevronLeft className="h-5 w-5 rtl:rotate-180" aria-hidden />
+          {m.backToAccount}
+        </Link>
+      )}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight sm:text-3xl">

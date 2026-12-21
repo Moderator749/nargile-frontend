@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, BellPlus, Check, Eye, Inbox, Pencil, RefreshCw, Send, Trash2, Undo2, X } from "lucide-react";
+import { ArrowRight, BellPlus, Check, CheckCheck, Eye, Inbox, Info, Mail, MailOpen, Pencil, RefreshCw, Send, Trash2, Undo2, X } from "lucide-react";
 
 import { AdminPageHeader, panelClass } from "@/components/admin/AdminShell";
 import { CATEGORY_LABEL, CATEGORY_TONE, SOURCE_LABEL, STATUS_LABEL, groupLabel } from "@/components/admin/notifications/labels";
@@ -16,6 +16,9 @@ import {
   adminArchiveNotifications,
   adminDeleteNotification,
   adminListNotifications,
+  adminMarkAllNotificationsRead,
+  adminMarkNotificationRead,
+  adminMarkNotificationUnread,
   adminNotificationSettings,
   adminPublishNotifications,
   adminRejectNotifications,
@@ -34,7 +37,12 @@ const when = (iso: string | null) => {
   return `${date} ${time}`;
 };
 
-const pendingChanged = () => window.dispatchEvent(new Event(PENDING_CHANGED_EVENT));
+/** Tells the menu badge: `unread` as an answer gave it, or "ask again" without one. */
+const pendingChanged = (unread?: number) =>
+  window.dispatchEvent(new CustomEvent<number | undefined>(PENDING_CHANGED_EVENT, { detail: unread }));
+
+/** A row's own read state changed: `unread` is the admin's count the server answered. */
+type ReadChanged = (id: number, isRead: boolean, unread: number) => void;
 
 const tabClass = (on: boolean) =>
   `inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors duration-200 ${
@@ -46,6 +54,11 @@ const tabClass = (on: boolean) =>
  * automatic drafts waiting for approval ("Onay Bekleyenler"), and what has
  * gone out with its read counts plus the automatic triggers' settings
  * ("Yayınlananlar & Ayarlar").
+ *
+ * "Okundu" is each admin's own: the menu badge, the "Okunmadı" mark on a row
+ * and "Tümünü okundu işaretle" are this account's alone, so another admin
+ * reading something never hides it from this one. The queue itself (approve,
+ * turn down) is still the team's.
  */
 export function AdminNotificationsView() {
   const [tab, setTab] = useState<Tab | null>(null);
@@ -53,6 +66,9 @@ export function AdminNotificationsView() {
   const [editing, setEditing] = useState<AdminNotification | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // This admin's own unread count (null until the first answer).
+  const [unread, setUnread] = useState<number | null>(null);
+  const [readingAll, setReadingAll] = useState(false);
 
   // Bumped after every change, to read the queue again.
   const [reload, setReload] = useState(0);
@@ -60,8 +76,10 @@ export function AdminNotificationsView() {
   useEffect(() => {
     const controller = new AbortController();
     adminListNotifications("pending", controller.signal)
-      .then(({ items }) => {
+      .then(({ items, unread: mine }) => {
         setPending(items);
+        setUnread(mine);
+        pendingChanged(mine);
         // The first visit opens on the queue when something waits in it.
         setTab((t) => t ?? (items.length > 0 ? "pending" : "new"));
       })
@@ -80,10 +98,36 @@ export function AdminNotificationsView() {
     setReload((r) => r + 1);
   }
 
+  const readChanged: ReadChanged = (id, isRead, mine) => {
+    setPending((items) => items?.map((n) => (n.id === id ? { ...n, is_read: isRead } : n)) ?? items);
+    setUnread(mine);
+    pendingChanged(mine);
+  };
+
   function edit(n: AdminNotification) {
     setEditing(n);
     setTab("new");
     window.scrollTo({ top: 0, behavior: "smooth" });
+    // Opened to edit is read — for this admin.
+    if (!n.is_read) {
+      adminMarkNotificationRead(n.id)
+        .then((mine) => readChanged(n.id, true, mine))
+        .catch(() => undefined);
+    }
+  }
+
+  async function readAll() {
+    setReadingAll(true);
+    try {
+      const mine = await adminMarkAllNotificationsRead();
+      setUnread(mine);
+      pendingChanged(mine);
+      setReload((r) => r + 1);
+    } catch (err) {
+      setError(getApiErrorMessage(err, "İşaretlenemedi."));
+    } finally {
+      setReadingAll(false);
+    }
   }
 
   return (
@@ -108,6 +152,31 @@ export function AdminNotificationsView() {
         <button type="button" role="tab" aria-selected={tab === "history"} onClick={() => setTab("history")} className={tabClass(tab === "history")}>
           <Send className="h-4 w-4" aria-hidden /> Yayınlananlar & Ayarlar
         </button>
+      </div>
+
+      <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 dark:border-white/10 dark:bg-white/3">
+        <p className="flex min-w-0 flex-1 items-start gap-2 text-xs leading-5 text-slate-600 dark:text-zinc-400">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 dark:text-zinc-500" aria-hidden />
+          <span>
+            <strong className="font-semibold text-slate-800 dark:text-zinc-200">Okundu durumu yalnızca kendi hesabınız için geçerlidir.</strong>{" "}
+            Başka bir yöneticinin okuması sizin rozetinizi ve “Okunmadı” işaretlerinizi değiştirmez.
+          </span>
+        </p>
+        <div className="flex items-center gap-3">
+          {unread !== null && (
+            <span className="text-xs font-semibold text-slate-700 tabular-nums dark:text-zinc-300" aria-live="polite">
+              {unread > 0 ? `Sizin için ${unread} okunmamış` : "Hepsi okundu"}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={readAll}
+            disabled={readingAll || !unread}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white px-3 text-xs font-semibold text-slate-800 ring-1 ring-slate-300 transition-colors duration-200 hover:bg-slate-100 disabled:pointer-events-none disabled:opacity-45 dark:bg-zinc-900 dark:text-zinc-100 dark:ring-white/15 dark:hover:bg-white/5"
+          >
+            <CheckCheck className="h-3.5 w-3.5" aria-hidden /> Tümünü okundu işaretle
+          </button>
+        </div>
       </div>
 
       {flash && (
@@ -148,9 +217,11 @@ export function AdminNotificationsView() {
         </section>
       )}
 
-      {tab === "pending" && <PendingQueue items={pending} onEdit={edit} onDone={done} onError={setError} />}
+      {tab === "pending" && <PendingQueue items={pending} onEdit={edit} onDone={done} onError={setError} onRead={readChanged} />}
 
-      {tab === "history" && <History onEdit={edit} onDone={done} onError={setError} />}
+      {tab === "history" && (
+        <History refreshKey={reload} onEdit={edit} onDone={done} onError={setError} onRead={readChanged} />
+      )}
     </>
   );
 }
@@ -162,11 +233,13 @@ function PendingQueue({
   onEdit,
   onDone,
   onError,
+  onRead,
 }: {
   items: AdminNotification[] | null;
   onEdit: (n: AdminNotification) => void;
   onDone: (message: string) => void;
   onError: (message: string | null) => void;
+  onRead: ReadChanged;
 }) {
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
@@ -238,7 +311,8 @@ function PendingQueue({
       </div>
       <ul className="divide-y divide-slate-100 dark:divide-white/5">
         {items.map((n) => (
-          <li key={n.id} className="flex gap-3 p-4">
+          <li key={n.id} className={rowClass(n)}>
+            <UnreadStrip n={n} />
             <input
               type="checkbox"
               aria-label={`Seç: ${n.title}`}
@@ -278,6 +352,7 @@ function PendingQueue({
                 >
                   <X className="h-4 w-4" aria-hidden /> Reddet
                 </Button>
+                <ReadToggle n={n} onRead={onRead} onError={onError} />
               </div>
             </div>
           </li>
@@ -297,8 +372,14 @@ function Summary({ n }: { n: AdminNotification }) {
         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600 dark:bg-white/5 dark:text-zinc-300">{SOURCE_LABEL[n.source]}</span>
         <span className="rounded-full bg-red-50 px-2 py-0.5 text-red-700 dark:bg-red-500/10 dark:text-red-300">Hedef: {groupLabel(n.target_groups)}</span>
         {n.rejected && <span className="rounded-full bg-slate-200 px-2 py-0.5 text-slate-600 dark:bg-white/10 dark:text-zinc-300">Reddedildi</span>}
+        {!n.is_read && (
+          <span className="inline-flex items-center gap-1.5 text-red-600 dark:text-red-400">
+            <span aria-hidden className="h-2 w-2 rounded-full bg-red-600 dark:bg-red-500" />
+            Okunmadı
+          </span>
+        )}
       </div>
-      <p className="mt-2 font-semibold text-slate-900 dark:text-white">{n.title}</p>
+      <p className={`mt-2 text-slate-900 dark:text-white ${n.is_read ? "font-semibold" : "font-bold"}`}>{n.title}</p>
       {n.body && <p className="mt-0.5 text-sm text-slate-600 dark:text-zinc-400">{n.body}</p>}
       {pct !== null && n.old_price && n.new_price && (
         <p className="mt-2 flex flex-wrap items-baseline gap-2 text-sm">
@@ -318,6 +399,41 @@ function Summary({ n }: { n: AdminNotification }) {
   );
 }
 
+/** A row: unread ones carry a faint red wash and a strip at the start edge. */
+const rowClass = (n: AdminNotification, extra = "flex gap-3") =>
+  `relative p-4 transition-colors duration-200 ${extra} ${n.is_read ? "" : "bg-red-50/50 dark:bg-red-500/5"}`;
+
+function UnreadStrip({ n }: { n: AdminNotification }) {
+  return n.is_read ? null : <span aria-hidden className="absolute inset-y-0 start-0 w-1 bg-red-600 dark:bg-red-500" />;
+}
+
+/** "Okundu işaretle" / "Okunmadı işaretle": this admin's own mark, nobody else's. */
+function ReadToggle({ n, onRead, onError }: { n: AdminNotification; onRead: ReadChanged; onError: (m: string | null) => void }) {
+  const [busy, setBusy] = useState(false);
+  async function toggle() {
+    setBusy(true);
+    try {
+      const mine = n.is_read ? await adminMarkNotificationUnread(n.id) : await adminMarkNotificationRead(n.id);
+      onRead(n.id, !n.is_read, mine);
+    } catch (err) {
+      onError(getApiErrorMessage(err, "İşaretlenemedi."));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const Icon = n.is_read ? Mail : MailOpen;
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      disabled={busy}
+      className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 transition-colors duration-200 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 dark:text-zinc-300 dark:ring-white/10 dark:hover:bg-white/5 dark:hover:text-white"
+    >
+      <Icon className="h-3.5 w-3.5" aria-hidden /> {n.is_read ? "Okunmadı işaretle" : "Okundu işaretle"}
+    </button>
+  );
+}
+
 // ── Yayınlananlar & Ayarlar ───────────────────────────────────────────────────
 
 const HISTORY_VIEWS: { value: AdminNotificationView; label: string }[] = [
@@ -327,19 +443,23 @@ const HISTORY_VIEWS: { value: AdminNotificationView; label: string }[] = [
 ];
 
 function History({
+  refreshKey,
   onEdit,
   onDone,
   onError,
+  onRead,
 }: {
+  /** Bumped by the page after any change: the list is read again. */
+  refreshKey: number;
   onEdit: (n: AdminNotification) => void;
   onDone: (message: string) => void;
   onError: (message: string | null) => void;
+  onRead: ReadChanged;
 }) {
   const [view, setView] = useState<AdminNotificationView>("published");
   // `at`: when the list was read, so "Süresi doldu" is judged against that moment.
   const [rows, setRows] = useState<{ view: AdminNotificationView; items: AdminNotification[]; at: number } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -349,14 +469,13 @@ function History({
         if (!controller.signal.aborted) onError(getApiErrorMessage(err, "Bildirimler yüklenemedi."));
       });
     return () => controller.abort();
-  }, [view, tick, onError]);
+  }, [view, refreshKey, onError]);
 
   async function run(key: string, action: () => Promise<void>, message: string) {
     setBusy(key);
     try {
       await action();
       onDone(message);
-      setTick((t) => t + 1);
     } catch (err) {
       onError(getApiErrorMessage(err, "İşlem yapılamadı."));
     } finally {
@@ -386,7 +505,8 @@ function History({
             {items.map((n) => {
               const expired = n.status === "published" && n.expires_at && new Date(n.expires_at).getTime() < now;
               return (
-                <li key={n.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start">
+                <li key={n.id} className={rowClass(n, "flex flex-col gap-3 sm:flex-row sm:items-start")}>
+                  <UnreadStrip n={n} />
                   <div className="min-w-0 flex-1">
                     <Summary n={n} />
                   </div>
@@ -408,6 +528,14 @@ function History({
                       </span>
                     )}
                     <div className="flex flex-wrap gap-2">
+                      <ReadToggle
+                        n={n}
+                        onError={onError}
+                        onRead={(id, isRead, mine) => {
+                          setRows((r) => (r ? { ...r, items: r.items.map((x) => (x.id === id ? { ...x, is_read: isRead } : x)) } : r));
+                          onRead(id, isRead, mine);
+                        }}
+                      />
                       {n.status === "published" && !expired && (
                         <button
                           type="button"

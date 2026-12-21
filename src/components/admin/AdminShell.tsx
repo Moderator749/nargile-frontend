@@ -31,7 +31,7 @@ import { SortableList } from "@/components/admin/SortableList";
 import { StaffHome } from "@/components/admin/team/StaffHome";
 import { TeamChannel } from "@/components/admin/team/TeamChannel";
 import { fetchMe } from "@/lib/authApi";
-import { PENDING_CHANGED_EVENT, adminPendingNotificationCount } from "@/lib/notificationsApi";
+import { PENDING_CHANGED_EVENT, adminNotificationCounts } from "@/lib/notificationsApi";
 import { applySavedOrder, isDefaultOrder } from "@/lib/savedOrder";
 import { markInternalTraffic } from "@/lib/consent";
 import { isAdminRole, isTeamRole } from "@/lib/roles";
@@ -152,20 +152,31 @@ function AdminNav({
   // the session), so the saved order is read from the first render.
   const [order, setOrder] = useState<string[]>(() => (typeof window === "undefined" ? DEFAULT_NAV_ORDER : readNavOrder()));
   const items = order.flatMap((href) => NAV_BY_HREF.get(href) ?? []).filter((item) => superadmin || !item.superadmin);
-  // "Bildirimler": automatic drafts waiting, asked on opening the panel and
-  // again whenever the page changes the queue.
-  const [pendingNotifications, setPendingNotifications] = useState(0);
+  // "Bildirimler": this admin's own unread (another admin reading one never
+  // lowers it). Asked on opening the panel, every two minutes while it is
+  // open (a new notification is unread for every admin), and whenever the
+  // page changes a read state — taken straight from the answer it carries.
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
   useEffect(() => {
     let alive = true;
     const load = () =>
-      adminPendingNotificationCount()
-        .then((n) => alive && setPendingNotifications(n))
+      adminNotificationCounts()
+        .then(({ unread }) => alive && setUnreadNotifications(unread))
         .catch(() => undefined);
+    const onChange = (event: Event) => {
+      const given = (event as CustomEvent<number | undefined>).detail;
+      if (typeof given === "number") setUnreadNotifications(Math.max(0, given));
+      else void load();
+    };
     void load();
-    window.addEventListener(PENDING_CHANGED_EVENT, load);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 120_000);
+    window.addEventListener(PENDING_CHANGED_EVENT, onChange);
     return () => {
       alive = false;
-      window.removeEventListener(PENDING_CHANGED_EVENT, load);
+      window.clearInterval(timer);
+      window.removeEventListener(PENDING_CHANGED_EVENT, onChange);
     };
   }, []);
 
@@ -184,7 +195,7 @@ function AdminNav({
 
   const link = (item: NavItem, sub: boolean) => {
     const { href, label, icon: Icon, exact, also, badge } = item;
-    const count = badge === "notifications" ? pendingNotifications : 0;
+    const count = badge === "notifications" ? unreadNotifications : 0;
     const active = isActive(href, exact, also);
     return (
       <Link
@@ -207,7 +218,7 @@ function AdminNav({
         />
         {label}
         {count > 0 && (
-          <span className="ms-auto rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white tabular-nums" aria-label={`${count} onay bekliyor`}>
+          <span className="ms-auto rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white tabular-nums" aria-label={`${count} okunmamış bildirim`}>
             {count > 99 ? "99+" : count}
           </span>
         )}

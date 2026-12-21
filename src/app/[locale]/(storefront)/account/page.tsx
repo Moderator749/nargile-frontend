@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 
 import { AccountView } from "@/components/account/AccountView";
@@ -11,5 +12,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function AccountPage() {
-  return <AccountView />;
+  // `?tab=addresses` (a section of the hub) is read from the URL (useSearchParams).
+  return (
+    <Suspense fallback={<main className="flex-1" aria-busy />}>
+      <AccountView />
+    </Suspense>
+  );
 }

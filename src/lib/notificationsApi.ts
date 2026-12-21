@@ -33,6 +33,9 @@ export interface AdminNotification extends CustomerNotification {
   valid_days: number;
   read_count: number;
   product_name: string | null;
+  /** The signed-in admin's own "okundu" — another admin reading it never changes this. */
+  is_read: boolean;
+  admin_read_at: string | null;
 }
 
 export interface NotificationWrite {
@@ -80,16 +83,33 @@ export async function markAllNotificationsRead(): Promise<number> {
 // ── Panel ───────────────────────────────────────────────────────────────────
 
 export async function adminListNotifications(view: AdminNotificationView, signal?: AbortSignal) {
-  const { data } = await api.get<{ items: AdminNotification[]; total: number }>("/admin/notifications", {
+  const { data } = await api.get<{ items: AdminNotification[]; total: number; unread: number }>("/admin/notifications", {
     params: { view },
     signal,
   });
   return data;
 }
 
-export async function adminPendingNotificationCount(signal?: AbortSignal): Promise<number> {
-  const { data } = await api.get<{ pending: number }>("/admin/notifications/counts", { signal });
-  return data.pending;
+/** `pending`: the team's one approval queue; `unread`: the signed-in admin's own (the menu badge). */
+export async function adminNotificationCounts(signal?: AbortSignal): Promise<{ pending: number; unread: number }> {
+  const { data } = await api.get<{ pending: number; unread: number }>("/admin/notifications/counts", { signal });
+  return data;
+}
+
+/** "Okundu" / "Okunmadı" / "Tümünü okundu işaretle": for the signed-in admin only. Each answers their unread count. */
+export async function adminMarkNotificationRead(id: number): Promise<number> {
+  const { data } = await api.post<{ unread: number }>(`/admin/notifications/${id}/read`);
+  return data.unread;
+}
+
+export async function adminMarkNotificationUnread(id: number): Promise<number> {
+  const { data } = await api.post<{ unread: number }>(`/admin/notifications/${id}/unread`);
+  return data.unread;
+}
+
+export async function adminMarkAllNotificationsRead(): Promise<number> {
+  const { data } = await api.post<{ unread: number }>("/admin/notifications/read-all");
+  return data.unread;
 }
 
 export async function adminCreateNotification(body: NotificationWrite, publish: boolean): Promise<AdminNotification> {
@@ -133,5 +153,9 @@ export async function adminScanNotifications(): Promise<{ created: number; updat
   return data;
 }
 
-/** The panel menu's badge listens for this after the queue changes. */
+/**
+ * The panel menu's badge listens for this after the list or a read state
+ * changes. With a number in `detail` (an answer's `unread`) it takes that
+ * as it is; without one it asks the server again.
+ */
 export const PENDING_CHANGED_EVENT = "nm:notifications-pending";
