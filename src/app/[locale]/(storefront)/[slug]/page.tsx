@@ -144,10 +144,16 @@ export async function generateMetadata(props: PageProps<"/[locale]/[slug]">): Pr
   let generatedTitle = `${nameWithCode(product.name, product.base_code)}${brandSuffix}`;
   // How the description names this product, so no colour, size or twin of one
   // model shares another's (lib/productSeo productLabel).
-  const colour = product.color_names?.length === 1 ? colorLabel(product.color_names[0], locale) : null;
+  // Its one colour, unless the name already names a variant ("… - White Base,
+  // Gold Collar") or the colour has no word in this language yet.
+  const rawColour = product.color_names?.length === 1 ? product.color_names[0] : null;
+  const shownColour = rawColour ? colorLabel(rawColour, locale) : null;
+  const colour =
+    rawColour && !/\s-\s/.test(product.name) && (locale === DEFAULT_LOCALE || shownColour !== rawColour) ? shownColour : null;
   const label = productLabel({ name: product.name, colour, code: twin ? code : null });
   const ownText = htmlToText(product.description).replace(/\s+/g, " ").trim();
-  let generatedDescription = distinctDescription(ownText.length >= 70 ? ownText : `${ownText ? `${ownText} ` : ""}${fallback}`, label);
+  const promise = t.meta.genuine;
+  let generatedDescription = distinctDescription(ownText.length >= 70 ? ownText : `${ownText ? `${ownText} ` : ""}${fallback}`, label, undefined, promise);
   if (locale === DEFAULT_LOCALE) {
     const root = (ancestorsOf(category, categories)[0] ?? category)?.slug;
     const type = productType(root, product.name);
@@ -177,7 +183,7 @@ export async function generateMetadata(props: PageProps<"/[locale]/[slug]">): Pr
     locale === DEFAULT_LOCALE && !sharedOnShelf
       ? adminDescription || generatedDescription
       : adminDescription
-        ? distinctDescription(adminDescription, label)
+        ? distinctDescription(adminDescription, label, undefined, promise)
         : generatedDescription;
   return pageMetadata({
     title: metaTitle || generatedTitle,

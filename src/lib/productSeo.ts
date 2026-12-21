@@ -249,7 +249,7 @@ export function leadText(text: string, name: string, brand: string | null): stri
  * semicolon, a colon or a dash — never at a conjunction, which can turn a
  * phrase around ("tobacco and nicotine free" cut at "and" reads "tobacco").
  */
-const CLAUSE = /(?:,|;|:|\s[–—])\s/gu;
+const CLAUSE = /(?:,|;|:|،|؛|\s[–—])\s/gu;
 /** A cut must not end on what a product is free of (law 4207: never "tütün" left standing alone). */
 const NEGATED_AT_END = /(?:t[üu]t[üu]n|tobacco|nikotin|nicotine|تبغ|التبغ|نيكوتين|النيكوتين)\p{L}*$/iu;
 
@@ -305,6 +305,40 @@ export function fit(text: string, budget: number): string {
 }
 
 /**
+ * The product's own sentences that fit `budget` whole, in their order, a
+ * sentence too long for the room passed over; then, if none fits, the first
+ * one up to a comma or dash that leaves at least half the room used; else "".
+ * For a description led by the product's name, where a fragment ("…: Nargile
+ * takımınızın hava tahliye.") reads worse than the name and the shop's promise.
+ */
+export function wholeSentences(text: string, budget: number): string {
+  const trimmed = text.replace(/\s+/g, " ").trim();
+  if (!trimmed) return "";
+  const sentences = (trimmed.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [])
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .map((x) => (/[.!?…]$/.test(x) ? x : `${x}.`));
+  const join = (a: string, b: string) => (a ? `${a} ${b}` : b);
+  // 1. The opening sentences, in order, while they fit.
+  let out = "";
+  let next = 0;
+  while (next < sentences.length && join(out, sentences[next]).length <= budget) out = join(out, sentences[next++]);
+  if (out.length >= budget * 0.5 || next >= sentences.length) return out;
+  // 2. The next sentence up to a comma or dash, where that fills the room.
+  const sentence = sentences[next];
+  const room = budget - (out ? out.length + 1 : 0);
+  const stops = [...sentence.matchAll(CLAUSE)].map((m) => m.index ?? 0).filter((i) => i < room && join(out, "x".repeat(i)).length >= budget * 0.5);
+  for (const at of stops.reverse()) {
+    const cut = sentence.slice(0, at).replace(/[\s,;:–—(-]+$/u, "");
+    if (!NEGATED_AT_END.test(cut)) return join(out, `${cut}.`);
+  }
+  if (out) return out;
+  // 3. Else the later sentences that fit whole, the long ones passed over.
+  for (const later of sentences.slice(next + 1)) if (join(out, later).length <= budget) out = join(out, later);
+  return out.length >= 30 ? out : "";
+}
+
+/**
  * How a description names its product so no sibling reads the same (506
  * Turkish, 243 English and 234 Arabic product pages shared one with another
  * until 2026-12-21: colours and sizes of one model share their text): its
@@ -327,15 +361,24 @@ const names = (text: string, label: string) => squash(text).includes(squash(labe
  * sentence dropped when it only names the model the label says — within
  * `max` characters, cut as `fit` cuts.
  */
-export function distinctDescription(text: string, label: string, max = DESCRIPTION_MAX): string {
+export function distinctDescription(text: string, label: string, max = DESCRIPTION_MAX, tail = ""): string {
   const plain = text.replace(/\s+/g, " ").trim();
-  if (!plain) return fit(label, max);
+  const closing = (head: string) => {
+    const t = tail.trim();
+    // Not when the text already says it ("Genuine products." twice).
+    const said = t && names(head, t.split(/[,،.]/)[0]);
+    return t && !said && `${head} ${t}`.length <= max ? `${head} ${t}` : head;
+  };
+  if (!plain) return closing(fit(label, max));
   if (names(plain, label)) return fit(plain, max);
   const model = label.split(" - ")[0].replace(/\s*\([^)]*\)$/, "");
   const sentences = plain.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [plain];
   const rest = sentences.slice(1).join("").trim();
   const body = sentences.length > 1 && names(sentences[0], model) && rest.length >= 60 ? rest : plain;
-  return `${label}: ${fit(body, max - label.length - 2)}`;
+  const room = max - label.length - 2;
+  const said = room >= 30 ? wholeSentences(body, room) : "";
+  // Nothing of its own fits whole beside the name: the name and the shop's promise.
+  return said ? closing(`${label}: ${said}`) : closing(fit(label, max));
 }
 
 export type ShippingPromise = "free" | "threshold" | "none";
@@ -416,12 +459,23 @@ export function productDescription({
   // does, so no colour or size of one model reads like another.
   const lead_ = label && body === own && !names(body, label) ? `${label}: ` : "";
   const ended = /[.!?…]$/.test(body) ? body : `${body}.`;
+  if (lead_) {
+    // Led by the name: whole sentences of its own only, the closing line as
+    // long as the room allows; none fits whole — the name, its kind, the promise.
+    for (const t of tails) {
+      const said = wholeSentences(body, DESCRIPTION_MAX - t.length - 1 - lead_.length);
+      if (said.length >= 30) return `${lead_}${said} ${t}`;
+    }
+    const plainName = `${label}${type ? `, ${type.toLocaleLowerCase("tr")}` : ""}.`;
+    const t = tails.find((x) => `${plainName} ${x}`.length <= DESCRIPTION_MAX) ?? tails[tails.length - 1];
+    return `${plainName} ${t}`;
+  }
   const tail =
     tails.find((t) => {
-      const budget = DESCRIPTION_MAX - t.length - 1 - lead_.length;
+      const budget = DESCRIPTION_MAX - t.length - 1;
       return ended.length <= budget || budget >= BODY_MIN;
     }) ?? tails[tails.length - 1];
-  return `${lead_}${fit(body, DESCRIPTION_MAX - tail.length - 1 - lead_.length)} ${tail}`;
+  return `${fit(body, DESCRIPTION_MAX - tail.length - 1)} ${tail}`;
 }
 
 /** The fewest characters of the product's own text a description keeps before its closing line is shortened. */

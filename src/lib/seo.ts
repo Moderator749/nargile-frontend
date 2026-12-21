@@ -7,6 +7,7 @@ import { collectionPageJsonLd } from "@/lib/collectionJsonLd";
 import { DEFAULT_OG_IMAGE, INDEXING_ALLOWED, SITE_NAME, SITE_URL } from "@/lib/site";
 import { returnPolicyJsonLd } from "@/lib/productJsonLd";
 import { fitPageTitle } from "@/lib/titleFit";
+import { fit } from "@/lib/productSeo";
 import { publishedStores, storeHref } from "@/lib/stores";
 import type { Brand, CatalogProduct, Category, HomeFooter } from "@/types";
 
@@ -216,9 +217,8 @@ export function metaDescription(text: string | null | undefined, max = 158): str
       .trim(),
   );
   if (clean.length <= max) return clean;
-  const cut = clean.slice(0, max - 1);
-  const space = cut.lastIndexOf(" ");
-  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,.;:–-]+$/, "")}…`;
+  // Whole sentences or clauses, never an ellipsis (lib/productSeo fit).
+  return fit(clean, max);
 }
 
 /**

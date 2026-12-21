@@ -210,7 +210,12 @@ test("siblings' descriptions differ: each led by its full name, colour or code",
   );
   assert.equal(new Set(out).size, out.length, out.join("\n"));
   for (const [i, d] of out.entries()) {
-    assert.ok(d.startsWith(`${names[i]}: `) && d.length <= DESCRIPTION_MAX && !d.includes("…"), d);
+    // Led by the name; its own text only where a whole sentence fits beside it, never a fragment.
+    assert.ok((d.startsWith(`${names[i]}: `) || d.startsWith(`${names[i]}. `)) && d.length <= DESCRIPTION_MAX && !d.includes("…"), d);
+  }
+  const short = productDescription({ lead: "Cam bilye; uzun ömürlü, sızdırmaz ve kolay takılır.", name: names[0], brand: null, type: null, shipping: "threshold", threshold: "3.000 TL", label: names[0] });
+  assert.equal(short, `${names[0]}: Cam bilye; uzun ömürlü, sızdırmaz ve kolay takılır. Orijinal ürün, 3.000 TL üzeri ücretsiz kargo. Hemen satın alın.`);
+  {
   }
   // A twin by name: its colour, else its code.
   assert.equal(productLabel({ name: "Bobby Robot Nargile Takımı", colour: "gold pembe" }), "Bobby Robot Nargile Takımı - Gold pembe");
