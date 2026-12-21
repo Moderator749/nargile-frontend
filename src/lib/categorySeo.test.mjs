@@ -35,12 +35,11 @@ test("/bitkisel-urunler: its own Turkish title since 2026-12-10, within law 4207
   for (const locale of ["en", "ar"]) assert.equal(categorySeo("bitkisel-urunler", locale), undefined, locale);
 });
 
-test("/kozlukler: the 2026-12-07 'Nargile Közlükleri' test, Turkish only", () => {
-  const seo = categorySeo("kozlukler", "tr");
-  assert.equal(seo.title, "Nargile Közlükleri: Modeller ve Fiyatlar | Nargile Malzemesi");
-  assert.equal(seo.h1, "Nargile Közlükleri");
-  assert.equal(seo.absolute, true);
-  for (const locale of ["en", "ar"]) assert.equal(categorySeo("kozlukler", locale), undefined, locale);
+test("/kozlukler: the A5 title test ended 2026-12-21, back on the generated title", () => {
+  for (const locale of ["tr", "en"]) assert.equal(categorySeo("kozlukler", locale), undefined, locale);
+  // Arabic: "كالود" (the trade's word for a heat manager) leads its own title.
+  assert.match(categorySeo("kozlukler", "ar").title, /^كالود/);
+  assert.ok(categorySeo("kozlukler", "ar").title.length <= 65);
 });
 
 test("a language's page takes only its own entry", () => {

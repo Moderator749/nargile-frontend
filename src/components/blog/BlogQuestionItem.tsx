@@ -16,10 +16,16 @@ function ListItem({ text }: { text: string }) {
   return <li>{text}</li>;
 }
 
-function Answer({ blocks }: { blocks: AnswerBlock[] }) {
+/**
+ * The answer's own headings, one level under the question's (h2 → h3 on
+ * /blog, h3 → h4 in the dialog): never a skipped level. The two look alike
+ * in .rich-text.
+ */
+function Answer({ blocks, level }: { blocks: AnswerBlock[]; level: "h3" | "h4" }) {
+  const Sub = level;
   return blocks.map((block, i) =>
     "h" in block ? (
-      <h4 key={i}>{block.h}</h4>
+      <Sub key={i}>{block.h}</Sub>
     ) : "p" in block ? (
       <p key={i}>{block.p}</p>
     ) : (
@@ -67,7 +73,7 @@ export function BlogQuestionItem({
         />
       </summary>
       <div className="rich-text pb-6 text-sm leading-relaxed text-gray-700 md:text-[15px] dark:text-neutral-200">
-        <Answer blocks={item.answer} />
+        <Answer blocks={item.answer} level={Heading === "h2" ? "h3" : "h4"} />
         {href && (
           <p>
             <Link href={href} onClick={onNavigate} className="inline-flex items-center gap-1 font-medium">

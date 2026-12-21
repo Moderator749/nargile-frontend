@@ -17,7 +17,7 @@
  */
 
 export const TITLE_MAX = 60;
-export const DESCRIPTION_MAX = 158;
+export const DESCRIPTION_MAX = 155;
 
 /**
  * A part or accessory by what its name calls it. The brands' own shelves
@@ -244,21 +244,98 @@ export function leadText(text: string, name: string, brand: string | null): stri
   return calm(plain, keep);
 }
 
-/** `text` in at most `budget` characters: whole sentences where they fit, else cut at a word. */
-function fit(text: string, budget: number): string {
-  const ended = /[.!?…]$/.test(text) ? text : `${text}.`;
+/**
+ * Where a sentence may be cut short and still read whole: at a comma, a
+ * semicolon, a colon or a dash — never at a conjunction, which can turn a
+ * phrase around ("tobacco and nicotine free" cut at "and" reads "tobacco").
+ */
+const CLAUSE = /(?:,|;|:|\s[–—])\s/gu;
+/** A cut must not end on what a product is free of (law 4207: never "tütün" left standing alone). */
+const NEGATED_AT_END = /(?:t[üu]t[üu]n|tobacco|nikotin|nicotine|تبغ|التبغ|نيكوتين|النيكوتين)\p{L}*$/iu;
+
+/**
+ * `text` in at most `budget` characters, never cut mid-word nor ended on "…"
+ * (until 2026-12-21, 102 descriptions broke off mid-sentence): whole
+ * sentences where they fit; else the first sentence up to its last clause
+ * that fits; else up to the last whole word — each ended with a full stop.
+ */
+export function fit(text: string, budget: number): string {
+  const trimmed = text.replace(/\s+/g, " ").trim();
+  const ended = /[.!?…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
   if (ended.length <= budget) return ended;
-  const sentences = text.match(/[^.!?]+[.!?]+/g) ?? [];
+  const sentences = trimmed.match(/[^.!?]+[.!?]+/g) ?? [];
   let out = "";
   for (const sentence of sentences) {
     if ((out + sentence).trim().length > budget) break;
     out += sentence;
   }
-  // Whole sentences, unless they leave most of the room empty: then cut at a word.
+  // Whole sentences, unless they leave most of the room empty.
   if (out.trim().length >= budget * 0.6) return out.trim();
-  const cut = text.slice(0, budget - 1);
-  const space = cut.lastIndexOf(" ");
-  return `${(space > budget * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:–—-]+$/, "")}…`;
+  const room = budget - 1;
+  const head = (out.trim() ? `${out.trim()} ` : "") ;
+  const rest = trimmed.slice(out.length).trim();
+  const left = room - head.length;
+  const clauses = [...rest.matchAll(CLAUSE)].map((m) => m.index ?? 0).filter((i) => i > 0 && i <= left && i >= left * 0.5);
+  // Not ended on a word that leads on to the next ("ya da", "ile", "with", "the").
+  const tidy = (t: string) => {
+    let out = t;
+    for (let prev = ""; prev !== out; ) {
+      prev = out;
+      out = out
+        .replace(/\s+(?:ya da|ve|ile|veya|ya|için|gibi|olarak|bir|da|de|ki|en|daha|çok|her|bu|and|or|with|for|of|the|a|an|to|in|on|by|from|و|مع|من|في)$/iu, "")
+        .replace(/[\s,;:–—(-]+$/u, "");
+    }
+    return out;
+  };
+  // The last clause boundary that fits, else the last word; stepping back
+  // while the cut would end on what the product is free of.
+  const stops = [...clauses].reverse();
+  for (const at of stops) {
+    const cut = tidy(rest.slice(0, at));
+    if (!NEGATED_AT_END.test(cut)) return `${head}${cut}.`;
+  }
+  let cut = rest.slice(0, left + 1);
+  for (;;) {
+    const space = cut.lastIndexOf(" ");
+    cut = tidy(space > 0 ? cut.slice(0, space) : cut.slice(0, left));
+    if (!NEGATED_AT_END.test(cut) || space <= 0) break;
+  }
+  if (NEGATED_AT_END.test(cut)) return out.trim() || `${head}${tidy(cut.replace(NEGATED_AT_END, ""))}.`;
+  return `${head}${cut}.`;
+}
+
+/**
+ * How a description names its product so no sibling reads the same (506
+ * Turkish, 243 English and 234 Arabic product pages shared one with another
+ * until 2026-12-21: colours and sizes of one model share their text): its
+ * name, its one colour where the name does not say it, and its code when
+ * another product of its shelf has the same name (`code`, given only then).
+ */
+export function productLabel({ name, colour, code }: { name: string; colour?: string | null; code?: string | null }): string {
+  const n = tidyName(name);
+  const c = colour?.trim();
+  const withColour = c && !squash(n).includes(squash(c)) ? `${n} - ${c.charAt(0).toLocaleUpperCase("tr")}${c.slice(1)}` : n;
+  return code && !squash(withColour).includes(squash(code)) ? `${withColour} (${code})` : withColour;
+}
+
+/** Whether `text` already names the product as `label` does (case, spacing and Turkish letters aside). */
+const names = (text: string, label: string) => squash(text).includes(squash(label));
+
+/**
+ * A description (any language) that says which product it is: as it stands
+ * when it names the product already, else led by `label` — the text's first
+ * sentence dropped when it only names the model the label says — within
+ * `max` characters, cut as `fit` cuts.
+ */
+export function distinctDescription(text: string, label: string, max = DESCRIPTION_MAX): string {
+  const plain = text.replace(/\s+/g, " ").trim();
+  if (!plain) return fit(label, max);
+  if (names(plain, label)) return fit(plain, max);
+  const model = label.split(" - ")[0].replace(/\s*\([^)]*\)$/, "");
+  const sentences = plain.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [plain];
+  const rest = sentences.slice(1).join("").trim();
+  const body = sentences.length > 1 && names(sentences[0], model) && rest.length >= 60 ? rest : plain;
+  return `${label}: ${fit(body, max - label.length - 2)}`;
 }
 
 export type ShippingPromise = "free" | "threshold" | "none";
@@ -294,9 +371,12 @@ export function productDescription({
   type,
   shipping,
   threshold,
+  label,
 }: {
   /** The product's own text, plain (`leadText` of its description). */
   lead: string;
+  /** How the description names the product (`productLabel`); the name when not given. */
+  label?: string;
   name: string;
   brand: string | null;
   type: string | null;
@@ -321,7 +401,7 @@ export function productDescription({
   const body =
     own.length >= 40 && squash(own) !== squash(name)
       ? own
-      : `${tidyName(name)}${type ? `, ${type.toLocaleLowerCase("tr")}` : ""}`;
+      : `${label ?? tidyName(name)}${type ? `, ${type.toLocaleLowerCase("tr")}` : ""}`;
   // The closing line ends on a call to action. Longest first, a shorter one
   // where the product's own text needs the room: its words are what sets the
   // page apart, so they keep at least BODY_MIN characters, or all of it.
@@ -332,14 +412,17 @@ export function productDescription({
         `Orijinal ürün güvencesi ve ${promiseWith} hemen satın alın.`,
         `Orijinal ürün, ${promise}. Hemen satın alın.`,
       ];
+  // The product named first ("<ad> - <renk>: …") unless its text already
+  // does, so no colour or size of one model reads like another.
+  const lead_ = label && body === own && !names(body, label) ? `${label}: ` : "";
   const ended = /[.!?…]$/.test(body) ? body : `${body}.`;
   const tail =
     tails.find((t) => {
-      const budget = DESCRIPTION_MAX - t.length - 1;
+      const budget = DESCRIPTION_MAX - t.length - 1 - lead_.length;
       return ended.length <= budget || budget >= BODY_MIN;
     }) ?? tails[tails.length - 1];
-  return `${fit(body, DESCRIPTION_MAX - tail.length - 1)} ${tail}`;
+  return `${lead_}${fit(body, DESCRIPTION_MAX - tail.length - 1 - lead_.length)} ${tail}`;
 }
 
 /** The fewest characters of the product's own text a description keeps before its closing line is shortened. */
-const BODY_MIN = 70;
+const BODY_MIN = 50;

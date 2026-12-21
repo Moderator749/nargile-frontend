@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test \"src/**/*.test.mjs\"",
+    "postinstall": "node scripts/patch-next.mjs",
     "verify:seo": "node scripts/verify-seo.mjs"
   },
   "engines": {

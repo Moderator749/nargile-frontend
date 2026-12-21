@@ -36,14 +36,8 @@ function pageProducts(slug: string, page: number) {
  * Whether a category draws numbered pages: not a twin's secondary (its
  * canonical is its primary's first page), and only with more than one page.
  */
-/**
- * Shelves left as they are for now: /kozlukler runs a title test until
- * 2026-12-21 (A5) and its page must not change under it. Take it out then.
- */
-const PAGER_HELD = new Set(["kozlukler"]);
-
 export async function categoryPages(category: Category): Promise<number> {
-  if (canonicalCategorySlug(category.slug) !== category.slug || PAGER_HELD.has(category.slug)) return 1;
+  if (canonicalCategorySlug(category.slug) !== category.slug) return 1;
   const total = await getCategoryTotal(category.slug);
   return total === null ? 1 : lastPage(total, CATALOG_PAGE_SIZE);
 }

@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
 import { LEGACY_CATEGORIES, LEGACY_PAGES, LEGACY_PARENT, LEGACY_PATHS, RETIRED_CATEGORIES } from "./lib/legacy/categories";
 import { ROOT_ROUTES, isRootSlugPath } from "./lib/rootRoutes";
@@ -6,6 +6,7 @@ import { PAGE_PARAM, PAGE_SEGMENT, parsePage } from "./lib/catalogPager";
 import { SIGNED_IN_COOKIE } from "./lib/auth";
 import { OPENCART_CATEGORY_IDS, OPENCART_INFORMATION_IDS, OPENCART_PRODUCT_IDS, RETIRED_PRODUCTS } from "./lib/legacy/opencart";
 import { UNAVAILABLE, oldProductTarget, type Lookup } from "./lib/legacy/oldProduct";
+import { leakedTarget } from "./lib/legacy/leakedSuffix";
 
 /*
  * Permanent (301) redirects to a product's one address, /<slug> at the root —
@@ -334,6 +335,13 @@ async function productRedirect(request: NextRequest, path: string, prefix: strin
     const slug = await productSlug(ref);
     if (slug === UNAVAILABLE) return forNow(moved(request, `${prefix}/${ref}`));
     if (slug) return moved(request, `${prefix}/${slug}`);
+  } else if (segments.length === 1 && Object.hasOwn(RETIRED_PRODUCTS, segments[0])) {
+    // A product the shop no longer sells, at its old address (/<slug>, in any
+    // language): its successor or its shelf in one 301 here. The product page
+    // would answer it too, but only with Next's 308; and a product published
+    // again under that slug keeps its page (the lookup finds it first).
+    const target = await oldProductPath(segments[0]);
+    if (typeof target === "string" && target !== `/${segments[0]}`) return moved(request, `${prefix}${target}`);
   } else if (segments.length === 1 && segments[0] !== segments[0].toLowerCase() && !FILE.test(segments[0])) {
     // Slugs are lowercase: a link typed in capitals has one address too.
     return moved(request, `${prefix}/${segments[0].toLowerCase()}`);
@@ -361,6 +369,24 @@ async function productRedirect(request: NextRequest, path: string, prefix: strin
   return null;
 }
 
+/** An address with a leaked list index (lib/legacy/leakedSuffix): its page, a guide by that very slug excepted. */
+async function leakedSuffix(path: string): Promise<string | null> {
+  const leaked = leakedTarget(path, ROUTES);
+  if (!leaked) return null;
+  if (leaked.guide) {
+    const own = await apiField(`/guides/${encodeURIComponent(leaked.guide)}`, "slug");
+    if (own !== null) return null; // a guide by that very slug, or the API cannot say
+  }
+  return leaked.target;
+}
+
+/**
+ * A link to the shop's Instagram written without its scheme
+ * ("instagram.com/sultannargile_bahcelievler"), which a browser and Googlebot
+ * read as a path of this site: the profile itself.
+ */
+const INSTAGRAM_PATH = /^\/(?:www\.)?instagram\.com(?:\/(.*))?$/i;
+
 /**
  * Every page request, in three steps.
  *
@@ -374,12 +400,32 @@ async function productRedirect(request: NextRequest, path: string, prefix: strin
  * Before all of it, a page on the deployment's own address goes to the shop's
  * (CANONICAL_HOST), once that is switched on.
  */
-export async function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
   const host = request.headers.get("host")?.split(":")[0] ?? request.nextUrl.hostname;
   if (CANONICAL_HOST && host !== CANONICAL_HOST.hostname && host.endsWith(".vercel.app")) {
     return NextResponse.redirect(new URL(`${pathname}${request.nextUrl.search}`, CANONICAL_HOST.origin), 301);
+  }
+
+  // An address with a trailing slash (/kozlukler/): its address without it,
+  // in one 301 to wherever that leads (Next's own 308 is off,
+  // skipTrailingSlashRedirect in next.config.ts) — /Kozlukler/ or an old
+  // shelf's /nargile-siseleri/ goes to its page in one hop, not two.
+  if (pathname.length > 1 && pathname.endsWith("/")) {
+    // A plain URL: Next's own (nextUrl) remembers the slash and puts it back.
+    const url = new URL(request.nextUrl.toString());
+    url.pathname = pathname.replace(/\/+$/, "") || "/";
+    if (url.pathname.endsWith("/") && url.pathname !== "/") return NextResponse.redirect(url, 301); // never loops
+    const onward = await proxy(new NextRequest(url, { headers: request.headers, method: request.method }));
+    if (onward.status >= 300 && onward.status < 400 && onward.headers.get("Location")) return onward;
+    return NextResponse.redirect(url, 301);
+  }
+
+  const instagram = INSTAGRAM_PATH.exec(pathname);
+  if (instagram) {
+    const handle = (instagram[1] ?? "").split("/")[0];
+    return NextResponse.redirect(`https://www.instagram.com/${/^[A-Za-z0-9._]{1,30}$/.test(handle) ? `${handle}/` : ""}`, 301);
   }
 
   if (pathname === "/index.php" || (pathname === "/" && request.nextUrl.searchParams.has("route"))) return openCartRoute(request);
@@ -392,6 +438,9 @@ export async function proxy(request: NextRequest) {
 
   const old = oldShelfOrPage(path, language ? `/${language}` : "");
   if (old) return moved(request, old);
+
+  const leaked = await leakedSuffix(path);
+  if (leaked) return moved(request, `${language ? `/${language}` : ""}${leaked}`);
 
   // `/catalog?category=<slug>`, how other shops (and old links) name a
   // category: its page, the parameter left behind. Not for good — the

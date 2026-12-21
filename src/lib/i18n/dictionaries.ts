@@ -21,8 +21,8 @@ const tr = {
     // The brand first (2026-12-10, GSC: "sultan nargile" fell 391 → 152 clicks,
     // 1.66 → 3.16, after the title lost the shop's name). At most 60 characters.
     siteTitle: "Sultan Nargile – Nargile Malzemeleri, Takım, Lüle ve Kömür",
-    /** The homepage's <h1> where the first slide has no title of its own: the page's subject, not its <title>. */
-    homeHeading: "Nargile Malzemeleri: Orijinal Takım, Lüle ve Aksesuarlar",
+    /** The homepage's <h1> where the first slide has no title of its own (visually hidden): the shop and the page's subject ("sultan nargile", 2026-12-21). */
+    homeHeading: "Sultan Nargile: Orijinal Nargile Malzemeleri, Takım, Lüle ve Aksesuarlar",
     defaultDescription:
       "Orijinal nargile malzemeleri: takım, lüle, nargile kömürü, közlük ve marpuç çeşitleri. Kafe, toptancı ve bayilere özel fiyatlar, 3.000 TL üzeri ücretsiz kargo.",
     shopPromise: "Kafe, toptancı ve bayilere özel fiyatlar, 3.000 TL üzeri ücretsiz kargo.",

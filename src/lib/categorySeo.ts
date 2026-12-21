@@ -493,31 +493,25 @@ const LULE_ALT: Record<Locale, Record<string, CategorySeo>> = {
 };
 
 // 2026-11-19 rollback test: celik-takimlar, klasik-takimlar and
-// bitkisel-urunler (until 2026-12-10; kozlukler until 2026-12-07) are back on the generated title and intro description they
+// bitkisel-urunler (until 2026-12-10; kozlukler 2026-12-07 → 12-21, A5) are back on the generated title and intro description they
 // had before 2026-11-11 (their impressions fell 40–75% the day after their own
 // titles went live). Re-add one only after comparing Search Console again.
 export const CATEGORY_SEO: Record<string, CategorySeo> = {
-  // 2026-12-07 tracked test (growth audit A5): the shelf's name "Isı Yönetim
-  // Araçları" never says "közlük", while "közlük" / "nargile közlük" draw about
-  // 1,550 impressions at positions 14–19. Compare in Search Console from
-  // 2026-12-21 before touching it again; the menu and trail keep the DB name.
-  kozlukler: {
-    title: "Nargile Közlükleri: Modeller ve Fiyatlar | Nargile Malzemesi",
-    description:
-      "Nargile közlükleri ve ısı yönetim cihazları (HMD): Legend, Maxx Royal, Copper Balance ve Alpha modelleri; alüminyum, çelik ve bakır közlük çeşitleri.",
-    absolute: true,
-    h1: "Nargile Közlükleri",
-  },
+  // (/kozlukler ran its own title from 2026-12-07 to 2026-12-21, growth audit
+  // A5: "Nargile Közlükleri: Modeller ve Fiyatlar". Clicks 38→17, position
+  // 6.95→9.22: back on the generated title it ranked with before.)
   // 2026-12-10 (Faz A4, the owner's call): back on a title of its own after the
   // 2026-11-19 rollback. The shelf's searches are "nargile melası", "bitkisel
   // nargile", "nikotinsiz …" — the generic "Bitkisel Ürünler Modelleri ve
   // Fiyatları" names none of them. Law 4207: composition and pack facts only,
   // "tütün" only in the manufacturer's composition statement. Compare clicks
   // and impressions in Search Console before 2026-12-24 (see the rollback note).
+  // 2026-12-21 (owner): no wording against what the products are — the title
+  // names "bitkisel nargile ürünleri", the description "karışımları".
   "bitkisel-urunler": {
     title: "Bitkisel Nargile Ürünleri ve Tütünsüz Melas Çeşitleri",
     description:
-      "Tütün ve nikotin içermeyen (üretici beyanı) bitkisel nargile ürünleri: Falcon 250 gr ve Cosmic 200 gr paketlerde aroma çeşitleri. 18 yaş altına satılmaz.",
+      "Tütün ve nikotin içermeyen (üretici beyanı) bitkisel nargile karışımları: Falcon 250 gr ve Cosmic 200 gr paketlerde aroma çeşitleri. 18 yaş altına satılmaz.",
     absolute: true,
     h1: "Bitkisel Nargile Ürünleri",
   },
@@ -699,6 +693,16 @@ export const CATEGORY_SEO_INTL: Partial<Record<Locale, Record<string, CategorySe
       title: "راس أركيلة ورؤوس شيشة: Killer وPhunnel وفخار | الأسعار",
       description:
         "رؤوس أركيلة وشيشة أصلية: Killer وPhunnel وفخار وسيراميك وزجاج من Kong وOblako وSolaris وArt Bowl. أسعار جملة للمقاهي، وشحن في نفس اليوم للطلبات قبل 16:00.",
+      absolute: true,
+    },
+    // "كالود" — in Arabic the trade's word for any heat management device, not
+    // only the brand (Search Console, 2026-12-21: position 4.1, 144
+    // impressions, no clicks): the word leads, with the Kaloud Lotus models the
+    // shelf has and the brands beside them. The H1 stays the translated name.
+    kozlukler: {
+      title: "كالود الشيشة ومنظمات الحرارة: Kaloud Lotus وLegend | الأسعار",
+      description:
+        "كالود ومنظمات حرارة الشيشة الأصلية: Kaloud Lotus 1 وLotus 2 وLegend وMaxx Royal وCopper Balance. حرارة ثابتة بدون ورق ألمنيوم، وشحن سريع من إسطنبول.",
       absolute: true,
     },
     // "فحم اركيلة تركي" (position 6.3, no clicks). No free-shipping line: the coal rule.

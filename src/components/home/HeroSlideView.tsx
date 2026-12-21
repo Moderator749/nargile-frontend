@@ -61,6 +61,9 @@ const BUTTON_STAGE: Record<HeroButtonSize, { button: string; icon: string }> = {
   lg: { button: "lg:h-[6.05cqw] lg:gap-[1.008cqw] lg:px-[3.529cqw] lg:text-[1.765cqw] lg:leading-[1.43]", icon: "lg:h-[2.017cqw] lg:w-[2.017cqw]" },
 };
 
+/** A banner with no words of its own: what the shop is, for a screen reader and image search. */
+const HERO_ALT = `${SITE_NAME}: Sultan Nargile nargile takımları, lüleler, kömür ve aksesuarlar`;
+
 /** A button's and its arrow's size classes for the slider's setting, on a stage of placed parts or not. */
 function buttonSizing(size: HeroButtonSizes, placed: boolean) {
   const phone = BUTTON_PHONE[size.mobile];
@@ -310,7 +313,10 @@ export function HeroSlideView({
   // banner can carry its words in the photo). The title, when there is one,
   // is the heading; the subtitle without it is plain text.
   const has = { eyebrow: !!slide.eyebrow.trim(), title: !!slide.title.trim(), subtitle: !!slide.subtitle.trim() };
-  const alt = has.title ? `${slide.title.replace(/\s*\n\s*/g, " ")} | ${SITE_NAME}` : SITE_NAME;
+  // The photo's words: the slide's title, else its other texts or its button;
+  // a banner that carries its words in the picture still says what the shop is.
+  const words = [slide.title, slide.subtitle, slide.eyebrow, slide.cta?.label ?? ""].map((t) => t.replace(/\s*\n\s*/g, " ").trim()).find(Boolean);
+  const alt = words ? `${words} | ${SITE_NAME}` : HERO_ALT;
   const buttons = !!slide.cta || !!slide.guestCta;
   // No text and no button: the photo alone, as tall as a slide with words.
   const bare = !has.eyebrow && !has.title && !has.subtitle && !buttons;

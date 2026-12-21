@@ -14,7 +14,7 @@ import { ancestorsOf, categoryCopy, hasCategoryCopy } from "@/lib/categories";
 import { DEFAULT_LOCALE, localePath } from "@/lib/i18n/config";
 import { RETIRED_PRODUCTS } from "@/lib/legacy/opencart";
 import { getI18n } from "@/lib/i18n/server";
-import { breadcrumbJsonLd, metaDescription, pageMetadata, productHref, productJsonLd, type Breadcrumb, categoryHref } from "@/lib/seo";
+import { breadcrumbJsonLd, pageMetadata, productHref, productJsonLd, type Breadcrumb, categoryHref } from "@/lib/seo";
 import { PAGE_CONTAINER } from "@/lib/layout";
 import { pickSimilar, relatedCategories } from "@/lib/related";
 import {
@@ -32,7 +32,8 @@ import { getHomepage } from "@/lib/server/homepage";
 import { SITE_NAME } from "@/lib/site";
 import { advantageSources } from "@/lib/storeAdvantages";
 import { nameWithCode } from "@/lib/slug";
-import { blockBreaks, cleanCode, leadText, productDescription, productTitle, productType, sharesName, withCode, type ShippingPromise } from "@/lib/productSeo";
+import { blockBreaks, cleanCode, distinctDescription, leadText, productDescription, productLabel, productTitle, productType, sharesName, withCode, type ShippingPromise } from "@/lib/productSeo";
+import { colorLabel } from "@/lib/i18n/colors";
 import { formatMoneyCompact } from "@/lib/format";
 import { htmlToText } from "@/lib/richText";
 import { resolveNav } from "@/lib/storefrontNav";
@@ -120,7 +121,6 @@ export async function generateMetadata(props: PageProps<"/[locale]/[slug]">): Pr
       ? categoryCopy(category?.slug, locale).description
       : `${t.meta.genuine} ${t.meta.shopPromise}`;
   const fallback = `${product.name}${product.brand ? `, ${product.brand}` : ""}${category ? ` · ${category.name}` : ""}. ${standing}`;
-  const own = metaDescription(product.description);
   // The admin's own, unless it is boilerplate copied onto many products.
   // (Quotes round it, or a stray one at its start, as some were pasted, and doubled spaces go.)
   const adminDescription = product.meta_description_shared
@@ -142,7 +142,12 @@ export async function generateMetadata(props: PageProps<"/[locale]/[slug]">): Pr
   // brand, the shop's promise, within what Google shows. English and Arabic
   // keep the translation's own words.
   let generatedTitle = `${nameWithCode(product.name, product.base_code)}${brandSuffix}`;
-  let generatedDescription = metaDescription(own.length >= 70 ? own : `${own ? `${own} ` : ""}${fallback}`);
+  // How the description names this product, so no colour, size or twin of one
+  // model shares another's (lib/productSeo productLabel).
+  const colour = product.color_names?.length === 1 ? colorLabel(product.color_names[0], locale) : null;
+  const label = productLabel({ name: product.name, colour, code: twin ? code : null });
+  const ownText = htmlToText(product.description).replace(/\s+/g, " ").trim();
+  let generatedDescription = distinctDescription(ownText.length >= 70 ? ownText : `${ownText ? `${ownText} ` : ""}${fallback}`, label);
   if (locale === DEFAULT_LOCALE) {
     const root = (ancestorsOf(category, categories)[0] ?? category)?.slug;
     const type = productType(root, product.name);
@@ -159,9 +164,21 @@ export async function generateMetadata(props: PageProps<"/[locale]/[slug]">): Pr
       type,
       shipping,
       threshold: formatMoneyCompact(freeFrom ?? 0),
+      label,
     });
   }
-  const description = adminDescription || generatedDescription;
+  // Turkish: the admin's own as written. English and Arabic: the translation's,
+  // named so siblings differ (their texts were translated once per model).
+  // A Turkish one another product of its shelf carries word for word (two
+  // sizes of one foil, a 1 kg and a 20 kg pack) is named too.
+  const sharedOnShelf =
+    !!adminDescription && siblings.some((o) => o.id !== product.id && o.meta_description?.replace(/\s+/g, " ").trim() === adminDescription);
+  const description =
+    locale === DEFAULT_LOCALE && !sharedOnShelf
+      ? adminDescription || generatedDescription
+      : adminDescription
+        ? distinctDescription(adminDescription, label)
+        : generatedDescription;
   return pageMetadata({
     title: metaTitle || generatedTitle,
     absoluteTitle: !!metaTitle,
@@ -237,7 +254,14 @@ async function ProductPage(slug: string, { locale, t }: Awaited<ReturnType<typeo
     // White, the same white the product photos are shot on.
     <main className="flex flex-1 flex-col bg-white dark:bg-background">
       {/* Stars in the markup only from approved reviews, at least one (lib/reviewJsonLd). */}
-      <JsonLd data={productJsonLd(product, category, locale, { freeShippingFrom, reviews })} />
+      <JsonLd
+        data={productJsonLd(product, category, locale, {
+          freeShippingFrom,
+          reviews,
+          // The trail as the breadcrumb names it, so `category` is never a bare leaf ("26'er").
+          categoryTrail: category ? [...ancestorsOf(category, categories).map((c) => c.name), category.name] : undefined,
+        })}
+      />
       <JsonLd data={breadcrumbJsonLd(crumbs, locale)} />
       <ProductDetail
         initialProduct={product}

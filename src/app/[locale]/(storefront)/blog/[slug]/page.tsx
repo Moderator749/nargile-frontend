@@ -12,6 +12,7 @@ import { blogMessages } from "@/lib/i18n/messages/info";
 import { getI18n } from "@/lib/i18n/server";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { pageMetadata } from "@/lib/seo";
+import { articleImages } from "@/lib/guideJsonLd";
 
 // No `dynamicParams = false`: on a self-hosted server, revalidateTag("catalog",
 // { expire: 0 }) (every admin save, /api/revalidate) expires the prerendered
@@ -50,6 +51,8 @@ function articleJsonLd(article: Article, locale: Locale) {
     inLanguage: IN_LANGUAGE[locale],
     datePublished: article.datePublished,
     mainEntityOfPage: `${SITE_URL}${localePath(locale, articleHref(article))}`,
+    // Required for the Article rich result: the share card the page names as its og:image.
+    image: articleImages(SITE_URL),
     author: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
     publisher: { "@type": "Organization", name: SITE_NAME, logo: `${SITE_URL}/icon.png` },
   };

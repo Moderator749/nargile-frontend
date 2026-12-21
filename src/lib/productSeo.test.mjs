@@ -97,7 +97,7 @@ test("titles fit in 60, dropping the code, then the brand, then the type", () =>
   assert.equal(titles[4], "Steamulation Ultimate Black Gloss Gen 3 Nargile Takımı Graphite Metallic");
 });
 
-test("descriptions lead with the product, end with the promise and a call to action, fit in 158", () => {
+test("descriptions lead with the product, end with the promise and a call to action, fit in 155", () => {
   const set = productDescription({
     lead: "Alpha Hookah Echo, paslanmaz çelik kalitesini ve renkli eloksal alüminyum şıklığını, sadelik ve zarafet ile birleştiren üst segment bir nargile takımıdır. Detaylar sayfada.",
     name: "Alpha Hookah Echo Nargile Takımı", brand: "alpha hookah", type: null, shipping: "free", threshold: "3.000 TL",
@@ -136,11 +136,13 @@ test("the lead: headings end sentences, shouting is calmed the Turkish way, name
   assert.equal(leadText(plain("<p>''NAİMİ'' marpuç. Ürün Kodu: MR03</p>"), "Naimi", "Naimi"), "NAİMİ marpuç.");
 });
 
-test("a heading that repeats the name is dropped; a long first sentence is cut at a word", () => {
+test("a heading that repeats the name is dropped; a long first sentence is cut at a whole word, never with …", () => {
   const lead = leadText(plain("<h2>Copper Balance Klasik</h2><p>Bu közlük (HMD), nargile sektöründe alüminyum ya da çelik yerine saf bakırdan üretilmiştir ve ısıyı kömürün her yanına eşit dağıtır, böylece yanık tat olmadan uzun bir içim sunar.</p>"), "Copper Balance - Klasik", "COPPER BALANCE");
   const d = productDescription({ lead, name: "Copper Balance - Klasik", brand: "COPPER BALANCE", type: "Közlük (HMD)", shipping: "threshold", threshold: "3.000 TL" });
   assert.ok(d.startsWith("Bu közlük (HMD), nargile sektöründe"), d);
-  assert.ok(d.length <= DESCRIPTION_MAX && d.includes("… Orijinal ürün güvencesi ve 3.000 TL üzeri ücretsiz kargo fırsatıyla hemen satın alın."), d);
+  assert.ok(d.length <= DESCRIPTION_MAX && !d.includes("…") && /\S\. Orijinal .* hemen satın alın\.$/.test(d), d);
+  // Never ended on a word that leads on ("ya da", "ile").
+  assert.ok(!/\s(?:ya da|ya|ile|ve)\. /.test(d), d);
   assert.equal(leadText(plain("<p>BOL DUMANLI ÜRÜNDÜR,</p>"), "X", null), "Bol dumanlı üründür.");
 });
 
@@ -159,14 +161,14 @@ test("a replica is never promised as an original; a heading of name and trade wo
   assert.ok(caos.startsWith("Yenilikçi tasarımı"), caos);
 });
 
-test("a long text fills 150–158 characters; the closing line shortens before the product's own words", () => {
+test("a long text fills 140–155 characters; the closing line shortens before the product's own words", () => {
   const lead = "Alpha Hookah Echo, paslanmaz çelik kalitesini ve renkli eloksal alüminyum şıklığını, sadelik ve zarafet ile birleştiren üst segment bir nargile takımıdır. Detaylar sayfada.";
   for (const shipping of ["free", "threshold", "none"]) {
     const d = productDescription({ lead, name: "Alpha Hookah Echo Nargile Takımı", brand: "alpha hookah", type: null, shipping, threshold: "3.000 TL" });
     assert.ok(d.length >= 140 && d.length <= DESCRIPTION_MAX, `${d.length}: ${d}`);
     assert.ok(/hemen satın alın\.$/i.test(d), d);
-    // About BODY_MIN (70) characters of the product's own text kept (cut back to a whole word) before the closing line.
-    assert.ok(d.indexOf(" Orijinal") >= 60, d);
+    // About BODY_MIN (50) characters of the product's own text kept (cut back to a whole word) before the closing line.
+    assert.ok(d.indexOf(" Orijinal") >= 45 && !d.includes("…"), d);
   }
 });
 
@@ -196,4 +198,43 @@ test("a product code in a title is printed in capitals", async () => {
   const { cleanCode } = await import("./productSeo.ts");
   assert.equal(cleanCode("mlz 240", "Conta - Şişe Contası"), "MLZ 240");
   assert.equal(cleanCode("LL115", "Killer Nargile Lülesi"), "LL115");
+});
+
+// 2026-12-21: 506 TR / 243 EN / 234 AR product pages shared a description; 102 broke off mid-sentence on "…".
+test("siblings' descriptions differ: each led by its full name, colour or code", async () => {
+  const { productLabel } = await import("./productSeo.ts");
+  const text = "Nargile takımınızın hava tahliye mekanizmasının sorunsuz ve sızdırmaz çalışmasını sağlayan yedek bilye.";
+  const names = ["Nargile Tahliye Bilyesi 10 mm-Cam", "Nargile Tahliye Bilyesi 10 mm-Plastik", "Nargile Tahliye Bilyesi 5 mm-Plastik"];
+  const out = names.map((name) =>
+    productDescription({ lead: text, name, brand: null, type: null, shipping: "threshold", threshold: "3.000 TL", label: productLabel({ name }) }),
+  );
+  assert.equal(new Set(out).size, out.length, out.join("\n"));
+  for (const [i, d] of out.entries()) {
+    assert.ok(d.startsWith(`${names[i]}: `) && d.length <= DESCRIPTION_MAX && !d.includes("…"), d);
+  }
+  // A twin by name: its colour, else its code.
+  assert.equal(productLabel({ name: "Bobby Robot Nargile Takımı", colour: "gold pembe" }), "Bobby Robot Nargile Takımı - Gold pembe");
+  assert.equal(productLabel({ name: "Alpha Wave Phunnel Nargile Lülesi", code: "LL289-4" }), "Alpha Wave Phunnel Nargile Lülesi (LL289-4)");
+  assert.equal(productLabel({ name: "Ultimate Gen 3 Nargile Takımı - Siyah", colour: "siyah" }), "Ultimate Gen 3 Nargile Takımı - Siyah");
+});
+
+test("an English or Arabic description shared by a model's colours is named, within 155", async () => {
+  const { distinctDescription } = await import("./productSeo.ts");
+  const shared = "Oduman Infinity replacement hookah base with pre-fitted connector ring. Thick, durable glass, airtight fit and stable wide bottom. Ships from Istanbul.";
+  const a = distinctDescription(shared, "Oduman Infinity Replacement Hookah Base - White Base, Gold Collar");
+  const b = distinctDescription(shared, "Oduman Infinity Replacement Hookah Base - Black Base, Steel Collar");
+  assert.notEqual(a, b);
+  for (const d of [a, b]) assert.ok(d.length <= DESCRIPTION_MAX && !d.includes("…") && /\.$/.test(d), d);
+  // A text that names the product already stays as it is.
+  assert.equal(distinctDescription("Kaloud Lotus 1 for Killer bowls.", "Kaloud Lotus 1"), "Kaloud Lotus 1 for Killer bowls.");
+});
+
+test("a cut never leaves what a product is free of standing alone (law 4207)", async () => {
+  const { fit } = await import("./productSeo.ts");
+  const en = "Falcon RedBlue herbal shisha 250 g, blueberry and energy drink flavour, tobacco and nicotine free according to the maker, sold to adults only.";
+  const d = fit(en, 100);
+  assert.ok(!/tobacco\.?$/i.test(d) && !/tobacco\./i.test(d), d);
+  const tr = "Falcon bitkisel nargile karışımı 250 gr, yaban mersini aromalı, tütün ve nikotin içermez, üretici beyanına göre, 18 yaş altına satılmaz.";
+  const t = fit(tr, 80);
+  assert.ok(!/tütün\.$/i.test(t) && !t.includes("…"), t);
 });

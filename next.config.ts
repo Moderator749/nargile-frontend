@@ -68,6 +68,24 @@ const nextConfig: NextConfig = {
    */
   htmlLimitedBots: /.*/,
 
+  /*
+   * No 308 of Next's own for a trailing slash (/kozlukler/ → /kozlukler):
+   * src/proxy.ts answers it with one 301 to wherever the address without it
+   * leads, so an old or capitalised address with a slash takes one hop, not
+   * two. The API proxy (/api/backend/…) is outside the proxy and serves both
+   * forms (the backend's app/core/trailing_slash.py).
+   */
+  skipTrailingSlashRedirect: true,
+
+  /*
+   * No gzip of Next's own: Caddy compresses in front of it (`encode zstd
+   * gzip`), and offers zstd — but a response Next had already gzipped went
+   * out as gzip to every browser that also accepts gzip, which is all of
+   * them (2026-12-21 audit: "only gzip"). Caddy does it once, closer to the
+   * wire, and Node is spared the work.
+   */
+  compress: false,
+
 
   /*
    * The browser's one way to the API (API_PROXY_PATH in src/lib/config.ts):

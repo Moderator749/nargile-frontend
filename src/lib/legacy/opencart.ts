@@ -1121,16 +1121,16 @@ export const RETIRED_PRODUCTS: Record<string, string> = {
   "rtk-86-2-darkside-neo-nargile-takimi": "/catalog/rus-takimlar",
   "rtk-86-3-darkside-pro-nargile-takimi": "/catalog/rus-takimlar",
   "steamulation-pure-one-nargile-takimi-gold-matt": "/catalog/steamulation",
-  "steamulation-ultimate-black-gloss-gen-3-nargile-takimi-graphite-metallic": "/catalog/steamulation",
+  "steamulation-ultimate-black-gloss-gen-3-nargile-takimi-graphite-metallic": "/steam-16-1-ultimate-black-gloss-gen-3-nargile-takimi",
   "steamulation-ultimate-gen-2-nargile-takimi-amber-matt-metallic": "/catalog/steamulation",
   "steamulation-ultimate-gen-2-nargile-takimi-clear-1": "/catalog/steamulation",
   "steamulation-ultimate-gen-2-nargile-takimi-white-matt": "/catalog/steamulation",
   "steamulation-ultimate-gen-3-nargile-takimi-black-matt": "/catalog/steamulation",
-  "steamulation-ultimate-gen-3-nargile-takimi-crystal": "/catalog/steamulation",
+  "steamulation-ultimate-gen-3-nargile-takimi-crystal": "/steam-15-8-ultimate-gen-3-nargile-takimi",
   "steamulation-ultimate-gen-3-nargile-takimi-gold-matt": "/catalog/steamulation",
   "steamulation-ultimate-gen-3-nargile-takimi-gold-matt-1": "/catalog/steamulation",
   "steamulation-ultimate-mini-nargile-takimi-crystal": "/catalog/steamulation",
-  "steamulation-ultimate-mini-nargile-takimi-sky-blue-1": "/catalog/steamulation",
+  "steamulation-ultimate-mini-nargile-takimi-sky-blue-1": "/steam-08-06-ultimate-mini-nargile-takimi",
   "steamulation-ultimate-one-gen-3-nargile-takimi-crystal": "/catalog/steamulation",
   "steamulation-ultimate-one-gen-3-nargile-takimi-gold-matt": "/catalog/steamulation",
   "steamulation-xpansion-nargile-takimi": "/catalog/steamulation",
@@ -1198,4 +1198,24 @@ export const RETIRED_PRODUCTS: Record<string, string> = {
   "bkm-quantum-gold-nargile-takimi": "/catalog/celik-takimlar",
   "mr-eds-ironman-pro-x-max-celik-nargile-takimi": "/catalog/celik-takimlar",
   "ath-hurrem-firuze-nargile-takimi": "/catalog/celik-takimlar",
+  // 2026-12-21 (Search Console 404s, post-migration clean-up): the model where
+  // one is on sale, else its shelf. Answered by src/proxy.ts with one 301.
+  "steamulation-nargile-takimi-ultimate-one-gen-2-clear": "/steam-17-1-ultimate-one-nargile-takimi",
+  "bobby-robot-nargile-takimi": "/bobby-01-bobby-robot-nargile-takimi",
+  "bobby-robot-nargile-takimi-1": "/bobby-01-bobby-robot-nargile-takimi",
+  "bobby-robot-nargile-takimi-1-1": "/bobby-01-bobby-robot-nargile-takimi",
+  "bobby-robot-nargile-takimi-1-1-1": "/bobby-01-bobby-robot-nargile-takimi",
+  // 2026-12-21: the nine "kopya" slugs the admin's "Kopyala" left, renamed to
+  // their code-and-name address (backend scripts/fix_kopya_slugs.py, which
+  // keeps each old slug in slug_redirects). Listed so the proxy answers them
+  // with one 301 rather than the product page's 308.
+  "ll281-kopya3-alpha-race-phunnel-pro-nargile-lulesi-kopya": "/ll281-1-alpha-race-phunnel-pro-nargile-lulesi-kirmizi",
+  "km-10-2-kopya-coco-pearls-28-er-nargile-komuru-1-kg-kopya": "/km-10-2-coco-pearls-28-er-nargile-komuru-20-kg",
+  "ll239-3-japona-mummy-lule-kopya": "/ll239-3-japona-mummy-lule-siyah",
+  "ss-lh034-kopya-legend-hookah-lh034-nargile-sisesi-kopya": "/ss-lh034-g-legend-hookah-lh034-nargile-sisesi-gold",
+  "mlz-107-4-kopya-tirtikli-nargile-masasi-gold-107-4-kopya": "/mlz-96-2-nargile-masasi",
+  "sps-01-kopya-kopya-oduman-askili-sipsi-kopya-kopya": "/sps-01-mr-oduman-askili-sipsi-mor",
+  "na-07-kopya3-kopya-askili-sipsi-figurlu-kopya-kopya": "/na-07-19-super-jerry-figurlu-askili-sipsi",
+  "km-70-kopya-white-angel-26-er-nargile-komuru-1-kg": "/km-72-white-angel-26-er-nargile-komuru-1-kg",
+  "pro-02-v1-kopya-kopya-oduman-proxy-nargile-takimi-kopya-kopya": "/pro-02-v1-gr-oduman-proxy-nargile-takimi-yesil",
 };

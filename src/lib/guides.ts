@@ -4,7 +4,7 @@ export const guideHref = (slug: string) => `${GUIDES_HREF}/${slug}`;
 
 export const GUIDE_COPY = {
   listTitle: "Satın Alma Rehberleri",
-  listMetaTitle: "Nargile Satın Alma Rehberleri: Takım, Kömür ve Model Karşılaştırmaları",
+  listMetaTitle: "Nargile Satın Alma Rehberleri ve Model Karşılaştırmaları",
   listDescription:
     "Nargile takımı, kömür ve Oduman modelleri için malzeme, ölçü ve uyumluluk karşılaştırmaları; güncel fiyat ve stokla ürün seçimi rehberleri.",
   listIntro:

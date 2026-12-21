@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 
 import { DEFAULT_LOCALE, LOCALES, OG_LOCALE, localePath, type Locale } from "@/lib/i18n/config";
-import { colorLabel } from "@/lib/i18n/colors";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { htmlToText } from "@/lib/richText";
-import { schemaSku } from "@/lib/schemaSku";
 import { collectionPageJsonLd } from "@/lib/collectionJsonLd";
-import { ratingJsonLd, type RatingInput } from "@/lib/reviewJsonLd";
-import { DEFAULT_OG_IMAGE, INDEXING_ALLOWED, SITE_NAME, SITE_URL, canonicalMedia } from "@/lib/site";
+import { DEFAULT_OG_IMAGE, INDEXING_ALLOWED, SITE_NAME, SITE_URL } from "@/lib/site";
+import { returnPolicyJsonLd } from "@/lib/productJsonLd";
+import { fitPageTitle } from "@/lib/titleFit";
 import { publishedStores, storeHref } from "@/lib/stores";
-import { displayVariant, soldOut } from "@/lib/variants";
 import type { Brand, CatalogProduct, Category, HomeFooter } from "@/types";
+
+export { priceValidUntil, productImages, productJsonLd, returnPolicyJsonLd, type ProductTerms } from "@/lib/productJsonLd";
 
 export interface Breadcrumb {
   name: string;
@@ -130,16 +130,18 @@ export function pageMetadata(page: PageSeo): Metadata {
   const href = localePath(locale, target.href);
   // The shop's name after the page's, unless that pushes the title past what
   // a search result shows (about 60 characters): then the page's own words
-  // alone, which are what the search was for.
-  const suffixed = `${page.title} | ${SITE_NAME}`;
-  const bare = page.absoluteTitle || (suffixed.length > TITLE_MAX && page.title.length <= TITLE_MAX);
-  const fullTitle = bare ? page.title : suffixed;
+  // alone, which are what the search was for — shortened when even they run
+  // past it, and a short written title still with the shop's name
+  // (lib/titleFit).
+  const fit = fitPageTitle(page.title, SITE_NAME, { written: page.absoluteTitle, max: TITLE_MAX });
+  const bare = fit.absolute;
+  const fullTitle = bare ? fit.title : `${fit.title} | ${SITE_NAME}`;
   const photos = (page.images ?? []).filter((src): src is string => !!src).slice(0, 4);
   // The shop's own card is drawn per language (app/[locale]/opengraph-image).
   const card = { ...DEFAULT_OG_IMAGE, url: localePath(locale, DEFAULT_OG_IMAGE.url) };
   const images = photos.length > 0 ? photos.map((url) => ({ url, alt: page.imageAlt ?? page.title })) : [card];
   return {
-    title: bare ? { absolute: page.title } : page.title,
+    title: bare ? { absolute: fit.title } : fit.title,
     description: page.description,
     alternates: {
       canonical: href,
@@ -253,64 +255,6 @@ export function brandDescription(brand: Brand, products: CatalogProduct[] | null
   return metaDescription(`${lead} ${meta.brandGenuine(brand.name)} ${meta.shopPromise}`);
 }
 
-// ── The shop's terms, as search engines read them ─────────────────────────────
-
-/**
- * The returns the "Mesafeli Satış Sözleşmesi" (section 6) grants: 14 days from
- * delivery, by mail, the carriage paid by the shop when the parcel goes back
- * with its contracted carrier. Stated on the organization and on every offer,
- * which is where Google's merchant listings read it ("Ücretsiz iade · 14 gün"
- * under a result). The sözleşme's hygiene exceptions (an opened lüle, a
- * marpuç) are the law's own and stay on that page.
- */
-export function returnPolicyJsonLd(locale: Locale = DEFAULT_LOCALE) {
-  return {
-    "@type": "MerchantReturnPolicy",
-    applicableCountry: "TR",
-    returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
-    merchantReturnDays: 14,
-    returnMethod: "https://schema.org/ReturnByMail",
-    returnFees: "https://schema.org/FreeReturn",
-    // The return page Merchant Center is given (lib/content/iade, RETURNS_HREF
-    // in lib/legalPages) — as a path, not an import: those modules carry every
-    // document's text, and this one is in the product cards' bundle.
-    merchantReturnLink: absolute("/bilgi/iptal-ve-iade-kosullari", locale),
-  };
-}
-
-/**
- * How long a parcel takes: "Kargo ve Teslimat Şartları" gives it to the
- * carrier within 2 business days, and the carrier brings it anywhere in
- * Turkey in 1–3 more.
- */
-const DELIVERY_TIME = {
-  "@type": "ShippingDeliveryTime",
-  handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 2, unitCode: "DAY" },
-  transitTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 3, unitCode: "DAY" },
-};
-
-/**
- * Delivery in Turkey, on the offers that ship free: one unit at or above
- * `freeFrom` (the panel's "ücretsiz kargo limiti") does on its own, coal
- * included (the coal "%50 Kuralı" was retired on 2026-12-07).
- * Below that the buyer pays the carrier on delivery at the carrier's own rate,
- * which no fixed figure here could honestly state, and a block without a rate
- * is no use to Google: those offers carry none (null).
- */
-function shippingJsonLd(price: number, freeFrom: number | null) {
-  const free = freeFrom !== null && price >= freeFrom;
-  // Without a rate Google ignores the block and Search Console flags it
-  // ("shippingRate" is required with shippingDestination and deliveryTime),
-  // so an offer that cannot state one carries none.
-  if (!free) return null;
-  return {
-    "@type": "OfferShippingDetails",
-    shippingDestination: { "@type": "DefinedRegion", addressCountry: "TR" },
-    shippingRate: { "@type": "MonetaryAmount", value: 0, currency: "TRY" },
-    deliveryTime: DELIVERY_TIME,
-  };
-}
-
 // ── Site-wide structured data ─────────────────────────────────────────────────
 
 /** The shop as an OnlineStore, with what the footer says about reaching it. */
@@ -382,12 +326,6 @@ export function websiteJsonLd(locale: Locale = DEFAULT_LOCALE) {
   };
 }
 
-/** Every photo of the product, cover first — what the gallery shows — on the shop's own domain. */
-export function productImages(product: { image_url: string | null; image_urls?: string[] }): string[] {
-  const gallery = product.image_urls ?? [];
-  return (gallery.length > 0 ? gallery : product.image_url ? [product.image_url] : []).map(canonicalMedia);
-}
-
 /** Breadcrumbs by their site paths (unprefixed), put in the page's language. */
 export function breadcrumbJsonLd(crumbs: Breadcrumb[], locale: Locale = DEFAULT_LOCALE) {
   return {
@@ -448,127 +386,4 @@ export function listingJsonLd(
     crumbs: breadcrumbs.map((c) => ({ name: c.name, url: absolute(c.href, locale) })),
     items: (products ?? []).map((p) => absolute(productHref(p), locale)),
   });
-}
-
-/** What the product page's markup needs to know about the shop's terms. */
-export interface ProductTerms {
-  /** The retail free-shipping limit in TRY; null when it is not known. */
-  freeShippingFrom: number | null;
-  /** Approved customer reviews (lib/reviewJsonLd): stars only from at least one. */
-  reviews?: RatingInput | null;
-}
-
-/**
- * A product detail page. The offer is the public price an anonymous visitor
- * (and crawler) sees: a live flash sale's price until it ends, else RETAIL —
- * never a Bayi / Toptan / Kafe price, which only a signed-in firm sees. The
- * stock is the shop's one stock, the same for everyone, so a colour's
- * availability is the page's.
- *
- * One colour (or none): a `Product` with its `Offer`. Several: a
- * `ProductGroup` varying by colour, each colour a `Product` with its own SKU,
- * colour and offer — Google's form for variants, which lets a result show the
- * colours and a sold-out colour be told apart. Every variant is on this one
- * page (the picker chooses between them), so they share its address. Google
- * penalises markup that disagrees with the page, and the page says exactly this.
- */
-/** An offer's price is stated as good for 90 days from today (YYYY-MM-DD, UTC); `now` for tests. */
-export function priceValidUntil(now: Date = new Date()): string {
-  return new Date(now.getTime() + 90 * 86_400_000).toISOString().slice(0, 10);
-}
-
-export function productJsonLd(
-  product: CatalogProduct,
-  category: Category | undefined,
-  locale: Locale = DEFAULT_LOCALE,
-  terms: ProductTerms = { freeShippingFrom: null },
-) {
-  const lead = displayVariant(product);
-  const sale = lead?.flash_sale;
-  // Every colour carries the sheet's one price matrix, so the lead colour's
-  // price is the product's; `priceValidUntil` likewise comes from its sale.
-  const price = sale?.price ?? lead?.list_price;
-  const url = absolute(productHref(product), locale);
-  const images = productImages(product);
-  const availability = (inStock: boolean) =>
-    inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock";
-  const shipping = price
-    ? shippingJsonLd(Number(price.price_incl_tax), terms.freeShippingFrom)
-    : undefined;
-  const returns = returnPolicyJsonLd(locale);
-  // A sale (flash or "Fırsat") below the list price: the list price as the
-  // struck-through one, so Google can show the reduction (merchant listings).
-  const was = sale && lead?.list_price && Number(lead.list_price.price_incl_tax) > Number(sale.price.price_incl_tax)
-    ? lead.list_price
-    : null;
-  // Until the sale ends where it has an end; otherwise 90 days on (the page is
-  // re-rendered daily, so the date always lies ahead of the crawl).
-  const validUntil = sale?.ends_at ? sale.ends_at.slice(0, 10) : priceValidUntil();
-
-  const offer = (inStock: boolean, variant?: (typeof product.variants)[number]) => ({
-    "@type": "Offer",
-    price: price!.price_incl_tax,
-    priceCurrency: price!.currency,
-    url,
-    ...(variant ? { sku: schemaSku(variant.sku) } : {}),
-    availability: availability(inStock),
-    itemCondition: "https://schema.org/NewCondition",
-    seller: { "@id": `${SITE_URL}/#organization` },
-    priceValidUntil: validUntil,
-    ...(was
-      ? {
-          priceSpecification: {
-            "@type": "UnitPriceSpecification",
-            priceType: "https://schema.org/StrikethroughPrice",
-            price: was.price_incl_tax,
-            priceCurrency: was.currency,
-          },
-        }
-      : {}),
-    ...(shipping ? { shippingDetails: shipping } : {}),
-    hasMerchantReturnPolicy: returns,
-  });
-
-  const common = {
-    "@context": "https://schema.org",
-    name: product.name,
-    url,
-    ...(images.length > 0 ? { image: images } : {}),
-    ...(product.description ? { description: htmlToText(product.description) } : {}),
-    ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
-    ...(category ? { category: category.name } : {}),
-    ...ratingJsonLd(terms.reviews),
-  };
-
-  if (product.variants.length > 1) {
-    return {
-      ...common,
-      "@type": "ProductGroup",
-      productGroupID: product.base_code,
-      variesBy: ["https://schema.org/color"],
-      hasVariant: product.variants.map((variant) => {
-        const colour = variant.color_name ? colorLabel(variant.color_name, locale) : null;
-        return {
-          "@type": "Product",
-          name: colour ? `${product.name} - ${colour}` : product.name,
-          sku: schemaSku(variant.sku),
-          mpn: schemaSku(variant.sku),
-          url,
-          ...(images.length > 0 ? { image: images } : {}),
-          ...(colour ? { color: colour } : {}),
-          ...(price ? { offers: offer(variant.in_stock !== false, variant) } : {}),
-        };
-      }),
-    };
-  }
-
-  // One colour (or none): a lone Product and offer, as before.
-  return {
-    ...common,
-    "@type": "Product",
-    mpn: schemaSku(product.base_code),
-    ...(lead ? { sku: schemaSku(lead.sku) } : {}),
-    ...(product.color_names && product.color_names.length > 0 ? { color: product.color_names.map((c) => colorLabel(c, locale)) } : {}),
-    ...(price ? { offers: offer(!soldOut(product), product.variants[0] ?? lead ?? undefined) } : {}),
-  };
 }

@@ -11,7 +11,7 @@ import { GUIDE_COPY, GUIDES_HREF, guideHref } from "@/lib/guides";
 import { guideJsonLd } from "@/lib/guideJsonLd";
 import { localePath } from "@/lib/i18n/config";
 import { getI18n } from "@/lib/i18n/server";
-import { categoryHref, pageMetadata, productHref } from "@/lib/seo";
+import { categoryHref, pageMetadata, productHref, productImages } from "@/lib/seo";
 import { getCategories, getGuide, getGuides, getProductsByIds } from "@/lib/server/catalog";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { displayVariant, soldOut } from "@/lib/variants";
@@ -88,6 +88,7 @@ export default async function GuidePage(props: PageProps<"/[locale]/rehber/[slug
           logo: `${SITE_URL}/icon.png`,
           crumbs: crumbs.map((c) => ({ name: c.name, url: abs(c.href) })),
           faq: guide.faq,
+          photos: listed.flatMap((p) => productImages(p).slice(0, 1)),
         })}
       />
       <CatalogHeading title={guide.title} breadcrumbs={crumbs} />

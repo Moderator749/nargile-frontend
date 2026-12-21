@@ -17,11 +17,12 @@ export const LEGACY_CATEGORIES: Record<string, string> = {
   "meduse-experience-hookah-nargile-takimi": "meduse",
   "mr-wood-nargile-takimlari": "mr-wood",
   "sultan-nargile-takimlari-ve-malzemeleri": "sultan",
-  // Measured as klasik (its products are there), but Google ranks it for
-  // "nargile takımı" and "nargile takımı fiyatları" (24k of its 26.6k
-  // impressions a month, Search Console 2026-11): those searchers want every
-  // set, so its signals go to the hub, which links on to Klasik.
-  "dokum-nargile-takimlari": "nargile-takimlari",
+  // Its products are the klasik (pirinç döküm) sets. From 2026-11-11 its
+  // signals went to the hub for "nargile takımı"; on 2026-12-21 the owner sent
+  // it back to Klasik (its 103 clicks / 22.5k impressions fell to 0 at the
+  // hub), whose title and description now say "Döküm" and "Klasik Nargile
+  // Takımları". A döküm set shelf of its own (3+ products) would take it.
+  "dokum-nargile-takimlari": "klasik-takimlar",
   "rus-nargile-takimlari-ve-modelleri": "rus-takimlar",
   "masaustu-ve-led-isikli-nargile-takimlari": "masaustu-takimlar",
   "nargile-siseleri": "siseler",
@@ -132,6 +133,13 @@ export const RETIRED_CATEGORIES: Record<string, string> = {
   // 2026-12-10: asked for by Googlebot and 404ing (Caddy log, 27 Nov–9 Dec), in
   // English as well: an earlier spelling of the consumables shelf.
   "sarf-ve-tuketim-malzemeleri": "malzemeler",
+  // 2026-12-21 (Search Console "Bulunamadı (404)", post-migration clean-up):
+  // older spellings of live shelves, in every language.
+  "nargile-luleleri": "luleler",
+  "nargile-tutunleri": "bitkisel-urunler",
+  "temizlik-malzemeleri": "temizlik-fircalari",
+  "sultan-aksesuarlar": "sultan-aksesuarlari",
+  "klasik-nargile": "klasik-takimlar",
 };
 
 /** The old store's pages that were not categories, and its brand pages. */
@@ -158,6 +166,7 @@ export const LEGACY_PAGES: Record<string, string> = {
   contact: "/magazalar",
   "contact-us": "/magazalar",
   "kayit-ol": "/register",
+  "uye-ol": "/register",
   odeme: "/cart",
   // 2026-12-10: old brand addresses Googlebot still asks for (Caddy log, 404s).
   wdhookah: "/wd-hookah",
