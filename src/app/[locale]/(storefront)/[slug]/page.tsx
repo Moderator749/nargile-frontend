@@ -264,8 +264,8 @@ async function ProductPage(slug: string, { locale, t }: Awaited<ReturnType<typeo
         data={productJsonLd(product, category, locale, {
           freeShippingFrom,
           reviews,
-          // The trail as the breadcrumb names it, so `category` is never a bare leaf ("26'er").
-          categoryTrail: category ? [...ancestorsOf(category, categories).map((c) => c.name), category.name] : undefined,
+          // The shelf's slugs, root first: `category` is Google's taxonomy entry for them (lib/productJsonLd).
+          categorySlugs: category ? [...ancestorsOf(category, categories).map((c) => c.slug), category.slug] : undefined,
         })}
       />
       <JsonLd data={breadcrumbJsonLd(crumbs, locale)} />

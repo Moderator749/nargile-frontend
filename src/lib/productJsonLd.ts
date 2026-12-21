@@ -8,8 +8,10 @@
  * where each is answered:
  * - `sku` / `mpn` / `productGroupID`: plain ASCII codes, unique on the page
  *   (lib/schemaSku);
- * - `category`: the shelf's whole trail ("Nargile Kömürleri > 26'er"), not a
- *   leaf that says nothing on its own;
+ * - `category`: a Google Product Taxonomy path, in English whatever the page's
+ *   language (googleProductCategory) — Google checks the field against its
+ *   taxonomy, and the shop's own shelf names were "geçersiz" in every form
+ *   (a bare leaf until 2026-12-21, then the TR/EN/AR trail);
  * - `validFrom`: on every offer and struck-through price, beside `priceValidUntil`;
  * - `shippingDetails`: every offer that ships free — at or above the free
  *   shipping limit, or by its own "Kargo Bedava" switch from one unit — with
@@ -139,7 +141,38 @@ export function schemaBrand(product: { name: string; brand?: string | null }): s
   return BRANDS_IN_NAMES.find(([prefix]) => name.startsWith(prefix))?.[1] ?? null;
 }
 
-/** "Ana > Alt": the shelf's trail as one category string; undefined without a shelf. */
+/**
+ * Google Product Taxonomy entries the shop's shelves fall under, word for word
+ * as Google's own list has them (taxonomy-with-ids.en-US.txt, 2026-12-21).
+ * The taxonomy has no hookah branch: hookahs, bowls, heat management
+ * devices, hoses, mouthpieces, bases, coal and their parts are 600 "Smoking
+ * Accessories"; the games shelf has its own entries.
+ */
+export const GOOGLE_PRODUCT_CATEGORY = {
+  smokingAccessories: "Home & Garden > Smoking Accessories", // 600
+  boardGames: "Toys & Games > Games > Board Games", // 1246: okey, tavla
+  cardGames: "Toys & Games > Games > Card Games", // 1247: iskambil
+} as const;
+
+/**
+ * A product's Google Product Taxonomy path, from its shelf's slugs (root
+ * first). The same string on its Turkish, English and Arabic pages: a value
+ * Google can match, never the shop's translated shelf names. None for the
+ * herbal products — the only entry that would fit is "Tobacco Products",
+ * which they are not (law 4207) — nor for a product without a shelf.
+ */
+export function googleProductCategory(slugs: readonly string[] | undefined): string | undefined {
+  if (!slugs || slugs.length === 0) return undefined;
+  const [root] = slugs;
+  if (root === "bitkisel-urunler") return undefined;
+  if (root === "oyun-eglence") {
+    if (slugs.some((s) => s.includes("iskambil"))) return GOOGLE_PRODUCT_CATEGORY.cardGames;
+    return GOOGLE_PRODUCT_CATEGORY.boardGames;
+  }
+  return GOOGLE_PRODUCT_CATEGORY.smokingAccessories;
+}
+
+/** "Ana > Alt": the shelf's trail as one string (the description's wording); undefined without a shelf. */
 export function schemaCategory(trail: readonly string[] | undefined, category?: { name: string } | null): string | undefined {
   const names = (trail && trail.length > 0 ? trail : category ? [category.name] : []).map((n) => n.replace(/\s+/g, " ").trim()).filter(Boolean);
   return names.length > 0 ? names.join(" > ") : undefined;
@@ -224,8 +257,8 @@ export interface ProductTerms {
   freeShippingFrom: number | null;
   /** Approved customer reviews (lib/reviewJsonLd): stars only from at least one. */
   reviews?: RatingInput | null;
-  /** The shelf's trail by name, root first (the breadcrumb's middle). */
-  categoryTrail?: string[];
+  /** The shelf's trail by slug, root first: what `category` (Google's taxonomy) is chosen by. */
+  categorySlugs?: string[];
   /** For tests: the day the offer is stated on. */
   now?: Date;
 }
@@ -275,7 +308,7 @@ export function productJsonLd(
   const validFrom = priceValidFrom(now);
   const skus = uniqueSkus(product.variants.map((v) => v.sku));
   const brand = schemaBrand(product);
-  const shelf = schemaCategory(terms.categoryTrail, category);
+  const shelf = googleProductCategory(terms.categorySlugs ?? (category ? [category.slug] : undefined));
 
   const offer = (inStock: boolean, sku: string | undefined) => ({
     "@type": "Offer",

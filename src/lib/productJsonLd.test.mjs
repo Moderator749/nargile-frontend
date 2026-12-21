@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { productJsonLd, schemaBrand, schemaCategory, schemaDescription } from "./productJsonLd.ts";
+import { GOOGLE_PRODUCT_CATEGORY, googleProductCategory, productJsonLd, schemaBrand, schemaCategory, schemaDescription } from "./productJsonLd.ts";
 
 const NOW = new Date("2026-12-21T09:00:00Z");
 const price = (amount) => ({ currency: "TRY", price_excl_tax: String(amount / 1.2), price_incl_tax: String(amount), vat_rate: "20.00" });
@@ -32,16 +32,16 @@ const product = (over = {}) => ({
   variants: [variant("RTK 60-06-GOLD-NOIR", "Gold Noir"), variant("RTK 60-01-SILVER-NOIR", "Silver Noir", false)],
   ...over,
 });
-const terms = (over = {}) => ({ freeShippingFrom: 3000, now: NOW, categoryTrail: ["Nargile Takımları", "Rus Nargile Takımları"], ...over });
+const terms = (over = {}) => ({ freeShippingFrom: 3000, now: NOW, categorySlugs: ["nargile-takimlari", "rus-takimlar"], ...over });
 const category = { id: 264, name: "Rus Nargile Takımları", slug: "rus-takimlar" };
 const VALID_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,49}$/;
 
-test("ProductGroup: valid productGroupID, unique valid SKUs, category trail, every offer complete", () => {
+test("ProductGroup: valid productGroupID, unique valid SKUs, Google category, every offer complete", () => {
   const ld = productJsonLd(product(), category, "tr", terms());
   assert.equal(ld["@type"], "ProductGroup");
   assert.match(ld.productGroupID, VALID_ID);
   assert.equal(ld.productGroupID, "RTK-60");
-  assert.equal(ld.category, "Nargile Takımları > Rus Nargile Takımları");
+  assert.equal(ld.category, "Home & Garden > Smoking Accessories");
   assert.equal(ld.brand.name, "ALPHA HOOKAH");
   assert.ok(ld.description.length > 50);
   const skus = ld.hasVariant.map((v) => v.sku);
@@ -92,7 +92,7 @@ test("a lone Product: sku and mpn valid, no empty description, no missing catego
   const ld = productJsonLd(bare, { id: 1, name: "Bez Bantlar", slug: "bez-bantlar" }, "tr", { freeShippingFrom: 3000, now: NOW });
   assert.match(ld.sku, VALID_ID);
   assert.match(ld.mpn, VALID_ID);
-  assert.equal(ld.category, "Bez Bantlar");
+  assert.equal(ld.category, "Home & Garden > Smoking Accessories");
   assert.ok(ld.description.startsWith("Bez Bant Renkli"), ld.description);
   assert.equal(ld.brand, undefined); // a generic part: no brand made up
 });
@@ -134,4 +134,35 @@ test("every hasVariant Product has its own, non-empty description — in every l
   }
   const tr = productJsonLd(product(), category, "tr", terms()).hasVariant[0].description;
   assert.match(tr, /^Alpha Hookah Echo Nargile Takımı - Gold Noir\. Paslanmaz çelik gövde/);
+});
+
+// 2026-12-21: Search Console "category alanındaki değer geçersiz" (/ar/mlz223…, /ar/sp03-4…, /ar/dnt03-1…):
+// the shop's own shelf names, in any language, are no Google Product Taxonomy value.
+test("category is a Google Product Taxonomy path — the same on TR, EN and AR pages", () => {
+  // Word for word as Google's taxonomy-with-ids.en-US.txt has them (600, 1246, 1247).
+  assert.deepEqual(GOOGLE_PRODUCT_CATEGORY, {
+    smokingAccessories: "Home & Garden > Smoking Accessories",
+    boardGames: "Toys & Games > Games > Board Games",
+    cardGames: "Toys & Games > Games > Card Games",
+  });
+  const shelves = [
+    ["kozlukler", "elekli-kozlukler"], // MLZ223 lüle üstü elek
+    ["malzemeler", "silikon-ve-plastik-sipsiler"], // SP03-4 silikon sipsi
+    ["nargile-takimlari", "klasik-takimlar"], // DNT03-1 döküm takım
+    ["komurler", "26-er-nargile-komuru"],
+    ["luleler", "phunnel-nargile-lulesi"],
+  ];
+  for (const slugs of shelves) {
+    const seen = new Set(["tr", "en", "ar"].map((l) => productJsonLd(product(), category, l, terms({ categorySlugs: slugs })).category));
+    assert.deepEqual([...seen], ["Home & Garden > Smoking Accessories"], slugs.join("/"));
+  }
+  const ar = productJsonLd(product(), category, "ar", terms({ categorySlugs: shelves[0] })).category;
+  assert.ok(!/[\u0600-\u06FF\u200E\u200F\u202A-\u202E]/.test(ar), "no Arabic or bidi characters");
+  assert.equal(googleProductCategory(["oyun-eglence", "okey-takimlari"]), "Toys & Games > Games > Board Games");
+  assert.equal(googleProductCategory(["oyun-eglence", "tavlalar"]), "Toys & Games > Games > Board Games");
+  assert.equal(googleProductCategory(["oyun-eglence", "iskambil-kartlari"]), "Toys & Games > Games > Card Games");
+  // Herbal products: no entry fits but "Tobacco Products", which they are not — left out.
+  assert.equal(googleProductCategory(["bitkisel-urunler"]), undefined);
+  assert.equal(productJsonLd(product(), category, "tr", terms({ categorySlugs: ["bitkisel-urunler"] })).category, undefined);
+  assert.equal(googleProductCategory(undefined), undefined);
 });
