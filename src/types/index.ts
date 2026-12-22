@@ -1369,6 +1369,8 @@ export interface AdminOrder extends Omit<Order, "items"> {
   items: AdminOrderItem[];
   /** Only on a PAYMENT_FAILED order: its "Ödeme Hata Kaydı (PayTR)". */
   payment_failure?: PaymentFailure | null;
+  /** The bank's approval code of the card payment PayTR collected. */
+  bank_auth_code?: string | null;
   /** When an admin (the first to look) saw it on the "Ödeme başarısız" tab; null while no one has. Shared by the team. */
   payment_failed_seen_at?: ISODateTime | null;
   /** Only on a PAYMENT_FAILED order: whether the signed-in admin has seen it (lib/adminSeen). */

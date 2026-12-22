@@ -123,8 +123,7 @@ export function OrderSheet({
             <SheetField label="Sipariş No" value={order.order_number} mono />
             <SheetField label="Sipariş Tarihi" value={formatDate(order.created_at)} />
             <SheetField label="Ödeme Şekli" value={order.payment_method === "BANK_TRANSFER" ? "Havale / EFT" : "Kredi kartı"} />
-            {/* No payment gateway yet, so no approval code is recorded. */}
-            <SheetField label="Banka Onay Kodu" value={null} mono />
+            <SheetField label="Banka Onay Kodu" value={order.bank_auth_code ?? null} mono />
           </dl>
         </SheetBlock>
 
