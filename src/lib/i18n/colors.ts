@@ -4,7 +4,8 @@
  * stays the variant's key (selection, stock, the cart line).
  *
  * The admin's names are a small vocabulary: colours, and "<colour> gövde" /
- * "<colour> şişe" (body and base) joined by a hyphen. English reads them in
+ * "<colour> şişe" / "<colour> bilezik" (body, base and the base's neck collar)
+ * joined by a hyphen or a slash ("füme/gümüş bilezik"). English reads them in
  * order ("Gold body - White base"); Arabic puts the noun first and makes the
  * colour agree with it ("جسم ذهبي - قاعدة بيضاء"). A word it does not know
  * is shown as written.
@@ -46,16 +47,20 @@ const COLOURS: Record<string, [string, string, string]> = {
 const PARTS: Record<string, [string, string, boolean]> = {
   gövde: ["body", "جسم", false],
   şişe: ["base", "قاعدة", true],
+  bilezik: ["collar", "طوق", false],
 };
 
-/** Names that are a design's name, not a colour. */
+/** Names, or one side of a name, that are said as a whole: a design, a finish. */
 const NAMES: Record<string, [string, string]> = {
   "ateş çemberi": ["Ring of Fire", "حلقة النار"],
+  "sarı yaldız": ["Gold gilt", "تذهيب ذهبي"],
 };
 
 const lower = (s: string) => s.toLocaleLowerCase("tr");
 
 function segment(text: string, locale: "en" | "ar"): string {
+  const named = NAMES[lower(text.trim())];
+  if (named) return locale === "en" ? named[0] : named[1];
   const words = text.trim().split(/\s+/).filter(Boolean);
   const last = words.length > 1 ? PARTS[lower(words[words.length - 1])] : undefined;
   const colours = last ? words.slice(0, -1) : words;
@@ -71,10 +76,8 @@ function segment(text: string, locale: "en" | "ar"): string {
 
 export function colorLabel(name: string, locale: Locale): string {
   if (locale === "tr" || !name) return name;
-  const named = NAMES[lower(name.trim())];
-  if (named) return locale === "en" ? named[0] : named[1];
   // Hyphens part the name, and so does each "gövde" / "şişe" ("Çelik gövde siyah şişe").
-  const segments = name.split(/\s*-\s*/).flatMap((part) => {
+  const parted = (side: string) => side.split(/\s*-\s*/).flatMap((part) => {
     const out: string[][] = [[]];
     for (const word of part.trim().split(/\s+/).filter(Boolean)) {
       out[out.length - 1].push(word);
@@ -82,7 +85,12 @@ export function colorLabel(name: string, locale: Locale): string {
     }
     return out.filter((words) => words.length > 0).map((words) => words.join(" "));
   });
-  const out = segments.map((part) => segment(part, locale)).join(" - ");
+  // A slash stays a slash: "füme/gümüş bilezik" is one bottle, its glass and its collar.
+  const out = name
+    .split("/")
+    .map((side) => parted(side).map((part) => segment(part, locale)).join(" - "))
+    .filter(Boolean)
+    .join(" / ");
   // Typed in capitals ("SİYAH"): the English stays in capitals.
   return locale === "en" && name === name.toLocaleUpperCase("tr") && /\p{L}/u.test(name) ? out.toUpperCase() : out;
 }

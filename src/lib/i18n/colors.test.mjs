@@ -23,3 +23,14 @@ test("Arabic: the noun first, the colour agreeing with it", () => {
   assert.equal(colorLabel("Bronz gövde-Şeffaf şişe", "ar"), "جسم برونزي - قاعدة شفافة");
   assert.equal(colorLabel("Kalipso", "ar"), "Kalipso");
 });
+
+test("A slash parts the glass from its collar, in both languages", () => {
+  assert.equal(colorLabel("füme/gümüş bilezik", "tr"), "füme/gümüş bilezik");
+  assert.equal(colorLabel("füme/gümüş bilezik", "en"), "Smoke / Silver collar");
+  assert.equal(colorLabel("füme/gold bilezik", "ar"), "دخاني / طوق ذهبي");
+  assert.equal(colorLabel("Gold Bilezik", "en"), "Gold collar");
+  assert.equal(colorLabel("Şeffaf şişe/Bronz bilezik", "en"), "Clear base / Bronze collar");
+  assert.equal(colorLabel("Şeffaf şişe-Gold bilezik", "ar"), "قاعدة شفافة - طوق ذهبي");
+  assert.equal(colorLabel("siyah/gold", "en"), "Black / Gold");
+  assert.equal(colorLabel("yeşil/sarı yaldız", "en"), "Green / Gold gilt");
+});
