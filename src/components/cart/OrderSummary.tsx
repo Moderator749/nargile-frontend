@@ -383,18 +383,34 @@ function GuestEstimate({ subtotal, params, rules }: { subtotal: number; params: 
   );
 }
 
-export function OrderSummary(props: OrderSummaryProps) {
-  const { isLoggedIn, quote, quoteLoading, quoteError, submitting, checkoutError } = props;
+/** The server's word on Sultan Puan once the quote is in; until then, the account's. Never a guest's. */
+function hasLoyalty(props: Pick<OrderSummaryProps, "quote" | "loyaltyPerks" | "perks" | "params" | "guest">): boolean {
+  return (props.quote?.loyalty_eligible ?? props.loyaltyPerks ?? props.perks) && props.params.loyalty.enabled && !props.guest;
+}
+
+export type SummaryTotalsProps = Pick<
+  OrderSummaryProps,
+  | "isLoggedIn"
+  | "guest"
+  | "perks"
+  | "corporate"
+  | "loyaltyPerks"
+  | "quoteOnly"
+  | "shippingMethod"
+  | "estimatedSubtotal"
+  | "guestRules"
+  | "quote"
+  | "quoteLoading"
+  | "params"
+>;
+
+/** What the order comes to, line by line: goods, discounts, shipping, points, total, and the notes on them. */
+export function SummaryTotals(props: SummaryTotalsProps) {
+  const { isLoggedIn, quote, quoteLoading, params } = props;
   const locale = useLocale();
-  const m = useMessages(cartMessages);
-  const t = m.summary;
+  const t = useMessages(cartMessages).summary;
   const rate = (value: string | number) => formatRate(value, locale);
   const shippingTitle = shippingOption(props.shippingMethod, locale).title;
-  const needsConsent = !!quote?.shipping.receiver_pays;
-  const { params } = props;
-  // The total being worked out is a moment, not a task for the buyer, and a
-  // failed one has its own alert above: the list leaves both out.
-  const listed = props.problems.filter((p) => p.field !== "quote");
   // A Bayi / Toptan / Kafe account sees its cart as an invoice: before VAT, the
   // VAT, after VAT. Retail keeps the consumer view, VAT-inclusive throughout.
   // A firm's cart reads as an invoice: Kafe, Toptan, Bayi — and a Kurumsal account
@@ -409,76 +425,12 @@ export function OrderSummary(props: OrderSummaryProps) {
     });
   // Its promotions, each before VAT, in place of the line havale of a B2B list.
   const retailInvoice = b2bInvoice && !!quote?.perks_eligible;
-  // Sultan Puan is a retail promotion and can be switched off in the panel.
-  // The server's word once the quote is in; until then, the account's.
-  const loyalty = (quote?.loyalty_eligible ?? props.loyaltyPerks ?? props.perks) && params.loyalty.enabled && !props.guest;
+  const loyalty = hasLoyalty(props);
   // A B2B cart with products that give its list the havale discount ("Bayide / Toptanda / Kafede …").
   const b2bHavale = !!quote?.items.some((i) => i.havale_eligible);
-  const transferHint = transferDiscountHint(params, locale);
 
   return (
-    <section
-      aria-labelledby="summary-heading"
-      className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-zinc-900 p-5 shadow-sm sm:p-6 lg:sticky lg:top-24"
-    >
-      <h2 id="summary-heading" className="text-lg font-bold tracking-tight">
-        {t.heading}
-      </h2>
-
-      {/* An export account has no payment step at all: no gateway, no havale,
-          no card to save, and no Sultan Puan to spend. What it gets instead is a
-          line saying what happens after the request. */}
-      {isLoggedIn && props.quoteOnly && (
-        <p className="mt-5 rounded-xl bg-amber-50 px-3.5 py-3 text-[13px] leading-relaxed text-amber-950 dark:bg-amber-500/10 dark:text-amber-100">
-          {m.export.noPayment}
-        </p>
-      )}
-
-      {isLoggedIn && !props.quoteOnly && (
-        <div className="mt-5 space-y-5">
-          <PaymentMethodPicker
-            value={props.paymentMethod}
-            onChange={props.onPaymentMethodChange}
-            /* The havale discount is a retail promotion: a B2B account pays its
-               tier price whichever way it pays — except on the products that
-               give its list the discount. */
-            transferDiscount={props.perks ? transferHint : b2bHavale && transferHint ? t.markedProducts(transferHint) : null}
-            transferTotal={
-              // A firm's line havale has no single rate: it keeps the hint below.
-              quote?.transfer_net_total && Number(quote.transfer_discount_rate) > 0
-                ? m.payment.transferTotal(formatMoney(quote.transfer_net_total), rate(quote.transfer_discount_rate ?? 0))
-                : null
-            }
-            cardAvailable={props.cardAvailable}
-            saveCard={props.saveCard}
-            onSaveCardChange={props.guest ? undefined : props.onSaveCardChange}
-          />
-          {props.paymentMethod === "BANK_TRANSFER" && <TransferDetails quote={quote} />}
-          {/* Sultan Puan is a retail promotion too, so it is not offered to an
-              account that cannot spend it, nor to anyone while it is off. */}
-          {loyalty && (
-            <LoyaltyPointsInput
-              balance={props.balance}
-              value={props.points}
-              onChange={props.onPointsChange}
-              conversionRate={params.loyalty.conversion_rate}
-            />
-          )}
-          {/* Fewer points taken than asked: only "Sultan Puan ile Alınabilir" lines take them. */}
-          {loyalty &&
-            quote?.points_spend_cap !== undefined &&
-            // The switches limit it, not the cart's size.
-            Number(quote.points_spend_cap) <
-              Number(quote.subtotal) - Number(quote.volume_discount_amount) - Number(quote.discount_amount) - 0.005 &&
-            props.points * Number(params.loyalty.conversion_rate) > Number(quote.points_spend_cap) + 0.005 && (
-              <p className="text-xs leading-5 text-amber-800 dark:text-amber-200">
-                {t.pointsCapped(formatMoney(quote.points_spend_cap))}
-              </p>
-            )}
-        </div>
-      )}
-
-      <dl
+    <dl
         className={`mt-5 space-y-2.5 border-t border-slate-200 dark:border-white/10 pt-5 transition-opacity ${quoteLoading ? "opacity-50" : ""}`}
         aria-busy={quoteLoading}
       >
@@ -644,10 +596,112 @@ export function OrderSummary(props: OrderSummaryProps) {
           <GuestEstimate subtotal={props.estimatedSubtotal} params={params} rules={props.guestRules} />
         )}
       </dl>
+  );
+}
+
+export function OrderSummary(props: OrderSummaryProps) {
+  const { isLoggedIn, quote, quoteError, submitting, checkoutError } = props;
+  const locale = useLocale();
+  const m = useMessages(cartMessages);
+  const t = m.summary;
+  const rate = (value: string | number) => formatRate(value, locale);
+  const needsConsent = !!quote?.shipping.receiver_pays;
+  const { params } = props;
+  // The total being worked out is a moment, not a task for the buyer, and a
+  // failed one has its own alert above: the list leaves both out.
+  const listed = props.problems.filter((p) => p.field !== "quote");
+  // Sultan Puan is a retail promotion and can be switched off in the panel.
+  // The server's word once the quote is in; until then, the account's.
+  const loyalty = hasLoyalty(props);
+  // A B2B cart with products that give its list the havale discount ("Bayide / Toptanda / Kafede …").
+  const b2bHavale = !!quote?.items.some((i) => i.havale_eligible);
+  const transferHint = transferDiscountHint(params, locale);
+
+  return (
+    <section
+      aria-labelledby="summary-heading"
+      className={`rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-zinc-900 p-5 shadow-sm sm:p-6 lg:sticky lg:top-24 ${isLoggedIn ? "" : "max-md:group-data-phone-checkout/co:hidden"}`}
+    >
+      <h2 id="summary-heading" className="text-lg font-bold tracking-tight">
+        <span className="max-md:group-data-phone-checkout/co:hidden">{t.heading}</span>
+        <span className="hidden max-md:group-data-phone-checkout/co:inline">{props.quoteOnly ? t.heading : t.phonePayment}</span>
+      </h2>
+
+      {/* An export account has no payment step at all: no gateway, no havale,
+          no card to save, and no Sultan Puan to spend. What it gets instead is a
+          line saying what happens after the request. */}
+      {isLoggedIn && props.quoteOnly && (
+        <p className="mt-5 rounded-xl bg-amber-50 px-3.5 py-3 text-[13px] leading-relaxed text-amber-950 dark:bg-amber-500/10 dark:text-amber-100">
+          {m.export.noPayment}
+        </p>
+      )}
+
+      {isLoggedIn && !props.quoteOnly && (
+        <div className="mt-5 space-y-5">
+          <PaymentMethodPicker
+            value={props.paymentMethod}
+            onChange={props.onPaymentMethodChange}
+            /* The havale discount is a retail promotion: a B2B account pays its
+               tier price whichever way it pays — except on the products that
+               give its list the discount. */
+            transferDiscount={props.perks ? transferHint : b2bHavale && transferHint ? t.markedProducts(transferHint) : null}
+            transferTotal={
+              // A firm's line havale has no single rate: it keeps the hint below.
+              quote?.transfer_net_total && Number(quote.transfer_discount_rate) > 0
+                ? m.payment.transferTotal(formatMoney(quote.transfer_net_total), rate(quote.transfer_discount_rate ?? 0))
+                : null
+            }
+            transferRate={
+              Number(quote?.transfer_discount_rate ?? 0) > 0
+                ? rate(quote!.transfer_discount_rate!)
+                : props.paymentMethod === "BANK_TRANSFER" && Number(quote?.discount_rate ?? 0) > 0
+                  ? rate(quote!.discount_rate)
+                  : null
+            }
+            cardAvailable={props.cardAvailable}
+            saveCard={props.saveCard}
+            onSaveCardChange={props.guest ? undefined : props.onSaveCardChange}
+          />
+          {props.paymentMethod === "BANK_TRANSFER" && <TransferDetails quote={quote} />}
+          {/* Sultan Puan is a retail promotion too, so it is not offered to an
+              account that cannot spend it, nor to anyone while it is off. */}
+          {loyalty && (
+            // With none to spend, a phone at /checkout is not told so.
+            <div className={props.balance > 0 ? "" : "max-md:group-data-phone-checkout/co:hidden"}>
+              <LoyaltyPointsInput
+                balance={props.balance}
+                value={props.points}
+                onChange={props.onPointsChange}
+                conversionRate={params.loyalty.conversion_rate}
+              />
+            </div>
+          )}
+          {/* Fewer points taken than asked: only "Sultan Puan ile Alınabilir" lines take them. */}
+          {loyalty &&
+            quote?.points_spend_cap !== undefined &&
+            // The switches limit it, not the cart's size.
+            Number(quote.points_spend_cap) <
+              Number(quote.subtotal) - Number(quote.volume_discount_amount) - Number(quote.discount_amount) - 0.005 &&
+            props.points * Number(params.loyalty.conversion_rate) > Number(quote.points_spend_cap) + 0.005 && (
+              <p className="text-xs leading-5 text-amber-800 dark:text-amber-200">
+                {t.pointsCapped(formatMoney(quote.points_spend_cap))}
+              </p>
+            )}
+        </div>
+      )}
+
+      {/* A phone at /checkout has them at the top of the page, in the order's own line (PhoneSummaryToggle). */}
+      <div className="max-md:group-data-phone-checkout/co:hidden">
+        <SummaryTotals {...props} />
+      </div>
 
       <div className="mt-5 space-y-3">
         {quoteError && <Alert variant="error">{quoteError}</Alert>}
-        {checkoutError && <Alert variant="error">{checkoutError}</Alert>}
+        {checkoutError && (
+          <div className="max-md:group-data-phone-checkout/co:hidden">
+            <Alert variant="error">{checkoutError}</Alert>
+          </div>
+        )}
 
         {/* A request consents to nothing: no carriage price has been named, and
             the agreements belong to the sale that may follow it. The server
@@ -674,17 +728,20 @@ export function OrderSummary(props: OrderSummaryProps) {
         {/* What the order still waits for, every item of it, right by the button
             — not only the first. Each entry takes the buyer to its field. */}
         {isLoggedIn && listed.length > 0 && (
-          <CheckoutChecklist
-            title={m.view.checklistTitle}
-            problems={listed}
-            urgent={props.showErrors}
-            onPick={props.onProblemClick}
-          />
+          // A phone at /checkout has the pay button, and what holds it up, in its bar (PhonePayBar).
+          <div className="max-md:group-data-phone-checkout/co:hidden">
+            <CheckoutChecklist
+              title={m.view.checklistTitle}
+              problems={listed}
+              urgent={props.showErrors}
+              onPick={props.onProblemClick}
+            />
+          </div>
         )}
 
         {/* Never disabled for something missing: a tap then shows what and where
             (CartView.handleCheckout) instead of doing nothing. */}
-        <Button type="button" onClick={props.onCheckout} loading={submitting}>
+        <Button type="button" onClick={props.onCheckout} loading={submitting} className="max-md:group-data-phone-checkout/co:hidden">
           {!isLoggedIn ? (
             props.quoteOnly ? (
               m.export.signIn

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, MapPin, ReceiptText } from "lucide-react";
 
 import { useLocale, useMessages } from "@/components/i18n/LocaleProvider";
 import { useLocalePath } from "@/components/i18n/navigation";
@@ -52,7 +52,10 @@ import {
 import { PrivacyNotice } from "@/components/cart/PrivacyNotice";
 import { ExportRequestNotice } from "@/components/cart/ExportRequestNotice";
 import { OrderNote } from "@/components/cart/OrderNote";
-import { OrderSummary } from "@/components/cart/OrderSummary";
+import { OrderSummary, SummaryTotals, type SummaryTotalsProps } from "@/components/cart/OrderSummary";
+import { PhoneFold } from "@/components/cart/phone/PhoneFold";
+import { PhonePayBar } from "@/components/cart/phone/PhonePayBar";
+import { PhoneSummaryToggle } from "@/components/cart/phone/PhoneSummaryToggle";
 import { useCartQuote } from "@/hooks/useCartQuote";
 import { useLegalDocuments } from "@/hooks/useLegalDocuments";
 import { useIstanbulFreeMinimum } from "@/hooks/useShippingSettings";
@@ -74,7 +77,10 @@ import {
   fetchSavedAddresses,
   releasePayment,
 } from "@/lib/ordersApi";
+import { checkoutMessages } from "@/lib/i18n/messages/checkout";
+import { deliveryPlace } from "@/lib/deliveryPlace";
 import { ISTANBUL } from "@/lib/provinces";
+import { shippingOption } from "@/lib/shipping";
 import { productHref } from "@/lib/seo";
 import { useCartLines } from "@/hooks/useCartLines";
 import { cartRules, ruleLine } from "@/lib/cartRules";
@@ -119,6 +125,9 @@ function refreshProfile() {
 /** The cart page's least height in every state (see the loading branch). */
 const CART_MIN_HEIGHT = "min-h-[100svh]";
 
+/** Below `md`, where /checkout has its own phone layout. */
+const PHONE = "(max-width: 47.99rem)";
+
 export function CartView({
   checkoutStep = false,
   serverEmpty = false,
@@ -131,6 +140,7 @@ export function CartView({
   const to = useLocalePath();
   const locale = useLocale();
   const t = useMessages(cartMessages);
+  const stepWords = useMessages(checkoutMessages);
   const guestStart = useMessages(guestMessages).start;
   const cartHydrated = useCartHydrated();
   const authHydrated = useAuthHydrated();
@@ -166,8 +176,10 @@ export function CartView({
   // The customer's own choice of address; null until they make one, when the
   // default below applies instead.
   const [choice, setChoice] = useState<AddressChoice | null>(null);
-  // The new-address form, prefilled from the last order (then the profile).
+  // What the buyer types for this order.
   const [typed, setTyped] = useState<AddressDraft | null>(null);
+  // The previous order's address: only ever fills a form that would open empty (lib/deliveryPlace).
+  const [lastAddress, setLastAddress] = useState<AddressDraft | null>(null);
   // A firm picks one of five cards, and the card is also the shipping method.
   const [firmCard, setFirmCard] = useState<FirmCard>(DEFAULT_FIRM_CARD);
   // "Şubeme istiyorum": what the firm calls the branch this order is for.
@@ -200,6 +212,13 @@ export function CartView({
   const [agreements, setAgreements] = useState<Agreements>(NO_AGREEMENTS);
   // Campaign consent: unticked unless the customer ticks it.
   const [marketingConsent, setMarketingConsent] = useState(false);
+  // /checkout on a phone: the order's lines behind its total, and the invoice
+  // and delivery steps folded to a line while there is nothing to ask. A step
+  // once opened, or typed in, stays open.
+  const [linesOpen, setLinesOpen] = useState(false);
+  const [invoiceOpen, setInvoiceOpen] = useState(false);
+  const [deliveryOpen, setDeliveryOpen] = useState(false);
+  const [lastAddressRead, setLastAddressRead] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   // "Karşı ödemeli" consent; only asked for (and only sent) when the receiver pays.
@@ -276,6 +295,8 @@ export function CartView({
   useEffect(() => {
     if (!checkoutStep || landed.current || !authHydrated || !cartHydrated || !steps.current) return;
     landed.current = true;
+    // A phone has the lines folded away: its steps are at the top already.
+    if (window.matchMedia(PHONE).matches) return;
     steps.current.scrollIntoView({ block: "start" });
   });
 
@@ -342,10 +363,13 @@ export function CartView({
     fetchLastAddress(controller.signal)
       .then((last) => {
         if (!last) return;
-        setTyped((current) => current ?? { ...EMPTY_ADDRESS, ...last, district: last.district ?? "", postal_code: last.postal_code ?? "" });
+        setLastAddress({ ...EMPTY_ADDRESS, ...last, district: last.district ?? "", postal_code: last.postal_code ?? "" });
       })
       .catch(() => {
         // Non-critical: the form starts from the profile instead.
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLastAddressRead(true);
       });
     return () => controller.abort();
   }, [token]);
@@ -466,8 +490,8 @@ export function CartView({
   const onFileAddressReady = onFile !== null && placeProblem(onFile, locale) === null;
 
   /**
-   * What ships: whatever has been typed, else the chosen card, else a blank form
-   * with whatever the profile knows. `typed` is cleared when another card is
+   * What ships: whatever has been typed, else the chosen card, else a form with
+   * the last order's address or what the profile knows (lib/deliveryPlace). `typed` is cleared when another card is
    * picked, so a card's own address is what a card shows. The number is the
    * step's own field, whichever card it is.
    */
@@ -492,23 +516,31 @@ export function CartView({
     // so this is where that address comes from. An account with nothing usable
     // on file still types one, which is what `typed` then holds.
     if (abroad && onFileAddressReady && onFile) return onFile;
-    if (typed) return typed;
     // Invoiced to a firm: the parcel is addressed to the firm, at the address
     // the invoice shows, and the number is still the buyer's own.
-    if (corporateDelivery) {
-      return invoiceShippingAddress(invoice, {
-        full_name: blank.full_name,
-        phone: chosen?.phone ?? blank.phone,
-      });
-    }
-    if (chosen) {
-      return fromSaved(chosen, { full_name: blank.full_name, phone: blank.phone });
-    }
-    return blank;
+    const picked = corporateDelivery
+      ? invoiceShippingAddress(invoice, {
+          full_name: blank.full_name,
+          phone: chosen?.phone ?? blank.phone,
+        })
+      : chosen
+        ? fromSaved(chosen, { full_name: blank.full_name, phone: blank.phone })
+        : null;
+    return deliveryPlace({
+      typed,
+      picked,
+      last: lastAddress,
+      blank,
+      savedCount: saved?.length ?? null,
+      // A firm (or an export account) with nothing usable on file has the fields on screen.
+      formShown: locked && !onFileAddressReady,
+    });
   }, [
     selected,
     saved,
     typed,
+    lastAddress,
+    locked,
     user,
     abroad,
     corporateDelivery,
@@ -603,6 +635,7 @@ export function CartView({
   /** Scroll to where `problem` is fixed and put the cursor there. */
   function revealProblem(problem: CheckoutProblem) {
     setShowErrors(true);
+    if (problem.field === "stock") setLinesOpen(true);
     // After the red lines have been drawn, so the field lands where it stays.
     requestAnimationFrame(() => {
       const id = firstPresent(PROBLEM_TARGETS[problem.field], (key) => document.getElementById(key));
@@ -733,12 +766,12 @@ export function CartView({
         </main>
       );
     }
-    return <main className={`flex-1 ${CART_MIN_HEIGHT}`} aria-busy />;
+    return <main data-phone-checkout={checkoutStep ? "" : undefined} className={`flex-1 ${CART_MIN_HEIGHT}`} aria-busy />;
   }
 
   if (cardPayment) {
     return (
-      <main className="w-full flex-1 px-4 py-8 sm:px-6">
+      <main data-phone-checkout="" className="w-full flex-1 px-4 py-8 sm:px-6">
         <PaytrFrame
           page={cardPayment.page}
           orderNumber={cardPayment.order.order_number}
@@ -757,13 +790,78 @@ export function CartView({
   }
 
   const itemCount = items.reduce((n, i) => n + i.quantity, 0);
+  const totalNow = formatMoney(
+    quote
+      ? Number(quote.net_total)
+      : isLoggedIn
+        ? estimatedSubtotal
+        : estimateCart(estimatedSubtotal, params, guestRules).total,
+  );
+  const totals: SummaryTotalsProps = {
+    isLoggedIn,
+    guest: !!user?.is_guest,
+    perks,
+    corporate: isCorporateAccount(user?.account_type),
+    loyaltyPerks: loyaltyOk,
+    params,
+    quoteOnly,
+    shippingMethod: method,
+    estimatedSubtotal,
+    guestRules,
+    quote,
+    quoteLoading,
+  };
+
+  /*
+   * The folded steps (a phone at /checkout only). What they say is what the
+   * order will carry: the address is `draft`, the one that is sent, and the
+   * invoice is "same as delivery" only when the shop would print that address
+   * (admin_orders: the BILLING row, else the delivery address).
+   */
+  const addressesLoading = saved === null || !lastAddressRead;
+  const invoiceAsks = invoiceProblems(invoice, locale).length > 0;
+  const invoiceFolded = checkoutStep && !invoiceOpen && !invoiceAsks;
+  const deliveryAsks = deliveryProblems.length > (invoiceAsks ? invoiceProblems(invoice, locale).length : 0);
+  const deliveryFolded = checkoutStep && !abroad && !deliveryOpen && (addressesLoading || !deliveryAsks);
+  const billing = saved?.[billingIndex(saved)] ?? null;
+  // The place first: a long street is what one line cuts short.
+  const oneLine = (a: { line: string; district?: string | null; city: string }) =>
+    [[a.district, a.city].filter(Boolean).join(", "), a.line].filter(Boolean).join(" · ");
+  const invoiceLine = invoice.toCompany
+    ? invoiceFirmName(invoice)
+    : !billing || (billing.line === draft.line && billing.city === draft.city && (billing.district ?? "") === draft.district)
+      ? t.view.invoiceSame
+      : oneLine(billing);
+  const cargoLine = t.view.cargo(
+    shippingOption(method, locale).title,
+    !quote ? "…" : quote.shipping.free ? t.summary.free : quote.shipping.reason === "international" ? t.summary.afterOrder : t.summary.receiverPays,
+  );
+
+  const stepsTouched =
+    invoiceOpen ||
+    deliveryOpen ||
+    orderNote !== "" ||
+    agreements.distanceSales ||
+    agreements.terms ||
+    marketingConsent ||
+    shippingConsent ||
+    saveCard ||
+    chosenMethod !== "CREDIT_CARD";
+
+  // What the phone's bar says over its button: the order refused, else the first thing missing.
+  const waiting = problems.filter((p) => p.field !== "quote");
+  const firstProblem = showErrors ? (waiting[0] ?? null) : null;
+  const barAlert = checkoutError ?? (firstProblem ? t.view.missing(firstProblem.message, waiting.length - 1) : null);
 
   return (
     <CheckoutErrorsProvider errors={fieldErrors}>
-    <main className={`mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 ${CART_MIN_HEIGHT}`}>
+    <main
+      data-phone-checkout={checkoutStep ? "" : undefined}
+      className={`group/co mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 max-md:group-data-phone-checkout/co:py-4 ${CART_MIN_HEIGHT}`}
+    >
       {/* An export account is addressed in English, or in Arabic on an Arabic page. */}
       <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{quoteOnly ? t.export.title : t.view.title}</h1>
-      <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
+      <p className="mt-1 text-sm text-slate-500 max-md:group-data-phone-checkout/co:hidden dark:text-zinc-400">
         {quoteOnly ? t.export.items(itemCount) : t.view.items(itemCount)}
       </p>
 
@@ -774,11 +872,23 @@ export function CartView({
         </div>
       )}
 
-      <div className="mt-6 grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 items-start gap-8 max-md:group-data-phone-checkout/co:mt-3 max-md:group-data-phone-checkout/co:gap-4 lg:grid-cols-3">
         <section aria-labelledby="cart-items-heading" className="lg:col-span-2">
           <h2 id="cart-items-heading" className="sr-only">
             {t.view.itemsHeading}
           </h2>
+          {checkoutStep && (
+            <PhoneSummaryToggle
+              open={linesOpen}
+              onToggle={() => setLinesOpen((open) => !open)}
+              panelId="siparis-kalemleri"
+              title={t.summary.heading}
+              count={quoteOnly ? t.export.items(itemCount) : t.view.items(itemCount)}
+              total={totalNow}
+              busy={quoteLoading}
+            />
+          )}
+          <div id="siparis-kalemleri" className={checkoutStep && !linesOpen ? "max-md:hidden" : "max-md:group-data-phone-checkout/co:mt-2"}>
           <ul className="divide-y divide-slate-200 dark:divide-white/10 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-zinc-900 px-4 sm:px-6">
             {items.map((item) => {
               const line = serverLines.get(item.variant_id);
@@ -807,6 +917,12 @@ export function CartView({
               );
             })}
           </ul>
+          {checkoutStep && (
+            <div className="mt-2 rounded-2xl border border-slate-200 bg-white px-4 pb-4 md:hidden [&>dl]:mt-0 [&>dl]:border-t-0 [&>dl]:pt-4 dark:border-white/10 dark:bg-zinc-900">
+              <SummaryTotals {...totals} />
+            </div>
+          )}
+          </div>
           {/* "Sepetinizi Tamamlayın": small add-ons, on the cart only (not at
               checkout's steps, not on an export request). */}
           {!checkoutStep && !quoteOnly && <CartAddons ready={authHydrated} isLoggedIn={isLoggedIn} />}
@@ -814,7 +930,7 @@ export function CartView({
           <div ref={steps} id="odeme-adimlari" className="scroll-mt-28" />
           {/* A visitor at checkout: a guest, or signing in, before the steps. */}
           {checkoutStep && authHydrated && !user && (
-            <div className="mt-6">
+            <div className="mt-6 max-md:group-data-phone-checkout/co:mt-3">
               <GuestCheckoutStart />
             </div>
           )}
@@ -822,7 +938,17 @@ export function CartView({
               cards below offer. A firm's invoice is already made out to the
               firm, so only a personal order has a choice to make here. */}
           {isLoggedIn && !locked && (
-            <div className="mt-6">
+            <div className="mt-6 max-md:group-data-phone-checkout/co:mt-3">
+              <PhoneFold
+                folded={invoiceFolded}
+                loading={addressesLoading}
+                Icon={ReceiptText}
+                title={stepWords.invoice.heading}
+                line={invoiceLine}
+                change={t.view.change}
+                onOpen={() => setInvoiceOpen(true)}
+              >
+              <div onChangeCapture={() => setInvoiceOpen(true)}>
               <InvoicePicker
                 value={invoice}
                 onChange={(patch) => setInvoiceTyped({ ...invoice, ...patch })}
@@ -833,10 +959,23 @@ export function CartView({
                 onCorporateSaved={setCorporateOnFile}
                 guest={!!user?.is_guest}
               />
+              </div>
+              </PhoneFold>
             </div>
           )}
           {isLoggedIn && (
-            <div className="mt-6">
+            <div className="mt-6 max-md:group-data-phone-checkout/co:mt-3">
+              <PhoneFold
+                folded={deliveryFolded}
+                loading={addressesLoading}
+                Icon={MapPin}
+                title={stepWords.delivery.heading}
+                line={oneLine(draft)}
+                notes={[[draft.full_name, draft.phone].filter(Boolean).join(" · "), cargoLine]}
+                change={t.view.change}
+                onOpen={() => setDeliveryOpen(true)}
+              >
+              <div onChangeCapture={() => setDeliveryOpen(true)}>
               <DeliveryStep
                 contactPhone={contactPhone}
                 onContactPhoneChange={setPhoneTyped}
@@ -914,15 +1053,17 @@ export function CartView({
                 details={details}
                 onDetailsChange={(patch) => setDetails((current) => ({ ...current, ...patch }))}
               />
+              </div>
+              </PhoneFold>
             </div>
           )}
           {isLoggedIn && (
-            <div className="mt-6">
+            <div className="mt-6 max-md:group-data-phone-checkout/co:mt-3">
               <OrderNote value={orderNote} onChange={setOrderNote} exportCopy={quoteOnly} />
             </div>
           )}
           {isLoggedIn && (
-            <div className="mt-6">
+            <div className="mt-6 max-md:group-data-phone-checkout/co:mt-3">
               <PrivacyNotice document={legalDocuments?.PRIVACY_NOTICE} />
             </div>
           )}
@@ -931,19 +1072,8 @@ export function CartView({
         {/* Stretched down the row, so the summary inside can stay in view as the steps scroll. */}
         <div ref={summary} id="siparis-ozeti" className="scroll-mt-24 lg:self-stretch">
         <OrderSummary
-          isLoggedIn={isLoggedIn}
-          guest={!!user?.is_guest}
-          perks={perks}
-          corporate={isCorporateAccount(user?.account_type)}
-          loyaltyPerks={loyaltyOk}
-          params={params}
+          {...totals}
           cardAvailable={cardAvailable}
-          quoteOnly={quoteOnly}
-          shippingMethod={method}
-          estimatedSubtotal={estimatedSubtotal}
-          guestRules={guestRules}
-          quote={quote}
-          quoteLoading={quoteLoading}
           quoteError={quoteError}
           balance={balance}
           points={points}
@@ -972,27 +1102,44 @@ export function CartView({
 
       {/* A phone's way to pay from anywhere down the cart: the total and
           "Ödemeye Geç", over the tab bar while the summary is out of sight.
-          A visitor signs in first (and lands at /checkout); a buyer is taken
-          to the summary, where the order is placed. */}
-      <CheckoutBar
-        shown={!summaryInView}
-        label={t.view.checkoutBar}
-        totalLabel={t.view.barTotal}
-        total={formatMoney(
-          quote
-            ? Number(quote.net_total)
-            : isLoggedIn
-              ? estimatedSubtotal
-              : estimateCart(estimatedSubtotal, params, guestRules).total,
-        )}
-        action={!isLoggedIn && checkoutStep ? guestStart.submit : t.view.goToPayment}
-        onGo={() => {
-          if (!isLoggedIn) return handleCheckout();
-          // Only a scroll to the summary, which a computer has no bar for:
-          // begin_checkout waits for the pay button, as it does there.
-          summary.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-        }}
-      />
+          It leads to /checkout, where the bar itself places the order
+          (PhonePayBar). */}
+      {checkoutStep ? (
+        <PhonePayBar
+          label={t.view.checkoutBar}
+          totalLabel={t.view.barTotal}
+          total={totalNow}
+          action={
+            !isLoggedIn
+              ? guestStart.submit
+              : quoteOnly
+                ? t.export.submit
+                : paymentMethod === "CREDIT_CARD"
+                  ? t.summary.payByCard
+                  : t.view.placeOrder
+          }
+          secure={isLoggedIn && !quoteOnly}
+          busy={submitting}
+          alert={barAlert}
+          onAlert={!checkoutError && firstProblem ? () => revealProblem(firstProblem) : undefined}
+          onGo={handleCheckout}
+        />
+      ) : (
+        <CheckoutBar
+          shown={!summaryInView}
+          label={t.view.checkoutBar}
+          totalLabel={t.view.barTotal}
+          total={totalNow}
+          action={t.view.goToPayment}
+          onGo={() => {
+            if (!isLoggedIn) return handleCheckout();
+            // On to /checkout, whose phone layout is made for paying — unless
+            // the steps here have been filled in, which would be lost there.
+            if (!stepsTouched) return router.push(to("/checkout"));
+            summary.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+        />
+      )}
       <div aria-hidden className="h-20 md:hidden" />
     </main>
     </CheckoutErrorsProvider>

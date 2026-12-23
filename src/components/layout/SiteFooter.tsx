@@ -105,7 +105,7 @@ export async function SiteFooter({ footer }: { footer: HomeFooter }) {
   // English or Arabic footer does not send every page's link to them.
   const guides = (await getLocale()) === DEFAULT_LOCALE;
   return (
-    <footer className="dark relative overflow-hidden bg-[#0b0b0c] text-foreground">
+    <footer data-site-footer="" className="dark relative overflow-hidden bg-[#0b0b0c] text-foreground">
       {/* The ruby glow behind the contact cards; decoration only. */}
       <div
         aria-hidden
