@@ -205,7 +205,7 @@ function FeatureLines({ value, onChange }: { value: string[] | null; onChange: (
     while (next.length && !next[next.length - 1].trim()) next.pop();
     onChange(next.length ? next : null);
   };
-  const own = [t.aside.featureVolume("…"), t.aside.featureTransfer("…"), t.aside.featureLoyalty("…"), t.aside.featureShipping("…")];
+  const own = [t.aside.featureVolume("…"), t.aside.featureTransfer("…"), t.aside.featureLoyalty("…", "…"), t.aside.featureShipping("…")];
   return (
     <div className="space-y-1.5">
       <p className="text-sm font-medium text-slate-700 dark:text-zinc-300">Özellik satırları</p>

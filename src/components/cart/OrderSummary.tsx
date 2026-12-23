@@ -175,7 +175,17 @@ function CartRuleNote({ minimum, quantity }: { minimum: number | null; quantity:
 
 /** "₺X more for the next volume tier", only when it's within reach — and only
  * for an account that would actually get it. */
-function VolumeNudge({ quote }: { quote: Cart }) {
+/**
+ * Said with the nudge to the first ciro tier: from there the discount is in
+ * SultanPuan's place (checkout: `points_base` is 0), so a cart in the band is
+ * not talked out of its points unawares. Not past the first tier, where the
+ * points are gone already, nor while the programme is off.
+ */
+function replacesPoints(discountNow: number, params: StoreParameters): boolean {
+  return params.loyalty.enabled && Number(params.loyalty.base_rate) > 0 && !(discountNow > 0);
+}
+
+function VolumeNudge({ quote, params }: { quote: Cart; params: StoreParameters }) {
   const t = useMessages(cartMessages).summary;
   const locale = useLocale();
   const next = quote.volume_next_tier;
@@ -186,7 +196,12 @@ function VolumeNudge({ quote }: { quote: Cart }) {
   return (
     <p className="flex gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs leading-5 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
       <TrendingUp className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-      {t.volumeNudge(formatMoney(remaining), formatRate(next.rate, locale))}
+      <span>
+        {t.volumeNudge(formatMoney(remaining), formatRate(next.rate, locale))}
+        {replacesPoints(Number(quote.volume_discount_amount), params) && (
+          <span className="mt-0.5 block font-medium">{t.volumeReplacesPoints(formatRate(next.rate, locale))}</span>
+        )}
+      </span>
     </p>
   );
 }
@@ -354,7 +369,12 @@ function GuestEstimate({ subtotal, params, rules }: { subtotal: number; params: 
         {nudge && (
           <p className="flex gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs leading-5 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
             <TrendingUp className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-            {t.toNextTier(formatMoney(nudge.remaining), formatRate(nudge.rate, locale))}
+            <span>
+              {t.toNextTier(formatMoney(nudge.remaining), formatRate(nudge.rate, locale))}
+              {replacesPoints(e.volumeDiscount, params) && (
+                <span className="mt-0.5 block font-medium">{t.volumeReplacesPoints(formatRate(nudge.rate, locale))}</span>
+              )}
+            </span>
           </p>
         )}
       </div>
@@ -549,7 +569,7 @@ export function OrderSummary(props: OrderSummaryProps) {
             {!props.quoteOnly && (
               <div className="space-y-2 pt-1">
                 <ShippingNote quote={quote} />
-                {retailInvoice && <VolumeNudge quote={quote} />}
+                {retailInvoice && <VolumeNudge quote={quote} params={params} />}
               </div>
             )}
             {retailInvoice ? (
@@ -605,7 +625,7 @@ export function OrderSummary(props: OrderSummaryProps) {
             {!props.quoteOnly && (
               <div className="space-y-2 pt-1">
                 <ShippingNote quote={quote} />
-                <VolumeNudge quote={quote} />
+                <VolumeNudge quote={quote} params={params} />
               </div>
             )}
             {!props.quoteOnly && loyalty && (

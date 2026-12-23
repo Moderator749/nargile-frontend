@@ -184,6 +184,9 @@ export const cartMessages = defineMessages({
       /** Under the bar: how far along, in whole liras ("950 / 3.000 TL"). */
       freeShippingOf: (have: string, of: string) => `${have} / ${of} TL`,
       toNextTier: (remaining: string, rate: string) => `${remaining} daha ekleyin, ${rate} sepet indirimi kazanın`,
+      /** Beside a nudge to the first ciro tier: the discount is instead of the points, not on top. */
+      volumeReplacesPoints: (rate: string) =>
+        `${rate} sepet indirimi devreye girdiğinde SultanPuan yerine geçer; bu siparişten puan kazanılmaz.`,
       guestEstimate:
         "Bireysel alışveriş kurallarıyla tahmini tutardır; kesin tutar ödeme adımında hesaplanır. Firma hesaplarında kendi fiyat listeniz geçerlidir.",
       exclVat: "(KDV hariç)",
@@ -365,6 +368,8 @@ export const cartMessages = defineMessages({
       freeShippingReached: "Congratulations! Your shipping is free",
       freeShippingOf: (have: string, of: string) => `${have} / ${of} TL`,
       toNextTier: (remaining: string, rate: string) => `Add ${remaining} more for a ${rate} basket discount`,
+      volumeReplacesPoints: (rate: string) =>
+        `Once the ${rate} basket discount applies, it takes the place of SultanPuan; the order earns no points.`,
       guestEstimate:
         "An estimate by the rules for individual orders; the exact amount is worked out at checkout. Business accounts are charged their own price list.",
       exclVat: "(excl. VAT)",
@@ -543,6 +548,8 @@ export const cartMessages = defineMessages({
       freeShippingReached: "تهانينا! الشحن مجاني",
       freeShippingOf: (have: string, of: string) => `${have} / ${of} TL`,
       toNextTier: (remaining: string, rate: string) => `أضف ${remaining} لتحصل على خصم سلة ${rate}`,
+      volumeReplacesPoints: (rate: string) =>
+        `عند تطبيق خصم السلة ${rate} يحلّ محل نقاط SultanPuan، ولا يمنح الطلب نقاطًا.`,
       guestEstimate:
         "مبلغ تقديري وفق قواعد الطلبات الفردية؛ يُحسب المبلغ النهائي في خطوة الدفع. تُطبَّق على حسابات الشركات قائمة أسعارها الخاصة.",
       exclVat: "(غير شامل الضريبة)",

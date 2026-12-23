@@ -40,7 +40,7 @@ const isProductPagePerk = (key: AdvantageKey): key is PerkKey => (PRODUCT_PAGE_P
 /**
  * The shop's basket and loyalty advantages as one row under "Sepete Ekle",
  * each a figure over its name: "%5 – %8 30.000 TL+ / Sepette İndirim",
- * "%10 / SultanPuan Kazanımı", "%5 20.000 TL+ / Kumbara Puanı", with the live
+ * "%10 20.000–29.999 TL / SultanPuan Kazanımı", "%5 20.000 TL+ / Kumbara Puanı", with the live
  * figures of "Parametreler", and only while the homepage shows it. Each leads
  * to its section on "Ayrıcalıklar ve Avantajlar"; its fuller sentence is the
  * link's title.
@@ -105,14 +105,14 @@ function AdvantageList({ advantages }: { advantages: StoreAdvantage[] }) {
       {shown.map(({ key, anchor, value, threshold, note }) => {
         const { Icon, icon, badge } = PERK_STYLE[key];
         // Beside the figure, the amount it holds from: the cart discount's
-        // first rung, Kumbara's yearly target ("%5 20.000 TL+"). Kumbara's
-        // sentence says its target already, so its title is that alone.
+        // first rung, SultanPuan's band, Kumbara's yearly target ("%5 20.000 TL+").
+        // The last two's sentences say it already, so their titles are those alone.
         const from = bare(threshold);
         return (
           <li key={key} className="min-w-0 px-2 @xl:px-3">
             <Link
               href={`${PERKS_PAGE.href}#${anchor}`}
-              title={[key === "kumbara" ? null : threshold, note].filter(Boolean).join(" ")}
+              title={[key === "volume" ? threshold : null, note].filter(Boolean).join(" ")}
               className="group flex h-full flex-col items-center gap-1.5 rounded-lg text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent @xl:flex-row @xl:items-start @xl:gap-2.5 @xl:text-start"
             >
               <Icon className={`shrink-0 @xl:mt-0.5 ${icon}`} strokeWidth={2.25} />

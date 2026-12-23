@@ -149,7 +149,8 @@ export function storeAdvantages(home: AdvantageSources, params: StoreParameters,
       Icon: SultanPuanMark,
       label: "SultanPuan",
       value: percent(Number(loyalty.base_rate) * 100),
-      threshold: null,
+      // Not every basket's: the order total it is earned on, both ends.
+      threshold: `(${bandText(loyalty.band_min, loyalty.band_max)})`,
       note: joined(fillIn(home.sultanpuan.subtitle, { bant: bandText(loyalty.band_min, loyalty.band_max) }), home.sultanpuan.note),
     });
   }
