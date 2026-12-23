@@ -130,6 +130,8 @@ export const productMessages = defineMessages({
       volume: "Sepette İndirim",
       sultanpuan: "SultanPuan Kazanımı",
       kumbara: "Kumbara Puanı",
+      /** Beside Kumbara's figure: what the orders have to add up to. */
+      kumbaraFrom: (amount: string) => `toplam ${amount}`,
     },
   },
   en: {
@@ -231,6 +233,7 @@ export const productMessages = defineMessages({
       volume: "Cart discount",
       sultanpuan: "SultanPuan earned",
       kumbara: "Kumbara points",
+      kumbaraFrom: (amount: string) => `${amount} in total`,
     },
   },
   ar: {
@@ -332,6 +335,7 @@ export const productMessages = defineMessages({
       volume: "خصم السلة",
       sultanpuan: "نقاط SultanPuan",
       kumbara: "نقاط Kumbara",
+      kumbaraFrom: (amount: string) => `مجموع \u2066${amount}\u2069`,
     },
   },
 });

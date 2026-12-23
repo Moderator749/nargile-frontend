@@ -156,6 +156,7 @@ export const perksMessages = defineMessages({
     kumbaraTitle: (rate: string) => `KumbaraPuan Birikim Sistemi (${rate})`,
     kumbaraEarn: (ceiling: string | null, days: number, threshold: string, points: number, rate: string) =>
       `${ceiling ? `${ceiling} altındaki` : "Tüm"} siparişlerinizin son ${days} gün içindeki toplamı **${threshold}**’ye ulaştığında hesabınıza otomatik olarak **${points.toLocaleString("tr-TR")} puan (${rate})** tanımlanır.`,
+    kumbaraExcluded: "Sepet indirimi uygulanan siparişler bu toplama katılmaz; Kafe, Toptan ve Bayi hesapları kapsam dışıdır.",
     kumbaraSpend: "Puanlar SultanPuan bakiyenize eklenir; sonraki alışverişlerinizde serbestçe kullanabilirsiniz (1 yıl geçerli).",
   },
   en: {
@@ -195,6 +196,7 @@ export const perksMessages = defineMessages({
     kumbaraTitle: (rate: string) => `KumbaraPuan Savings Scheme (${rate})`,
     kumbaraEarn: (ceiling: string | null, days: number, threshold: string, points: number, rate: string) =>
       `When the total of ${ceiling ? `your orders under ${ceiling}` : "all your orders"} over the last ${days} days reaches **${threshold}**, **${points.toLocaleString("en-GB")} points (${rate})** are automatically credited to your account.`,
+    kumbaraExcluded: "Orders with a cart discount do not count toward this total; Café, Wholesale and Dealer accounts are not included.",
     kumbaraSpend: "The points are added to your SultanPuan balance, to use freely on your next purchases (valid for 1 year).",
   },
   ar: {
@@ -232,6 +234,7 @@ export const perksMessages = defineMessages({
     kumbaraTitle: (rate: string) => `نظام ادخار KumbaraPuan (${rate})`,
     kumbaraEarn: (ceiling: string | null, days: number, threshold: string, points: number, rate: string) =>
       `عندما يبلغ مجموع ${ceiling ? `طلباتكم التي تقل عن ${ceiling}` : "جميع طلباتكم"} خلال آخر ${days} يومًا **${threshold}**، تُضاف إلى حسابكم تلقائيًا **${points.toLocaleString("en-GB")} نقطة (${rate})**.`,
+    kumbaraExcluded: "لا تُحتسب ضمن هذا المجموع الطلبات التي طُبّق عليها خصم السلة، ولا يشمل البرنامج حسابات المقاهي والجملة والموزعين.",
     kumbaraSpend: "تُضاف النقاط إلى رصيد SultanPuan الخاص بكم، ويمكنكم استخدامها بحرية في مشترياتكم التالية (صالحة لمدة سنة واحدة).",
   },
 });

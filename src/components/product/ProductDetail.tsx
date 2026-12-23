@@ -464,7 +464,7 @@ export function ProductDetail({
               whose only perk would be that, gets no row. */}
           {perksShown && (
             <div className="mt-3">
-              <RetailPerks params={params} sources={advantages} />
+              <RetailPerks params={params} sources={advantages} earnsPoints={earnsPoints(product, sale.kind === "live")} />
             </div>
           )}
           {/* On a phone it has a line of its own, under the perks; its height is

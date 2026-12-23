@@ -75,6 +75,25 @@ export function tierThreshold(tiers: ParameterTier[], percent: (n: number) => st
   return ladder.length > 1 ? `(${percent(top.rate * 100)}: ${amount(top.threshold)})` : null;
 }
 
+/**
+ * The Kumbara band's sentence with the live rule in it: which orders count
+ * ({sinir}), over how many days ({gun}), up to what ({tutar}), for how many
+ * points ({puan}); {oran} is what those are worth beside the target. A
+ * sentence about a ceiling is dropped, not left wrong, when the panel has none.
+ */
+export function kumbaraNote(note: string, loyalty: StoreParameters["loyalty"], percent: (n: number) => string): string {
+  const target = Number(loyalty.annual_spend_threshold);
+  const ceiling = Number(loyalty.annual_order_ceiling);
+  if (!(ceiling > 0) && note.includes("{sinir}")) return "";
+  return fillIn(note, {
+    tutar: `${whole.format(target)} TL`,
+    sinir: `${whole.format(ceiling)} TL`,
+    gun: String(loyalty.annual_period_days),
+    puan: whole.format(loyalty.annual_bonus_points),
+    oran: percent(((loyalty.annual_bonus_points * Number(loyalty.conversion_rate)) / target) * 100),
+  });
+}
+
 /** Two of the homepage's lines as one ("20.000–29.999 TL alışverişlerde · Puanınız …"). */
 const joined = (...parts: string[]) => parts.map((p) => p.trim()).filter(Boolean).join(" · ");
 
@@ -167,8 +186,9 @@ export function storeAdvantages(home: AdvantageSources, params: StoreParameters,
       Icon: KumbaraIcon,
       label: "Kumbara",
       value: bonus,
-      threshold: `(${amount}+)`,
-      note: fillIn(home.kumbara.note, { tutar: amount, oran: bonus }),
+      // What the year's orders add up to, not a single order's size.
+      threshold: amount,
+      note: kumbaraNote(home.kumbara.note, loyalty, percent),
     });
   }
   return out;

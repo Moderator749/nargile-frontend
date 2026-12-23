@@ -5,7 +5,7 @@ import { GoldShowcase } from "@/components/home/GoldShowcase";
 import { useMessages } from "@/components/i18n/LocaleProvider";
 import { useStoreParameters } from "@/hooks/useStoreParameters";
 import { homeMessages } from "@/lib/i18n/messages/home";
-import { fillIn } from "@/lib/homeSectionCopy";
+import { kumbaraNote } from "@/lib/storeAdvantages";
 import type { CatalogProduct, Category, HomeLoyaltyCopy } from "@/types";
 
 const whole = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 });
@@ -27,7 +27,7 @@ export function KumbaraShowcase({
 }: {
   products: CatalogProduct[];
   categories: Category[];
-  /** Its words, from "Ana Sayfa Düzenleme"; {tutar} is the live target, {oran} the bonus. */
+  /** Its words, from "Ana Sayfa Düzenleme"; with the live rule in its note (kumbaraNote). */
   copy: HomeLoyaltyCopy;
 }) {
   const { loyalty } = useStoreParameters();
@@ -36,8 +36,6 @@ export function KumbaraShowcase({
   if (!loyalty.enabled || loyalty.annual_bonus_points <= 0 || target <= 0) return null;
 
   const amount = `${whole.format(target)} TL`;
-  // As formatRate has it ("%5"), in the page's language ("5%" in English and Arabic).
-  const bonus = t.percent(((loyalty.annual_bonus_points * Number(loyalty.conversion_rate)) / target) * 100);
 
   return (
     <GoldShowcase
@@ -51,7 +49,7 @@ export function KumbaraShowcase({
         </>
       }
       subtitle={copy.subtitle}
-      note={fillIn(copy.note, { tutar: amount, oran: bonus })}
+      note={kumbaraNote(copy.note, loyalty, t.percent)}
       call={copy.call}
       products={products}
       categories={categories}

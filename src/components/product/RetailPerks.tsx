@@ -10,6 +10,7 @@ import { PERKS_PAGE } from "@/lib/bilgi";
 import { homeMessages } from "@/lib/i18n/messages/home";
 import { productMessages } from "@/lib/i18n/messages/product";
 import { retailPerks } from "@/lib/perks";
+import { statesPerk } from "@/lib/productPerks";
 import { storeAdvantages, type AdvantageKey, type AdvantageSources, type StoreAdvantage } from "@/lib/storeAdvantages";
 import { useAuthStore } from "@/store/useAuthStore";
 import type { StoreParameters, User } from "@/types";
@@ -40,7 +41,7 @@ const isProductPagePerk = (key: AdvantageKey): key is PerkKey => (PRODUCT_PAGE_P
 /**
  * The shop's basket and loyalty advantages as one row under "Sepete Ekle",
  * each a figure over its name: "%5 – %8 30.000 TL+ / Sepette İndirim",
- * "%10 20.000–29.999 TL / SultanPuan Kazanımı", "%5 20.000 TL+ / Kumbara Puanı", with the live
+ * "%10 20.000–29.999 TL / SultanPuan Kazanımı", "%5 toplam 20.000 TL / Kumbara Puanı", with the live
  * figures of "Parametreler", and only while the homepage shows it. Each leads
  * to its section on "Ayrıcalıklar ve Avantajlar"; its fuller sentence is the
  * link's title.
@@ -51,11 +52,22 @@ const isProductPagePerk = (key: AdvantageKey): key is PerkKey => (PRODUCT_PAGE_P
  * (`lib/perks`, mirroring the server): offering them here would be offering
  * something checkout will not honour.
  */
-export function RetailPerks({ params, sources }: { params: StoreParameters; sources: AdvantageSources }) {
+export function RetailPerks({
+  params,
+  sources,
+  earnsPoints,
+}: {
+  params: StoreParameters;
+  sources: AdvantageSources;
+  /** "Sultan Puan Kazandırır", as it stands for this product now (lib/productPerks). */
+  earnsPoints: boolean;
+}) {
   const user = useAuthStore((s) => s.user);
   const { percent } = useMessages(homeMessages);
   if (!showsRetailPerks(user)) return null;
-  const shown = storeAdvantages(sources, params, percent).filter((advantage) => isProductPagePerk(advantage.key));
+  const shown = storeAdvantages(sources, params, percent).filter(
+    (advantage) => isProductPagePerk(advantage.key) && statesPerk(advantage.key, earnsPoints),
+  );
   return <AdvantageList advantages={shown} />;
 }
 
@@ -105,9 +117,9 @@ function AdvantageList({ advantages }: { advantages: StoreAdvantage[] }) {
       {shown.map(({ key, anchor, value, threshold, note }) => {
         const { Icon, icon, badge } = PERK_STYLE[key];
         // Beside the figure, the amount it holds from: the cart discount's
-        // first rung, SultanPuan's band, Kumbara's yearly target ("%5 20.000 TL+").
+        // first rung, SultanPuan's band, Kumbara's yearly total ("%5 toplam 20.000 TL").
         // The last two's sentences say it already, so their titles are those alone.
-        const from = bare(threshold);
+        const from = key === "kumbara" && threshold ? t.kumbaraFrom(threshold) : bare(threshold);
         return (
           <li key={key} className="min-w-0 px-2 @xl:px-3">
             <Link
@@ -123,7 +135,7 @@ function AdvantageList({ advantages }: { advantages: StoreAdvantage[] }) {
                   <span dir="ltr" className={`whitespace-nowrap rounded-md px-2 py-0.5 text-sm font-bold tabular-nums shadow-sm ring-1 ring-inset ring-black/10 ${badge}`}>
                     {value}
                   </span>
-                  {from && <span dir="ltr" className="whitespace-nowrap text-xs font-medium tabular-nums text-stone-500 dark:text-zinc-400">{from}</span>}
+                  {from && <span dir={key === "kumbara" ? "auto" : "ltr"} className="whitespace-nowrap text-xs font-medium tabular-nums text-stone-500 dark:text-zinc-400">{from}</span>}
                 </span>
                 <span className="text-[13px] font-medium leading-tight text-stone-800 transition-colors duration-200 group-hover:text-stone-950 sm:text-sm dark:text-zinc-200 dark:group-hover:text-white">
                   {t[key]}

@@ -205,16 +205,16 @@ export const cartMessages = defineMessages({
       markedOnly: "yalnızca işaretli ürünlerde",
       vat: (rates: string) => `Hesaplanan KDV (${rates})`,
       volumeDiscount: (rate: string) => `Sepet indirimi (−${rate})`,
-      afterVolume: "ciro indiriminden sonraki tutara",
+      afterVolume: "sepet indiriminden sonraki tutara",
       free: "Ücretsiz",
       afterOrder: "Sipariş sonrası",
       receiverPays: "Teslimatta alıcı öder",
       grandTotal: "Genel toplam",
       total: "Toplam",
       b2bHavaleNote:
-        "Fiyatlarınız hesabınıza tanımlı fiyat listesinden gelir. Havale/EFT ile ödemede işaretli ürünlerde havale indirimi uygulanır; ciro ve Sultan Puan indirimleri bireysel (perakende) hesaplara tanımlıdır.",
+        "Fiyatlarınız hesabınıza tanımlı fiyat listesinden gelir. Havale/EFT ile ödemede işaretli ürünlerde havale indirimi uygulanır; sepet ve Sultan Puan indirimleri bireysel (perakende) hesaplara tanımlıdır.",
       b2bNote:
-        "Fiyatlarınız hesabınıza tanımlı fiyat listesinden gelir; ciro, havale ve Sultan Puan indirimleri bireysel (perakende) hesaplara tanımlıdır.",
+        "Fiyatlarınız hesabınıza tanımlı fiyat listesinden gelir; sepet, havale ve Sultan Puan indirimleri bireysel (perakende) hesaplara tanımlıdır.",
       pointsTitle: "Bu siparişten kazanacağınız",
       pointsWorth: (money: string) => `≈ ${money} değerinde`,
       pointsWhen: "Siparişiniz onaylandığında hesabınıza eklenir; sonraki alışverişlerinizde indirim olarak kullanabilirsiniz.",
@@ -226,7 +226,7 @@ export const cartMessages = defineMessages({
         `Sultan Puan yalnızca puanla alınabilen ürünlerde kullanılır; bu sepette en fazla ${money} kullanılabilir.`,
       calculating: "Kargo ve indirimler hesaplanıyor…",
       guestNote: (threshold: string) =>
-        `Ciro ve havale indirimleri ödeme adımında hesaplanır; firma hesapları kendi fiyatlarını giriş yaparak görür. ${threshold} üzeri kargo ücretsiz; altında gönderim ücreti teslimatta alıcı tarafından ödenir.`,
+        `Sepet ve havale indirimleri ödeme adımında hesaplanır; firma hesapları kendi fiyatlarını giriş yaparak görür. ${threshold} üzeri kargo ücretsiz; altında gönderim ücreti teslimatta alıcı tarafından ödenir.`,
       markedProducts: (hint: string) => `${hint}, işaretli ürünlerde`,
       /** A visitor's button: on to /checkout, where they sign in or go on as a guest. */
       signIn: "Ödemeye Geç",
@@ -250,7 +250,7 @@ export const cartMessages = defineMessages({
           ? `Sepetinizin yarısından fazlası adet şartlı ürünlerden oluşuyor ve bu şart henüz tamamlanmadı (sepette ${have} adet); gönderim ücreti teslimatta alıcı tarafından ödenir.`
           : `Sepetinizin yarısından fazlası adet şartlı ürünlerden oluşuyor: ücretsiz kargo için bu ürünlerden en az ${min} adet gerekir, sepetinizde ${have} adet var. Gönderim ücreti teslimatta alıcı tarafından ödenir.`,
       volumeNudge: (remaining: string, rate: string) =>
-        `${remaining} daha ekleyin, ${rate} ciro indirimi otomatik uygulansın.`,
+        `${remaining} daha ekleyin, ${rate} sepet indirimi otomatik uygulansın.`,
     },
     export: exportEn,
   },
@@ -386,9 +386,9 @@ export const cartMessages = defineMessages({
       toFreeShipping: (remaining: string) => `${remaining} away from free shipping`,
       freeShippingReached: "Congratulations! Your shipping is free",
       freeShippingOf: (have: string, of: string) => `${have} / ${of} TL`,
-      toNextTier: (remaining: string, rate: string) => `Add ${remaining} more for a ${rate} basket discount`,
+      toNextTier: (remaining: string, rate: string) => `Add ${remaining} more for a ${rate} cart discount`,
       volumeReplacesPoints: (rate: string) =>
-        `Once the ${rate} basket discount applies, it takes the place of SultanPuan; the order earns no points.`,
+        `Once the ${rate} cart discount applies, it takes the place of SultanPuan; the order earns no points.`,
       guestEstimate:
         "An estimate by the rules for individual orders; the exact amount is worked out at checkout. Business accounts are charged their own price list.",
       exclVat: "(excl. VAT)",
@@ -396,17 +396,17 @@ export const cartMessages = defineMessages({
       havaleDiscount: (rate: string) => `Bank transfer discount (−${rate})`,
       markedOnly: "on marked products only",
       vat: (rates: string) => `VAT (${rates})`,
-      volumeDiscount: (rate: string) => `Volume discount earned (−${rate})`,
-      afterVolume: "on the amount after the volume discount",
+      volumeDiscount: (rate: string) => `Cart discount (−${rate})`,
+      afterVolume: "on the amount after the cart discount",
       free: "Free",
       afterOrder: "After the order",
       receiverPays: "Paid by recipient on delivery",
       grandTotal: "Grand total",
       total: "Total",
       b2bHavaleNote:
-        "Your prices come from the price list assigned to your account. Paying by bank transfer takes the transfer discount off the marked products; volume and Sultan Puan discounts apply to individual (retail) accounts.",
+        "Your prices come from the price list assigned to your account. Paying by bank transfer takes the transfer discount off the marked products; cart and Sultan Puan discounts apply to individual (retail) accounts.",
       b2bNote:
-        "Your prices come from the price list assigned to your account; volume, bank transfer and Sultan Puan discounts apply to individual (retail) accounts.",
+        "Your prices come from the price list assigned to your account; cart, bank transfer and Sultan Puan discounts apply to individual (retail) accounts.",
       pointsTitle: "You'll earn with this order",
       pointsWorth: (money: string) => `worth ≈ ${money}`,
       pointsWhen: "Added to your account once your order is approved; use them as a discount on your next purchases.",
@@ -416,7 +416,7 @@ export const cartMessages = defineMessages({
         `Sultan Puan can only be used on products that accept it; this cart can take at most ${money}.`,
       calculating: "Calculating shipping and discounts…",
       guestNote: (threshold: string) =>
-        `Volume and bank transfer discounts are calculated at checkout; business accounts see their own prices once signed in. Shipping is free over ${threshold}; below that, the recipient pays for shipping on delivery.`,
+        `Cart and bank transfer discounts are calculated at checkout; business accounts see their own prices once signed in. Shipping is free over ${threshold}; below that, the recipient pays for shipping on delivery.`,
       markedProducts: (hint: string) => `${hint}, on marked products`,
       signIn: "Proceed to Checkout",
       openingPayment: "Opening the payment page…",
@@ -438,7 +438,7 @@ export const cartMessages = defineMessages({
           ? `Over half of your cart is products with a minimum quantity, and it has not been reached yet (${have} in your cart); the recipient pays for shipping on delivery.`
           : `Over half of your cart is products with a minimum quantity: free shipping needs at least ${min} of them, and your cart has ${have}. The recipient pays for shipping on delivery.`,
       volumeNudge: (remaining: string, rate: string) =>
-        `Add ${remaining} more and a ${rate} volume discount is applied automatically.`,
+        `Add ${remaining} more and a ${rate} cart discount is applied automatically.`,
     },
     export: exportEn,
   },
@@ -585,17 +585,17 @@ export const cartMessages = defineMessages({
       havaleDiscount: (rate: string) => `خصم التحويل البنكي (${rate})`,
       markedOnly: "على المنتجات المميزة فقط",
       vat: (rates: string) => `ضريبة القيمة المضافة (${rates})`,
-      volumeDiscount: (rate: string) => `خصم حجم المشتريات (${rate})`,
-      afterVolume: "على المبلغ بعد خصم حجم المشتريات",
+      volumeDiscount: (rate: string) => `خصم السلة (${rate})`,
+      afterVolume: "على المبلغ بعد خصم السلة",
       free: "مجاني",
       afterOrder: "بعد الطلب",
       receiverPays: "يدفعه المستلم عند التسليم",
       grandTotal: "الإجمالي الكلي",
       total: "الإجمالي",
       b2bHavaleNote:
-        "تأتي أسعارك من قائمة الأسعار المخصّصة لحسابك. عند الدفع بالتحويل البنكي يُطبَّق خصم التحويل على المنتجات المميزة؛ أما خصومات حجم المشتريات وSultan Puan فمخصّصة لحسابات الأفراد (التجزئة).",
+        "تأتي أسعارك من قائمة الأسعار المخصّصة لحسابك. عند الدفع بالتحويل البنكي يُطبَّق خصم التحويل على المنتجات المميزة؛ أما خصومات السلة وSultan Puan فمخصّصة لحسابات الأفراد (التجزئة).",
       b2bNote:
-        "تأتي أسعارك من قائمة الأسعار المخصّصة لحسابك؛ خصومات حجم المشتريات والتحويل البنكي وSultan Puan مخصّصة لحسابات الأفراد (التجزئة).",
+        "تأتي أسعارك من قائمة الأسعار المخصّصة لحسابك؛ خصومات السلة والتحويل البنكي وSultan Puan مخصّصة لحسابات الأفراد (التجزئة).",
       pointsTitle: "ستكسب من هذا الطلب",
       pointsWorth: (money: string) => `بقيمة ≈ ${money}`,
       pointsWhen: "تُضاف إلى حسابك عند الموافقة على طلبك، ويمكنك استخدامها كخصم في مشترياتك القادمة.",
@@ -605,7 +605,7 @@ export const cartMessages = defineMessages({
         `لا تُستخدم نقاط Sultan Puan إلا على المنتجات التي تقبلها؛ يمكن استخدام ${money} كحد أقصى في هذه السلة.`,
       calculating: "جارٍ حساب الشحن والخصومات…",
       guestNote: (threshold: string) =>
-        `تُحتسب خصومات حجم المشتريات والتحويل البنكي في خطوة الدفع، وترى حسابات الشركات أسعارها بعد تسجيل الدخول. الشحن مجاني فوق ${threshold}؛ وما دون ذلك يدفع المستلم رسوم الشحن عند التسليم.`,
+        `تُحتسب خصومات السلة والتحويل البنكي في خطوة الدفع، وترى حسابات الشركات أسعارها بعد تسجيل الدخول. الشحن مجاني فوق ${threshold}؛ وما دون ذلك يدفع المستلم رسوم الشحن عند التسليم.`,
       markedProducts: (hint: string) => `${hint}، على المنتجات المميزة`,
       signIn: "متابعة الدفع",
       openingPayment: "جارٍ فتح صفحة الدفع…",
@@ -626,7 +626,7 @@ export const cartMessages = defineMessages({
           ? `أكثر من نصف سلتك منتجات لها حد أدنى للكمية ولم يكتمل بعد (${have} في سلتك)؛ يدفع المستلم رسوم الشحن عند التسليم.`
           : `أكثر من نصف سلتك منتجات لها حد أدنى للكمية: الشحن المجاني يتطلب ${min} قطعة منها على الأقل، وفي سلتك ${have}. يدفع المستلم رسوم الشحن عند التسليم.`,
       volumeNudge: (remaining: string, rate: string) =>
-        `أضف منتجات بقيمة ${remaining} ليُطبَّق خصم حجم المشتريات ${rate} تلقائيًا.`,
+        `أضف منتجات بقيمة ${remaining} ليُطبَّق خصم السلة ${rate} تلقائيًا.`,
     },
     export: exportAr,
   },

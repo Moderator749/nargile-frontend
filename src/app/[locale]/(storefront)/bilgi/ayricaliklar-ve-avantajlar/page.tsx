@@ -158,6 +158,7 @@ function perks(params: StoreParameters, m: PerksWords, locale: Locale): Perk[] {
                   bonusRate,
                 ),
               ),
+              m.kumbaraExcluded,
               m.kumbaraSpend,
             ],
           },

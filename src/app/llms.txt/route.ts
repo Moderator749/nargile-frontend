@@ -50,7 +50,7 @@ function shoppingRules(params: StoreParameters): string[] {
     if (loyalty.annual_bonus_points > 0) {
       const counted = Number(loyalty.annual_order_ceiling) > 0 ? `${tl(loyalty.annual_order_ceiling)} altındaki siparişlerin` : "Siparişlerin";
       rules.push(
-        `KumbaraPuan: ${counted} son ${loyalty.annual_period_days} gündeki toplamı ${tl(loyalty.annual_spend_threshold)}'ye ulaşınca ${loyalty.annual_bonus_points.toLocaleString("tr-TR")} puan.`,
+        `KumbaraPuan: ${counted} son ${loyalty.annual_period_days} gündeki toplamı ${tl(loyalty.annual_spend_threshold)}'ye ulaşınca ${loyalty.annual_bonus_points.toLocaleString("tr-TR")} puan (sepet indirimi uygulanan siparişler ile Kafe, Toptan ve Bayi hesapları hariç).`,
       );
     }
   }

@@ -38,7 +38,7 @@ export type SectionCopy = Pick<
 >;
 
 /** The placeholders a text may hold, and what each stands for. */
-export const PLACEHOLDERS = { tutar: "{tutar}", oran: "{oran}", bant: "{bant}" } as const;
+export const PLACEHOLDERS = { tutar: "{tutar}", oran: "{oran}", bant: "{bant}", sinir: "{sinir}", gun: "{gun}", puan: "{puan}" } as const;
 
 type Words = (typeof homeMessages)["tr"];
 
@@ -133,7 +133,7 @@ function copyIn(w: Words): SectionCopy {
     },
     kumbara: {
       subtitle: w.loyalty.kumbaraSubtitle,
-      note: w.loyalty.kumbaraNote(PLACEHOLDERS.tutar, PLACEHOLDERS.oran),
+      note: w.loyalty.kumbaraNote(PLACEHOLDERS.sinir, PLACEHOLDERS.gun, PLACEHOLDERS.tutar, PLACEHOLDERS.puan),
       call: w.loyalty.kumbaraCall,
     },
     bento: { boxes: bentoBoxes(BENTO_BOXES, w.bento.boxes) },
@@ -179,7 +179,7 @@ export const BUILT_IN_HOME_MEMORY: Pick<HomeTranslations, "en" | "ar"> = {
 
 /** "Toplam {tutar} barajına…" with the figures in: each placeholder swapped for its value. */
 export function fillIn(text: string, values: Partial<Record<keyof typeof PLACEHOLDERS, string>>): string {
-  return text.replace(/\{(tutar|oran|bant)\}/g, (whole, name: keyof typeof PLACEHOLDERS) => values[name] ?? whole);
+  return text.replace(/\{(tutar|oran|bant|sinir|gun|puan)\}/g, (whole, name: keyof typeof PLACEHOLDERS) => values[name] ?? whole);
 }
 
 /**

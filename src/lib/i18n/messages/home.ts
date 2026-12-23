@@ -103,7 +103,8 @@ export const homeMessages = defineMessages({
       sultanPuanNote: "Puanınız sonraki alışverişinizde indirim olur.",
       sultanPuanCall: "Kazanan Siz Olun!",
       kumbaraSubtitle: "Küçük siparişleriniz birikir, SultanPuan kazandırır",
-      kumbaraNote: (amount: string, bonus: string) => `Toplam ${amount} barajına ulaşın, ekstra ${bonus} KumbaraPuan kazanın.`,
+      kumbaraNote: (ceiling: string, days: string, target: string, points: string) =>
+        `${ceiling} altı siparişleriniz ${days} gün içinde toplam ${target}’ye ulaştığında ${points} SultanPuan kazanın.`,
       kumbaraCall: "Birikim Yapın!",
     },
     deals: {
@@ -252,7 +253,8 @@ export const homeMessages = defineMessages({
       sultanPuanNote: "Your points become a discount on your next order.",
       sultanPuanCall: "Be the Winner!",
       kumbaraSubtitle: "Your smaller orders add up to a SultanPuan bonus",
-      kumbaraNote: (amount: string, bonus: string) => `Reach ${amount} in total and earn an extra ${bonus} in KumbaraPuan.`,
+      kumbaraNote: (ceiling: string, days: string, target: string, points: string) =>
+        `Earn ${points} SultanPuan when your orders under ${ceiling} add up to ${target} within ${days} days.`,
       kumbaraCall: "Start Saving!",
     },
     deals: {
@@ -401,7 +403,8 @@ export const homeMessages = defineMessages({
       sultanPuanNote: "تتحول نقاطك إلى خصم على طلبك التالي.",
       sultanPuanCall: "كن أنت الرابح!",
       kumbaraSubtitle: "طلباتك الصغيرة تتراكم لتمنحك مكافأة SultanPuan",
-      kumbaraNote: (amount: string, bonus: string) => `اصل بمشترياتك إلى ${amount} واكسب ${bonus} إضافية من KumbaraPuan.`,
+      kumbaraNote: (ceiling: string, days: string, target: string, points: string) =>
+        `اكسب ${points} نقطة SultanPuan عندما يبلغ مجموع طلباتك التي تقل عن ${ceiling} قيمة ${target} خلال ${days} يومًا.`,
       kumbaraCall: "ابدأ الادخار!",
     },
     deals: {

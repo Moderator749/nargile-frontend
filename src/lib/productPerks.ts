@@ -23,3 +23,12 @@ export function takesHavale(product: PerkFlags, dealLive: boolean): boolean {
 export function earnsPoints(product: PerkFlags, dealLive: boolean): boolean {
   return (dealLive ? product.opp_gives_points : product.gives_points) ?? true;
 }
+
+/**
+ * Whether the product page's perk row states `key` for this product. With
+ * "Sultan Puan Kazandırır" off it earns no SultanPuan and does not count toward
+ * Kumbara (checkout's `points_base` leaves its line out), so neither is said.
+ */
+export function statesPerk(key: string, earns: boolean): boolean {
+  return earns || (key !== "sultanpuan" && key !== "kumbara");
+}
