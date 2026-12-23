@@ -555,3 +555,13 @@ html[data-sidebar="collapsed"] .category-sidebar {
   color: var(--foreground);
   font-weight: 600;
 }
+
+/*
+ * A phone at /checkout, and over PayTR's payment page, has the order alone: no
+ * tab bar, no footer (CartView marks its <main>). An empty cart there keeps both.
+ */
+@media (width < 48rem) {
+  body:has(main[data-phone-checkout]) :is([data-tab-bar], [data-site-footer]) {
+    display: none;
+  }
+}

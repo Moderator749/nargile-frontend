@@ -91,7 +91,7 @@ const NO_BAR = ["/login", "/register"];
  * bar and 64px tall. Fixed to the foot of the screen over a frosted white,
  * with the room it takes kept free under the page (its height, the home
  * indicator's included), so nothing ends up behind it. Not on the sign-in and
- * sign-up pages.
+ * sign-up pages, nor at /checkout and over PayTR's page (globals.css, `data-phone-checkout`).
  */
 export function MobileTabBar() {
   // Without its language (/en/cart is /cart), as every check below expects.
@@ -113,8 +113,9 @@ export function MobileTabBar() {
 
   return (
     <>
-      <div aria-hidden className="h-[calc(4rem+1px+env(safe-area-inset-bottom))] shrink-0 md:hidden" />
+      <div aria-hidden data-tab-bar="" className="h-[calc(4rem+1px+env(safe-area-inset-bottom))] shrink-0 md:hidden" />
       <nav
+        data-tab-bar=""
         aria-label={t.nav.mobileMenu}
         className="fixed inset-x-0 bottom-0 z-50 border-t border-gray-200 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden dark:border-border dark:bg-background/90"
       >

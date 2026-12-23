@@ -46,7 +46,7 @@ export function DeliveryCard({
 }) {
   return (
     <div
-      className={`rounded-xl border p-3 transition-[color,background-color,border-color,box-shadow,opacity] duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-red-500/40 ${
+      className={`rounded-xl border p-3 max-md:group-data-phone-checkout/co:py-2.5 transition-[color,background-color,border-color,box-shadow,opacity] duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-red-500/40 ${
         selected
           ? "border-red-600 bg-white shadow-md ring-1 ring-red-600 dark:border-red-400 dark:bg-zinc-900 dark:ring-red-400"
           : disabled
@@ -76,7 +76,7 @@ export function DeliveryCard({
             <span className="block font-semibold text-slate-900 dark:text-zinc-100">{title}</span>
             {/* Clamped, so a long address cannot make one card twice the height
                 of the next; the whole line is in the tooltip. */}
-            <span className="line-clamp-2 text-xs text-slate-500 dark:text-zinc-400" title={summary}>
+            <span className={`line-clamp-2 text-xs text-slate-500 dark:text-zinc-400 ${selected ? "" : "max-md:group-data-phone-checkout/co:line-clamp-1"}`} title={summary}>
               {summary}
             </span>
             {notice && (
