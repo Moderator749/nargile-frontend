@@ -78,6 +78,7 @@ import {
   releasePayment,
 } from "@/lib/ordersApi";
 import { checkoutMessages } from "@/lib/i18n/messages/checkout";
+import { deliveryPlace } from "@/lib/deliveryPlace";
 import { ISTANBUL } from "@/lib/provinces";
 import { shippingOption } from "@/lib/shipping";
 import { productHref } from "@/lib/seo";
@@ -175,8 +176,10 @@ export function CartView({
   // The customer's own choice of address; null until they make one, when the
   // default below applies instead.
   const [choice, setChoice] = useState<AddressChoice | null>(null);
-  // The new-address form, prefilled from the last order (then the profile).
+  // What the buyer types for this order.
   const [typed, setTyped] = useState<AddressDraft | null>(null);
+  // The previous order's address: only ever fills a form that would open empty (lib/deliveryPlace).
+  const [lastAddress, setLastAddress] = useState<AddressDraft | null>(null);
   // A firm picks one of five cards, and the card is also the shipping method.
   const [firmCard, setFirmCard] = useState<FirmCard>(DEFAULT_FIRM_CARD);
   // "Şubeme istiyorum": what the firm calls the branch this order is for.
@@ -360,7 +363,7 @@ export function CartView({
     fetchLastAddress(controller.signal)
       .then((last) => {
         if (!last) return;
-        setTyped((current) => current ?? { ...EMPTY_ADDRESS, ...last, district: last.district ?? "", postal_code: last.postal_code ?? "" });
+        setLastAddress({ ...EMPTY_ADDRESS, ...last, district: last.district ?? "", postal_code: last.postal_code ?? "" });
       })
       .catch(() => {
         // Non-critical: the form starts from the profile instead.
@@ -487,8 +490,8 @@ export function CartView({
   const onFileAddressReady = onFile !== null && placeProblem(onFile, locale) === null;
 
   /**
-   * What ships: whatever has been typed, else the chosen card, else a blank form
-   * with whatever the profile knows. `typed` is cleared when another card is
+   * What ships: whatever has been typed, else the chosen card, else a form with
+   * the last order's address or what the profile knows (lib/deliveryPlace). `typed` is cleared when another card is
    * picked, so a card's own address is what a card shows. The number is the
    * step's own field, whichever card it is.
    */
@@ -513,23 +516,31 @@ export function CartView({
     // so this is where that address comes from. An account with nothing usable
     // on file still types one, which is what `typed` then holds.
     if (abroad && onFileAddressReady && onFile) return onFile;
-    if (typed) return typed;
     // Invoiced to a firm: the parcel is addressed to the firm, at the address
     // the invoice shows, and the number is still the buyer's own.
-    if (corporateDelivery) {
-      return invoiceShippingAddress(invoice, {
-        full_name: blank.full_name,
-        phone: chosen?.phone ?? blank.phone,
-      });
-    }
-    if (chosen) {
-      return fromSaved(chosen, { full_name: blank.full_name, phone: blank.phone });
-    }
-    return blank;
+    const picked = corporateDelivery
+      ? invoiceShippingAddress(invoice, {
+          full_name: blank.full_name,
+          phone: chosen?.phone ?? blank.phone,
+        })
+      : chosen
+        ? fromSaved(chosen, { full_name: blank.full_name, phone: blank.phone })
+        : null;
+    return deliveryPlace({
+      typed,
+      picked,
+      last: lastAddress,
+      blank,
+      savedCount: saved?.length ?? null,
+      // A firm (or an export account) with nothing usable on file has the fields on screen.
+      formShown: locked && !onFileAddressReady,
+    });
   }, [
     selected,
     saved,
     typed,
+    lastAddress,
+    locked,
     user,
     abroad,
     corporateDelivery,
