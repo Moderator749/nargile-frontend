@@ -854,19 +854,6 @@ export async function adminDashboard(signal?: AbortSignal): Promise<AdminDashboa
   return data;
 }
 
-/** A page of orders (newest first) plus the total count, for page controls. */
-export async function adminListOrdersPage(
-  params: { page: number; pageSize: number; status?: OrderStatus | null },
-  signal?: AbortSignal,
-): Promise<{ orders: AdminOrder[]; total: number }> {
-  const { data, headers } = await api.get<AdminOrder[]>("/admin/orders", {
-    params: { status: params.status ?? undefined, skip: params.page * params.pageSize, limit: params.pageSize },
-    signal,
-  });
-  const total = Number(headers["x-total-count"]);
-  return { orders: data, total: Number.isFinite(total) ? total : data.length };
-}
-
 export async function adminListB2BApplications(signal?: AbortSignal): Promise<B2BApplication[]> {
   const { data } = await api.get<B2BApplication[]>("/admin/b2b-applications", { signal });
   return data;

@@ -8,7 +8,7 @@ import { ArrowRight, ClipboardList, Euro, DollarSign, UserCheck, Users } from "l
 import { AdminPageHeader, panelClass } from "@/components/admin/AdminShell";
 import { GroupSalesMatrix } from "@/components/admin/GroupSalesMatrix";
 import { Alert } from "@/components/ui/Alert";
-import { adminDashboard, adminListOrdersPage } from "@/lib/adminApi";
+import { adminDashboard } from "@/lib/adminApi";
 import { getApiErrorMessage } from "@/lib/errors";
 import type { AdminDashboardData } from "@/types";
 
@@ -75,19 +75,11 @@ function StatTile({
 export function AdminDashboard() {
   const [data, setData] = useState<AdminDashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [queue, setQueue] = useState<{ transfer: number; approval: number } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all([
-      adminDashboard(controller.signal),
-      adminListOrdersPage({ page: 0, pageSize: 1, status: "AWAITING_TRANSFER" }, controller.signal),
-      adminListOrdersPage({ page: 0, pageSize: 1, status: "PENDING_APPROVAL" }, controller.signal),
-    ])
-      .then(([dash, transfer, approval]) => {
-        setData(dash);
-        setQueue({ transfer: transfer.total, approval: approval.total });
-      })
+    adminDashboard(controller.signal)
+      .then(setData)
       .catch((err: unknown) => {
         if (!axios.isCancel(err)) setError(getApiErrorMessage(err, "Genel bakış yüklenemedi."));
       });
@@ -127,8 +119,8 @@ export function AdminDashboard() {
         </p>
       </section>
 
-      {/* The way into Siparişler, with the queue that is waiting there beside it. */}
-      <div className="mt-6 flex flex-wrap items-center gap-3">
+      {/* The way into Siparişler. */}
+      <div className="mt-6 flex flex-col items-start gap-3">
         <Link
           href="/admin/orders"
           className="group inline-flex items-center gap-2.5 rounded-lg bg-red-600 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-red-600/25 transition-colors duration-200 hover:bg-red-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 active:translate-y-px motion-reduce:transform-none dark:bg-red-500 dark:shadow-red-500/20 dark:hover:bg-red-400"
@@ -140,19 +132,7 @@ export function AdminDashboard() {
             aria-hidden
           />
         </Link>
-        {/* Lemon yellow on black: the queue has to be seen from across the room,
-            and it reads the same in either theme. */}
-        {queue && (
-          <ul className="flex flex-wrap items-center gap-2 text-xs font-medium">
-            <li className="rounded-full bg-yellow-300 px-3 py-1.5 text-black ring-1 ring-inset ring-yellow-400">
-              <strong className="font-mono">{queue.transfer}</strong> havale bekliyor
-            </li>
-            <li className="rounded-full bg-yellow-300 px-3 py-1.5 text-black ring-1 ring-inset ring-yellow-400">
-              <strong className="font-mono">{queue.approval}</strong> onay bekliyor
-            </li>
-          </ul>
-        )}
-        <p className="basis-full text-xs text-slate-500 dark:text-zinc-400">
+        <p className="text-xs text-slate-500 dark:text-zinc-400">
           Tüm siparişler, havale ve onay bekleyenler, kargo ve kurye işlemleri.
         </p>
       </div>
