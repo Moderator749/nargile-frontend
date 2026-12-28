@@ -35,17 +35,36 @@ export function pageHref(base: string, n: number): string {
   return n <= 1 ? base : `${base}?${PAGE_PARAM}=${n}`;
 }
 
+/** One box of the pager: a page number, or the "…" in place of the numbers left out (`page` null). */
+export interface PagerItem {
+  page: number | null;
+  /** Shown on a phone, where the pager is one row whatever the page. */
+  narrow: boolean;
+  /** Shown from 640 px up. */
+  wide: boolean;
+}
+
 /**
- * The page numbers a pager shows: all of them up to 9, else the first, the
- * last and two either side of the current one, "gap" where numbers are left out.
+ * The pager's boxes, in order. Wide: every number up to 9 pages, else the
+ * first, the last and two either side of the current one. On a phone at most
+ * five of them (seven with the arrows, what 360 px holds): the first, the last
+ * and the current one, or three in a row at either end.
+ *
+ * A phone only ever hides numbers the wide row has, so the HTML carries every
+ * link on every screen and a crawler's way through the pages is the same.
  */
-export function pagerItems(current: number, last: number): (number | "gap")[] {
-  if (last <= 9) return Array.from({ length: last }, (_, i) => i + 1);
-  const keep = new Set([1, last, current - 2, current - 1, current, current + 1, current + 2]);
-  const out: (number | "gap")[] = [];
+export function pagerItems(current: number, last: number): PagerItem[] {
+  const wide = last <= 9 ? null : new Set([1, last, current - 2, current - 1, current, current + 1, current + 2]);
+  const narrow = last <= 5 ? null : new Set([1, last, ...(current <= 3 ? [2, 3] : current >= last - 2 ? [last - 2, last - 1] : [current])]);
+  const out: PagerItem[] = [];
+  let before = { narrow: true, wide: true };
   for (let n = 1; n <= last; n++) {
-    if (keep.has(n)) out.push(n);
-    else if (out[out.length - 1] !== "gap") out.push("gap");
+    const on = { narrow: narrow?.has(n) ?? true, wide: wide?.has(n) ?? true };
+    // The first number a screen leaves out puts the "…" there; those after it add nothing.
+    const gap = { page: null, narrow: before.narrow && !on.narrow, wide: before.wide && !on.wide };
+    if (gap.narrow || gap.wide) out.push(gap);
+    if (on.wide) out.push({ page: n, ...on });
+    before = on;
   }
   return out;
 }

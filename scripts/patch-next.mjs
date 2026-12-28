@@ -1,7 +1,10 @@
-// `npm ci` runs this (package.json "postinstall"): one fix to Next itself,
-// until Next ships it.
+// `npm ci` runs this (package.json "postinstall"): two fixes to Next itself,
+// until Next ships them. Both are idempotent, and both fail the install (and so
+// the build) when Next's code no longer reads as expected, rather than shipping
+// the bug again unnoticed: check the new version for it, then update or drop
+// the fix.
 //
-// A page that redirects while it is drawn for the cache (permanentRedirect()
+// 1. A page that redirects while it is drawn for the cache (permanentRedirect()
 // in an ISR route, on a cache MISS) answered with its Location header twice
 // (2026-12-21 audit: /kozlukler?page=2, /<sold-out product>): app-render sets
 // the header on the response *and* records it in the cache entry's headers,
@@ -11,10 +14,18 @@
 // starts empty, so the header came once.
 //
 // The fix: a recorded header the response already carries with that very
-// value is not appended again. Idempotent; it fails the install (and so the
-// build) when Next's code no longer reads as expected, rather than shipping
-// the bug again unnoticed — check the new version for the duplicate, then
-// update or drop this script.
+// value is not appended again.
+//
+// 2. After every start no photo left the server for minutes (2026-12-28: 4 min
+// 53 s, with 50.479 photos in the disk cache). To know which photos to delete
+// first should the disk fill up, the image optimizer reads the whole cache, one
+// file after another, and every /_next/image request waited for the end of it:
+// a cached photo (looking one up marks it as just used) and a new one (it is
+// counted before it is written).
+//
+// The fix: while that inventory is still being read, nobody waits for it. A
+// cached photo is sent at once, without the mark; a new one is written, sent,
+// and counted when the inventory is there. From then on it is Next's own code.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -47,4 +58,25 @@ for (const rel of files) {
   }
   writeFileSync(file, code.slice(0, loop) + GUARD + code.slice(loop + LOOP.length));
   console.log(`patch-next: ${rel} patched (duplicate cached headers)`);
+}
+
+// 2. The image optimizer's inventory (dist/server only: what `next start` and the standalone server run).
+const IMAGES = "dist/server/image-optimizer.js";
+const IMAGES_MARK = "/* nm-patch: no waiting for the cache inventory */";
+const WAIT = "const lru = await this.cacheDiskLRU;";
+// Ready: the inventory, as before (it is first in the race). Not ready: null, which Next's code already allows for.
+const NO_WAIT = `const lru = await Promise.race([this.cacheDiskLRU, null]); ${IMAGES_MARK}`;
+const WRITE = "await writeToCacheDir(this.cacheDir, cacheKey, value.extension, revalidate, expireAt, value.buffer, value.etag, value.upstreamEtag);";
+const COUNT_LATER = " if (!lru) this.cacheDiskLRU.then((late)=>late.set(cacheKey, value.buffer.byteLength)).catch(()=>{});";
+
+const images = join(root, IMAGES);
+const optimizer = readFileSync(images, "utf8");
+if (!optimizer.includes(IMAGES_MARK)) {
+  // One wait in get(), one in set(), one write.
+  if (optimizer.split(WAIT).length !== 3 || optimizer.split(WRITE).length !== 2) {
+    console.error(`patch-next: ${IMAGES} no longer waits for the disk cache as expected; see scripts/patch-next.mjs`);
+    process.exit(1);
+  }
+  writeFileSync(images, optimizer.replaceAll(WAIT, NO_WAIT).replace(WRITE, WRITE + COUNT_LATER));
+  console.log(`patch-next: ${IMAGES} patched (no waiting for the cache inventory)`);
 }
