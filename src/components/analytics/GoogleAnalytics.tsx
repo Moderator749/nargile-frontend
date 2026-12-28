@@ -1,6 +1,5 @@
 import Script from "next/script";
 
-import { GA_MEASUREMENT_ID } from "@/lib/analytics";
 import { gtagInitScript } from "@/lib/consent";
 
 /**
@@ -15,18 +14,13 @@ import { gtagInitScript } from "@/lib/consent";
  * who chose "Tümünü Kabul Et" earlier (lib/consent). gtag.js works through
  * dataLayer in order, so the defaults precede `config` whichever loads first.
  */
-export function GoogleAnalytics() {
-  if (!GA_MEASUREMENT_ID) return null;
+export function GoogleAnalytics({ id }: { id: string }) {
   return (
     <>
       <Script id="ga-init" strategy="afterInteractive">
-        {gtagInitScript(GA_MEASUREMENT_ID)}
+        {gtagInitScript(id)}
       </Script>
-      <Script
-        id="ga-gtag"
-        src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-        strategy="afterInteractive"
-      />
+      <Script id="ga-gtag" src={`https://www.googletagmanager.com/gtag/js?id=${id}`} strategy="afterInteractive" />
     </>
   );
 }

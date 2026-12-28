@@ -58,6 +58,9 @@ interface CatalogScreenProps {
   afterGrid?: ReactNode;
 }
 
+/** How many of the homepage's own picks a search that found nothing chooses from: some may be sold out. */
+const SUGGESTED_FROM = 16;
+
 /**
  * Server-rendered catalog shell: heading and JSON-LD, around the interactive
  * grid. The category column is the one edited in "Ana Sayfa Düzenleme"; the
@@ -101,6 +104,8 @@ export async function CatalogScreen({
         offset={offset}
         brand={brand ? { name: brand.name, searchTerm: brand.search_term, slug: brand.slug, byRelation: brandByRelation } : undefined}
         groups={groups}
+        // Where the header's search lands: what to offer when it finds nothing.
+        picks={searchable ? home.picks.products.slice(0, SUGGESTED_FROM) : undefined}
         // Breadcrumb and title, the description, the banner and the family's
         // chips; then (in the grid) the filter bar and the products.
         heading={

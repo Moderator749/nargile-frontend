@@ -15,6 +15,7 @@ import { CatalogFilterBar } from "@/components/catalog/CatalogFilterBar";
 import { useCatalogDensity } from "@/lib/catalogView";
 import { ProductList } from "@/components/catalog/ProductListContext";
 import { ProductCard, ProductCardSkeleton } from "@/components/catalog/ProductCard";
+import { SearchEmpty } from "@/components/catalog/SearchEmpty";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { useCatalog } from "@/hooks/useCatalog";
@@ -63,6 +64,8 @@ interface CatalogViewProps {
    * kept in the address as ?tur=<group>. A category's page has none.
    */
   groups?: { slug: string; name: string; ids: number[] }[];
+  /** Products to offer where a search finds nothing, by id (SearchEmpty); none = the best sellers. */
+  picks?: string[];
   /** The always-open category column, beside the grid from `lg` up. */
   sidebar?: ReactNode;
   /**
@@ -189,6 +192,7 @@ function CatalogGrid({
   offset = 0,
   brand,
   groups,
+  picks = [],
   query,
   initialFilters,
   initialGroup,
@@ -371,20 +375,16 @@ function CatalogGrid({
             {t.retry}
           </Button>
         </div>
+      ) : shown.length === 0 && searched && !filtered ? (
+        <SearchEmpty categories={categories} picks={picks} grid={grid} />
       ) : shown.length === 0 ? (
         <div className="flex flex-col items-center py-20 text-center">
           <SearchX className="h-10 w-10 text-slate-300 dark:text-zinc-700" strokeWidth={1.5} aria-hidden />
           <p className="mt-4 font-medium">
-            {filtered
-              ? t.noMatchFilters
-              : searched
-                ? t.noMatchSearch
-                : brand
-                  ? t.brandEmpty(brand.name)
-                  : t.categoryEmpty}
+            {filtered ? t.noMatchFilters : brand ? t.brandEmpty(brand.name) : t.categoryEmpty}
           </p>
           <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
-            {filtered ? t.widenFilters : searched ? t.trySearch : t.comingSoon}
+            {filtered ? t.widenFilters : t.comingSoon}
           </p>
           {filtered && (
             <div className="mt-5 w-40">

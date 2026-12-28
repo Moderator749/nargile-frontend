@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 
+import { TOKEN_PARAM } from "./src/lib/privateLink";
 
 const FALLBACK_API_URL = "http://127.0.0.1:8000/api/v1";
 
@@ -55,6 +56,15 @@ if ((process.env.VERCEL || STANDALONE) && !process.env.BACKEND_URL) {
  */
 const RETIRED_ARTICLES: Record<string, string> = { "nargile-lule-rehberi": "nargile-lulesi-nedir" };
 
+/**
+ * Where PayTR sends the buyer back after a card payment (the backend's
+ * merchant_ok_url / merchant_fail_url), in every language. Nearly always in
+ * the top window; now and then in PayTR's own frame, where the page opens for
+ * a moment and steps out (OrderConfirmation, CariPaymentView). It must be
+ * able to open there, so these two alone may be framed by PayTR as well.
+ */
+const PAYTR_RETURNS = "(?:en/|ar/)?(?:orders/[^/]+/confirmation|account/cari-payment)";
+
 const nextConfig: NextConfig = {
   ...(STANDALONE ? { output: "standalone" as const } : {}),
 
@@ -97,6 +107,38 @@ const nextConfig: NextConfig = {
    */
   async rewrites() {
     return [{ source: "/api/backend/:path*", destination: `${BACKEND_URL}/:path*` }];
+  },
+
+  /*
+   * Which sites may show a page of ours inside theirs (clickjacking): none.
+   * Our own may — the admin's slide preview is a frame. `X-Frame-Options` is
+   * the same said to browsers that predate `frame-ancestors`; it cannot name
+   * PayTR, so the pages PayTR returns to go without it.
+   *
+   * The policy says nothing about scripts, images or the frames we open.
+   * Files under /_next and the API are not pages.
+   */
+  async headers() {
+    return [
+      {
+        source: `/((?!_next/|api/|${PAYTR_RETURNS}(?:/|$)).*)`,
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        ],
+      },
+      {
+        source: `/(${PAYTR_RETURNS})`,
+        headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'self' https://*.paytr.com" }],
+      },
+      // The page after a one-time link's hears which site the visitor came
+      // from, not the address with its key (src/lib/privateLink).
+      {
+        source: "/:path*",
+        has: [{ type: "query", key: TOKEN_PARAM }],
+        headers: [{ key: "Referrer-Policy", value: "strict-origin" }],
+      },
+    ];
   },
 
   // The dashboard ("Genel Bakış") lives at /admin; keep /admin/overview working too.

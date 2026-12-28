@@ -1,3 +1,5 @@
+import { ANALYTICS_ALLOWED } from "./privateLink.ts";
+
 /**
  * The visitor's cookie choice (KVKK): analytics and advertising cookies only
  * after "Tümünü Kabul Et", none before. Kept in localStorage under
@@ -89,7 +91,9 @@ export function gtagInitScript(id: string): string {
     // before it steps out to the top window — nothing is set up: no config, so
     // no page view and no session that starts at paytr.com. gtag.js then finds
     // an empty dataLayer and sends nothing. lib/gaEvents drops events there too.
-    "if(window.top===window.self){",
+    // Nor in a document that has shown a one-time link's page, or whose address
+    // carries its key: Google would be sent the whole address (lib/privateLink).
+    `if(window.top===window.self&&${ANALYTICS_ALLOWED}){`,
     "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;",
     `gtag('consent','default',${denied});`,
     `try{var c=JSON.parse(localStorage.getItem(${JSON.stringify(CONSENT_KEY)})||'null');if(c&&c.choice==='granted')gtag('consent','update',${granted});}catch(e){}`,

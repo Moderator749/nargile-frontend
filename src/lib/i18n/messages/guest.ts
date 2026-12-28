@@ -10,7 +10,7 @@ export const guestMessages = defineMessages({
   tr: {
     start: {
       title: "Üye olmadan devam et",
-      lead: "Siparişinizi üyelik oluşturmadan verebilirsiniz. Sipariş onayı ve kargo bilgileri e-posta ve SMS ile size ulaşır.",
+      lead: "Siparişinizi üyelik oluşturmadan verebilirsiniz. Sipariş onayı SMS ile, kargo bilgileri SMS ve e-posta ile size ulaşır.",
       email: "E-posta",
       phone: "Cep telefonu",
       phoneHint: "Kargo ve sipariş bilgilendirmeleri için.",
@@ -60,7 +60,7 @@ export const guestMessages = defineMessages({
   en: {
     start: {
       title: "Continue as a guest",
-      lead: "Order without creating an account. Your order confirmation and shipping updates reach you by e-mail and SMS.",
+      lead: "Order without creating an account. Your order confirmation reaches you by SMS, shipping updates by SMS and e-mail.",
       email: "E-mail",
       phone: "Mobile phone",
       phoneHint: "For delivery and order updates.",
@@ -110,7 +110,7 @@ export const guestMessages = defineMessages({
   ar: {
     start: {
       title: "المتابعة كزائر",
-      lead: "اطلب دون إنشاء حساب. يصلك تأكيد الطلب ومعلومات الشحن عبر البريد الإلكتروني والرسائل القصيرة.",
+      lead: "اطلب دون إنشاء حساب. يصلك تأكيد الطلب برسالة قصيرة، ومعلومات الشحن برسالة قصيرة وبالبريد الإلكتروني.",
       email: "البريد الإلكتروني",
       phone: "رقم الجوال",
       phoneHint: "لإشعارات الشحن والطلب.",

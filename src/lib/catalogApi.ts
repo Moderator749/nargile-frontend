@@ -1,6 +1,7 @@
 import { api } from "@/lib/api";
 import { collectAllPages } from "@/lib/catalogParts";
 import { CATALOG_PAGE_SIZE } from "@/lib/config";
+import { soldOut } from "@/lib/variants";
 import type { CartLineInfo, CatalogProduct, CatalogSummary, CatalogProductDetail, Category, SearchSuggestions, StockCheckLine } from "@/types";
 
 export { CATALOG_PAGE_SIZE };
@@ -74,6 +75,19 @@ export async function fetchProductsByIds(ids: string[], signal?: AbortSignal): P
   for (const id of ids) params.append("ids", id);
   const { data } = await api.get<CatalogProduct[]>(`/products?${params}`, { signal });
   return data;
+}
+
+/**
+ * What a search that found nothing offers instead, priced for the caller: the
+ * shop's own picks that can be bought (`picks`, the homepage's "Sizin İçin
+ * Seçtiklerimiz"), in its order, and the best sellers where those are short.
+ */
+export async function fetchSuggestedProducts(picks: string[], limit: number, signal?: AbortSignal): Promise<CatalogProduct[]> {
+  const byId = new Map((picks.length > 0 ? await fetchProductsByIds(picks, signal) : []).map((p) => [p.id, p]));
+  const chosen = picks.flatMap((id) => byId.get(id) ?? []).filter((p) => !soldOut(p));
+  if (chosen.length >= limit) return chosen.slice(0, limit);
+  const { data: sold } = await api.get<CatalogProduct[]>("/products/bestsellers", { params: { limit: limit * 2 }, signal });
+  return [...chosen, ...sold.filter((p) => !byId.has(p.id))].slice(0, limit);
 }
 
 /**
