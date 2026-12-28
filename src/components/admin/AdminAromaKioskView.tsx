@@ -42,6 +42,7 @@ import { downloadLookbookPdf } from "@/lib/lookbookPdf";
 import { AromaPriceCatalog } from "@/components/admin/aromaCatalog/AromaPriceCatalog";
 import { TobaccoPriceRules } from "@/components/admin/aromaCatalog/TobaccoPriceRules";
 import type { RuleFigures } from "@/components/admin/aromaCatalog/tobaccoPricing";
+import { type SupplyHandle, SupplyPanel } from "@/components/admin/aromaSupply/SupplyPanel";
 
 const MENU_URL = "https://menu.sultannargile.com/";
 const fieldCls = "h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-zinc-900";
@@ -103,10 +104,14 @@ export function AdminAromaKioskView() {
   const [leaveTo, setLeaveTo] = useState<string | null>(null);
   const router = useRouter();
   const changes = changeCount(draft);
+  // Tedarik Listesi: mounted on its first opening and kept, so a half-filled list outlives a look at another tab.
+  const [supplyOpened, setSupplyOpened] = useState(false);
+  const [supplyUnsaved, setSupplyUnsaved] = useState(false);
+  const supply = useRef<SupplyHandle>(null);
   const dirtyRef = useRef(false);
   useEffect(() => {
-    dirtyRef.current = changes > 0;
-  }, [changes]);
+    dirtyRef.current = changes > 0 || supplyUnsaved;
+  }, [changes, supplyUnsaved]);
   const data = useMemo(() => saved && { ...saved, flavors: applyDraftAll(saved.flavors, draft) }, [saved, draft]);
   const savedById = useMemo(() => new Map((saved?.flavors ?? []).map((f) => [f.id, f])), [saved]);
   const dirtyIds = useMemo(() => dirtyFlavorIds(draft), [draft]);
@@ -119,7 +124,7 @@ export function AdminAromaKioskView() {
   const [bulkSize, setBulkSize] = useState<number | null>(null);
   const [priceScope, setPriceScope] = useState<PriceScope>("both");
   const [bpBrand, setBpBrand] = useState<number | "">("");
-  const [view, setView] = useState<"stock" | "catalog">("stock");
+  const [view, setView] = useState<"stock" | "catalog" | "supply">("stock");
   const [logos, setLogos] = useState<Record<number, string>>({});
   const [bpVals, setBpVals] = useState<Record<string, string>>({});
 
@@ -373,10 +378,14 @@ export function AdminAromaKioskView() {
       )}
 
       {data && (
-        <div role="tablist" aria-label="Aroma Kiosk görünümü" className="mb-4 inline-flex rounded-xl bg-slate-100 p-1 dark:bg-white/5">
-          {([["stock", "Stok & Fiyat"], ["catalog", "Fiyat Kataloğu"]] as const).map(([k, label]) => (
-            <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)}
-              className={`h-9 rounded-lg px-4 text-sm font-semibold transition-colors ${
+        <div role="tablist" aria-label="Aroma Kiosk görünümü" className="mb-4 flex rounded-xl bg-slate-100 p-1 sm:inline-flex dark:bg-white/5">
+          {([["stock", "Stok & Fiyat"], ["catalog", "Fiyat Kataloğu"], ["supply", "Tedarik Listesi"]] as const).map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={view === k}
+              onClick={() => {
+                setView(k);
+                if (k === "supply") setSupplyOpened(true);
+              }}
+              className={`h-9 flex-1 whitespace-nowrap rounded-lg px-1 text-[13px] font-semibold transition-colors sm:flex-none sm:px-4 sm:text-sm ${
                 view === k ? "bg-white text-slate-900 shadow-sm dark:bg-zinc-800 dark:text-white" : "text-slate-600 hover:text-slate-900 dark:text-zinc-400"
               }`}>
               {label}
@@ -398,6 +407,17 @@ export function AdminAromaKioskView() {
             </p>
           ) : null}
         />
+      )}
+
+      {saved && supplyOpened && (
+        <div hidden={view !== "supply"}>
+          <SupplyPanel ref={supply} catalog={saved} logos={logos} onUnsaved={setSupplyUnsaved}
+            note={changes > 0 ? (
+              <p role="status" className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                Stok ipuçları kayıtlı stoğu gösterir; “Stok &amp; Fiyat” sekmesindeki {changes} kaydedilmemiş değişikliğiniz henüz içinde değil.
+              </p>
+            ) : null} />
+        </div>
       )}
 
       {data && view === "stock" && (
@@ -589,8 +609,8 @@ export function AdminAromaKioskView() {
           </div>
         </>
       )}
-      {changes > 0 && <div className="h-20" aria-hidden />}
-      {changes > 0 && (
+      {changes > 0 && view !== "supply" && <div className="h-20" aria-hidden />}
+      {changes > 0 && view !== "supply" && (
         <div role="region" aria-label="Kaydedilmemiş değişiklikler"
           className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-amber-400 bg-amber-50/95 px-4 py-3 shadow-[0_-12px_30px_-12px_rgba(15,23,42,0.25)] backdrop-blur dark:bg-zinc-900/95">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3">
@@ -615,7 +635,10 @@ export function AdminAromaKioskView() {
       <Dialog open={leaveTo !== null} onClose={() => !saving && setLeaveTo(null)} title={UNSAVED_TITLE}>
         <div>
           <p className="text-sm text-slate-600 dark:text-zinc-400">
-            {UNSAVED_BODY} <b className="text-slate-900 dark:text-white">({changes} değişiklik)</b>
+            {UNSAVED_BODY}{" "}
+            <b className="text-slate-900 dark:text-white">
+              ({[changes > 0 && `${changes} değişiklik`, supplyUnsaved && "tedarik listesi"].filter(Boolean).join(" ve ")})
+            </b>
           </p>
           <div className="mt-6 flex flex-wrap justify-end gap-2">
             <button type="button" onClick={() => setLeaveTo(null)} disabled={saving}
@@ -624,6 +647,7 @@ export function AdminAromaKioskView() {
               onClick={() => {
                 const to = leaveTo;
                 discard();
+                supply.current?.discardAll();
                 dirtyRef.current = false;
                 setLeaveTo(null);
                 if (to) router.push(to);
@@ -634,11 +658,14 @@ export function AdminAromaKioskView() {
             <button type="button" disabled={saving}
               onClick={async () => {
                 const to = leaveTo;
-                if (await saveDraft()) {
-                  dirtyRef.current = false;
-                  setLeaveTo(null);
-                  if (to) router.push(to);
+                if (!(await saveDraft())) return;
+                if (supply.current && !(await supply.current.saveAll())) {
+                  setView("supply");                 // it says there what is in the way
+                  return setLeaveTo(null);
                 }
+                dirtyRef.current = false;
+                setLeaveTo(null);
+                if (to) router.push(to);
               }}
               className="h-10 rounded-lg bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60">
               {saving ? "Kaydediliyor…" : "Kaydet ve Devam Et"}

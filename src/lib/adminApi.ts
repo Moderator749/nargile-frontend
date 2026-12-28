@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import type { SupplyItem, SupplyOrder } from "@/lib/aromaSupply";
 import type { CategoryBulkSettings } from "@/lib/categoryBulk";
 import type { PlacedOrder } from "@/lib/orderAlerts";
 import type {
@@ -1207,5 +1208,74 @@ export async function adminKioskBulkStock(body: {
   flavor_ids: number[];
 }): Promise<{ updated: number }> {
   const { data } = await api.post("/admin/aroma-kiosk/stock/bulk", body);
+  return data;
+}
+
+// ── Tedarik Listesi: supply lists in whole boxes, no price (src/lib/aromaSupply.ts) ──
+
+/** Brands ordered together from one supplier. */
+export interface KioskSupplyChannel {
+  id: number;
+  name: string;
+  sort_order: number;
+  brand_ids: number[];
+  last_order: { id: number; doc_no: string; updated_at: number } | null;
+}
+
+export interface KioskSupplySummary {
+  id: number;
+  doc_no: string;
+  /** null = the channel has been removed since. */
+  channel_id: number | null;
+  channel_name: string;
+  updated_at: number;
+  aromas: number;
+  boxes_25g: number;
+  boxes_50g: number;
+  boxes_250g: number;
+}
+
+/** `base`: `updated_at` of the draft being edited (null = none); 409 `draft_changed` when it no longer is that one. */
+export interface KioskSupplyList {
+  note: string;
+  items: SupplyItem[];
+  base: number | null;
+}
+
+export async function adminSupply(
+  signal?: AbortSignal,
+): Promise<{ channels: KioskSupplyChannel[]; drafts: SupplyOrder[]; order_count: number }> {
+  const { data } = await api.get("/admin/aroma-kiosk/supply", { signal });
+  return data;
+}
+
+/** Every channel at once, in tab order; a channel in neither list means someone else added it: 409. */
+export async function adminSupplySaveChannels(body: {
+  channels: { id: number | null; name: string; brand_ids: number[] }[];
+  remove: number[];
+}): Promise<KioskSupplyChannel[]> {
+  const { data } = await api.put<{ channels: KioskSupplyChannel[] }>("/admin/aroma-kiosk/supply/channels", body);
+  return data.channels;
+}
+
+/** The channel's one draft; an empty list with no note deletes it (null). */
+export async function adminSupplySaveDraft(channelId: number, list: KioskSupplyList): Promise<SupplyOrder | null> {
+  const { data } = await api.put<{ draft: SupplyOrder | null }>(`/admin/aroma-kiosk/supply/drafts/${channelId}`, list);
+  return data.draft;
+}
+
+/** Closes the list under its own number; the same list again on the same day returns the same document. */
+export async function adminSupplyFinalize(channelId: number, list: KioskSupplyList): Promise<{ order: SupplyOrder; created: boolean }> {
+  const { data } = await api.post("/admin/aroma-kiosk/supply/orders", { channel_id: channelId, ...list });
+  return data;
+}
+
+export async function adminSupplyOrders(offset: number): Promise<{ orders: KioskSupplySummary[]; total: number }> {
+  const { data } = await api.get("/admin/aroma-kiosk/supply/orders", { params: { offset, limit: 20 } });
+  return data;
+}
+
+export async function adminSupplyOrder(id: number): Promise<SupplyOrder> {
+  const { data } = await api.get<SupplyOrder>(`/admin/aroma-kiosk/supply/orders/${id}`);
   return data;
 }
