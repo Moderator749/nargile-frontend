@@ -1835,6 +1835,16 @@ export interface PeriodTotals {
   transfer_total: DecimalString;
 }
 
+export type DashboardPeriod = "daily" | "weekly" | "monthly" | "yearly";
+
+/** One customer group's paid orders in one period; TOTAL is the four groups added up. */
+export interface GroupSalesRow {
+  group: SegmentType | "TOTAL";
+  label: string;
+  order_count: number;
+  net_total: DecimalString;
+}
+
 /** Genel Bakış: paid orders only, by payment date, Turkey time. */
 export interface AdminDashboardData {
   usd_try: DecimalString | null;
@@ -1847,6 +1857,8 @@ export interface AdminDashboardData {
   weekly: PeriodTotals;
   monthly: PeriodTotals;
   yearly: PeriodTotals;
+  /** The same sales by customer group: Bayi, Toptan, Kafe, Perakende, Toplam. */
+  group_sales: Record<DashboardPeriod, GroupSalesRow[]>;
 }
 
 /**

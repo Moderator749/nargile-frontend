@@ -6,25 +6,11 @@ import axios from "axios";
 import { ArrowRight, ClipboardList, Euro, DollarSign, UserCheck, Users } from "lucide-react";
 
 import { AdminPageHeader, panelClass } from "@/components/admin/AdminShell";
+import { GroupSalesMatrix } from "@/components/admin/GroupSalesMatrix";
 import { Alert } from "@/components/ui/Alert";
 import { adminDashboard, adminListOrdersPage } from "@/lib/adminApi";
 import { getApiErrorMessage } from "@/lib/errors";
-import { formatMoney } from "@/lib/format";
-import type { AdminDashboardData, PeriodTotals } from "@/types";
-
-const PERIODS: { key: "daily" | "weekly" | "monthly" | "yearly"; label: string; hint: string }[] = [
-  { key: "daily", label: "Günlük", hint: "Bugün 00:00'dan bu yana" },
-  { key: "weekly", label: "Haftalık", hint: "Pazartesiden bu yana" },
-  { key: "monthly", label: "Aylık", hint: "Ayın 1'inden bu yana" },
-  { key: "yearly", label: "Yıllık", hint: "1 Ocak'tan bu yana" },
-];
-
-const KPIS: { title: string; value: (t: PeriodTotals) => string }[] = [
-  { title: "Toplam sipariş adedi", value: (t) => t.order_count.toLocaleString("tr-TR") },
-  { title: "Sipariş toplamı", value: (t) => formatMoney(t.order_total) },
-  { title: "Kredi kartı toplamı", value: (t) => formatMoney(t.card_total) },
-  { title: "Havale toplamı", value: (t) => formatMoney(t.transfer_total) },
-];
+import type { AdminDashboardData } from "@/types";
 
 /**
  * "Live rate" marker: a breathing emerald dot. TCMB publishes one bulletin a day
@@ -85,7 +71,7 @@ function StatTile({
   );
 }
 
-/** Genel Bakış, per the business blueprint: status strip, sales KPIs, latest orders. */
+/** Genel Bakış: status strip, sales by customer group, the way into Siparişler. */
 export function AdminDashboard() {
   const [data, setData] = useState<AdminDashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -134,51 +120,8 @@ export function AdminDashboard() {
         />
       </section>
 
-      {/* Sales KPIs: four columns, three periods each */}
-      <section aria-labelledby="kpi-heading" className="mt-6">
-        <h2 id="kpi-heading" className="sr-only">
-          Satış özeti
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {KPIS.map((kpi) => (
-            <div
-              key={kpi.title}
-              className="overflow-hidden rounded-2xl border border-emerald-200 bg-emerald-50 shadow-sm dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:shadow-none"
-            >
-              <h3 className="border-b border-emerald-200 bg-emerald-100/70 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-emerald-900 dark:border-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-100">
-                {kpi.title}
-              </h3>
-              <dl className="divide-y divide-emerald-200/70 dark:divide-emerald-500/20">
-                {PERIODS.map((p) => (
-                  <div
-                    key={p.key}
-                    title={p.hint}
-                    /* Today's figure is the one the admin reads all day: keep it on
-                       white so it stands out of the green run-rate rows. */
-                    className={`flex items-baseline justify-between gap-3 px-4 py-3 ${
-                      p.key === "daily" ? "bg-white dark:bg-zinc-900" : ""
-                    }`}
-                  >
-                    <dt
-                      className={`text-xs font-semibold uppercase tracking-wide ${
-                        p.key === "daily" ? "text-slate-500 dark:text-zinc-400" : "text-emerald-800 dark:text-emerald-200"
-                      }`}
-                    >
-                      {p.label}
-                    </dt>
-                    <dd
-                      className={`font-mono text-base font-semibold tabular-nums ${
-                        p.key === "daily" ? "" : "text-emerald-950 dark:text-emerald-50"
-                      }`}
-                    >
-                      {data ? kpi.value(data[p.key]) : "…"}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          ))}
-        </div>
+      <section aria-labelledby="group-sales-heading" className="mt-6">
+        <GroupSalesMatrix sales={data?.group_sales} />
         <p className="mt-2 text-xs text-slate-500 dark:text-zinc-400">
           Yalnızca ödenmiş/onaylı siparişler, ödeme tarihine göre. İptal ve ödenmemiş siparişler dahil değildir. Tutar: müşterinin ödediği net tutar.
         </p>
