@@ -162,11 +162,11 @@ export function toItems(rows: SupplyRows): SupplyItem[] {
 export const itemBoxes = (i: Pick<SupplyItem, "boxes_25g" | "boxes_50g" | "boxes_250g">): Record<SupplySize, number> =>
   ({ 25: i.boxes_25g, 50: i.boxes_50g, 250: i.boxes_250g });
 
-/** A stored list back in the editor; aromas deleted or moved to another channel since are left out. */
-export function fromItems(items: (Omit<SupplyItem, "aroma_id"> & { aroma_id: number | null })[], channelAromas: ReadonlySet<number>): SupplyRows {
+/** A stored list back in the editor; aromas deleted since are left out. */
+export function fromItems(items: (Omit<SupplyItem, "aroma_id"> & { aroma_id: number | null })[], aromas: Pick<BrandOf, "has">): SupplyRows {
   const rows: Record<number, SupplyRow> = {};
   for (const i of items) {
-    if (i.aroma_id !== null && channelAromas.has(i.aroma_id)) rows[i.aroma_id] = { boxes: itemBoxes(i), note: i.row_note };
+    if (i.aroma_id !== null && aromas.has(i.aroma_id)) rows[i.aroma_id] = { boxes: itemBoxes(i), note: i.row_note };
   }
   return rows;
 }
@@ -184,6 +184,80 @@ export function isChanged(now: SupplyContent, saved: SupplyContent): boolean {
 /** Whether something would be lost by leaving. An emptied list is only unsaved while a stored draft (`base`) still says otherwise. */
 export const isUnsaved = ({ content, saved, base }: { content: SupplyContent; saved: SupplyContent; base: number | null }): boolean =>
   isChanged(content, saved) && (base !== null || isChanged(content, EMPTY_CONTENT));
+
+// ── the brands of the one list ───────────────────────────────────────────────
+
+/** aroma id → brand id */
+export type BrandOf = ReadonlyMap<number, number>;
+
+export const rowsWhere = (rows: SupplyRows, brandOf: BrandOf, keep: (brand: number) => boolean): SupplyRows =>
+  Object.fromEntries(Object.entries(rows).filter(([id]) => keep(brandOf.get(Number(id)) ?? 0)));
+
+const brandRows = (rows: SupplyRows, brandOf: BrandOf, brand: number): SupplyContent =>
+  ({ note: "", rows: rowsWhere(rows, brandOf, (b) => b === brand) });
+
+/** What went out in a document: its number, its note and the rows a brand had in it. */
+export interface SentBrand extends SupplyContent {
+  docNo: string;
+}
+export type Sent = Readonly<Record<number, SentBrand>>;
+
+/** The brands still as their document has them: on screen for the WhatsApp text or the PDF again, but no longer part of the draft. */
+export const sentBrands = (rows: SupplyRows, sent: Sent, brandOf: BrandOf): Set<number> =>
+  new Set(Object.keys(sent).map(Number).filter((brand) => !isChanged(brandRows(rows, brandOf, brand), { note: "", rows: sent[brand].rows })));
+
+/** The number these brands went out under together, while nothing printed there has changed. */
+export function sentAs(brands: readonly number[], content: SupplyContent, sent: Sent, brandOf: BrandOf): string | null {
+  const docNo = sent[brands[0]]?.docNo ?? null;
+  const out = sentBrands(content.rows, sent, brandOf);
+  const all = Object.keys(sent).map(Number).filter((brand) => sent[brand].docNo === docNo);
+  return all.length === brands.length && all.every((brand) => brands.includes(brand) && out.has(brand) && tidy(sent[brand].note) === tidy(content.note)) ? docNo : null;
+}
+
+/** The list without what has gone out: what is stored as the draft. */
+export function draftOf(content: SupplyContent, sent: Sent, brandOf: BrandOf): SupplyContent {
+  const out = sentBrands(content.rows, sent, brandOf);
+  return out.size ? { note: content.note, rows: rowsWhere(content.rows, brandOf, (brand) => !out.has(brand)) } : content;
+}
+
+/**
+ * The brands the PDF and the WhatsApp text take, of the ones with boxes (`filled`): the chosen ones,
+ * or, without a choice (null, or none of them has a box left), every one that has not gone out yet.
+ */
+export function scopeOf(filled: readonly number[], out: ReadonlySet<number>, chosen: readonly number[] | null): number[] {
+  const on = filled.filter((brand) => chosen?.includes(brand));
+  return chosen && (on.length || !chosen.length) ? on : filled.filter((brand) => !out.has(brand));
+}
+
+/**
+ * The choice after an edit. A brand that had no boxes joins it, one that was left out stays out; and
+ * once the chosen brands are in their document, an edit to any other begins the next list (null).
+ */
+export function choiceAfter(chosen: readonly number[] | null, was: SupplyRows, now: SupplyRows, sent: Sent, brandOf: BrandOf): readonly number[] | null {
+  if (!chosen) return null;
+  const ids = [...new Set([...Object.keys(was), ...Object.keys(now)].map(Number))];
+  const others = new Set(ids.filter((id) => was[id] !== now[id]).map((id) => brandOf.get(id) ?? 0).filter((brand) => !chosen.includes(brand)));
+  if (!others.size) return chosen;
+  const out = sentBrands(was, sent, brandOf);
+  if (chosen.length && chosen.every((brand) => out.has(brand))) return null;
+  const filled = new Set(ids.filter((id) => isPicked(was[id])).map((id) => brandOf.get(id)));
+  return [...chosen, ...[...others].filter((brand) => !filled.has(brand))];
+}
+
+/**
+ * The draft was also saved from somewhere else: brands changed here stay as they are on screen, the
+ * others come from there. One that has gone out from here gives way to a list begun for it there.
+ */
+export function mergeLists(mine: SupplyContent, saved: SupplyContent, theirs: SupplyContent, sent: Sent, brandOf: BrandOf): SupplyContent {
+  const out = sentBrands(mine.rows, sent, brandOf);
+  const keep = (brand: number) => (out.has(brand)
+    ? !Object.keys(brandRows(theirs.rows, brandOf, brand).rows).length
+    : isChanged(brandRows(mine.rows, brandOf, brand), brandRows(saved.rows, brandOf, brand)));
+  return {
+    note: tidy(mine.note) === tidy(saved.note) ? theirs.note : mine.note,
+    rows: { ...rowsWhere(theirs.rows, brandOf, (brand) => !keep(brand)), ...rowsWhere(mine.rows, brandOf, keep) },
+  };
+}
 
 // ── quick actions ────────────────────────────────────────────────────────────
 
@@ -211,8 +285,8 @@ export function addToShort(rows: SupplyRows, aromas: SupplyAroma[]): { rows: Sup
 }
 
 /** Only the boxes of a past list: its notes were about that delivery and are not carried over. */
-export function copyBoxes(items: Parameters<typeof fromItems>[0], channelAromas: ReadonlySet<number>): SupplyRows {
-  return Object.fromEntries(Object.entries(fromItems(items, channelAromas)).map(([id, row]) => [id, { ...row, note: "" }]));
+export function copyBoxes(items: Parameters<typeof fromItems>[0], aromas: Pick<BrandOf, "has">): SupplyRows {
+  return Object.fromEntries(Object.entries(fromItems(items, aromas)).map(([id, row]) => [id, { ...row, note: "" }]));
 }
 
 /** Takes a quick action back: whatever is still as the action left it returns to what it was; anything edited since stays. */
@@ -269,7 +343,6 @@ export interface SupplyDocRow {
 export interface SupplyDoc {
   /** TDR-YYYYMMDD-NN; null while it is still a draft. */
   docNo: string | null;
-  channel: string;
   /** Milliseconds since the epoch. */
   at: number;
   note: string;
@@ -281,8 +354,6 @@ export interface SupplyOrder {
   id: number;
   doc_no: string | null;
   status: "draft" | "finalized";
-  channel_id: number | null;
-  channel_name: string;
   note: string;
   created_at: number;
   /** For a finalized list, the moment it was closed: the document's date. */
@@ -292,18 +363,14 @@ export interface SupplyOrder {
 
 export const orderDoc = (o: SupplyOrder): SupplyDoc => ({
   docNo: o.doc_no,
-  channel: o.channel_name,
   at: o.updated_at * 1000,
   note: o.note,
   rows: o.items.map((i) => ({ brand: i.brand, code: i.code, name: i.name, boxes: itemBoxes(i), note: i.row_note })),
 });
 
 /** The list on screen as a document (for the WhatsApp text, which needs no number). `aromas` in panel order. */
-export const contentDoc = (
-  channel: string, content: SupplyContent, aromas: SupplyAroma[], brandName: (id: number) => string, at: number,
-): SupplyDoc => ({
+export const contentDoc = (content: SupplyContent, aromas: SupplyAroma[], brandName: (id: number) => string, at = Date.now()): SupplyDoc => ({
   docNo: null,
-  channel,
   at,
   note: tidy(content.note),
   rows: aromas.filter((a) => isPicked(content.rows[a.id])).map((a) => {
@@ -331,9 +398,9 @@ export const supplyDate = (at: number): string => DATE.format(at);
 /** "28.12.2026 22:41", Turkish time. */
 export const supplyDateTime = (at: number): string => DATE_TIME.format(at);
 
-/** The message for WhatsApp (*…* is bold there): the channel, the date, each brand's picked aromas, the total. */
+/** The message for WhatsApp (*…* is bold there): the date, each brand's picked aromas, the total. */
 export function whatsAppText(doc: SupplyDoc): string {
-  const lines = [`*${doc.channel} — Tedarik Listesi*`, supplyDate(doc.at)];
+  const lines = ["*Tedarik Listesi*", supplyDate(doc.at)];
   if (doc.note) lines.push(`Not: ${doc.note}`);
   for (const { brand, rows } of docGroups(doc)) {
     lines.push("", `*${brand}*`);
@@ -347,8 +414,11 @@ export function whatsAppText(doc: SupplyDoc): string {
   return lines.join("\n");
 }
 
-/** "Tedarik Listesi - Adalya - TDR-20261228-01" (a file name, without its extension). */
-export const supplyFileTitle = (doc: SupplyDoc): string => ["Tedarik Listesi", doc.channel, doc.docNo].filter(Boolean).join(" - ");
+/** "Tedarik Listesi - Adalya, Daim - TDR-20261228-01" (a file name, without its extension); from four brands on, their number. */
+export function supplyFileTitle(doc: SupplyDoc): string {
+  const brands = docGroups(doc).map((g) => g.brand);
+  return ["Tedarik Listesi", brands.length > 3 ? `${brands.length} marka` : brands.join(", "), doc.docNo].filter(Boolean).join(" - ");
+}
 
 // ── the PDF's pages ──────────────────────────────────────────────────────────
 
@@ -399,29 +469,30 @@ export function paginateSupply(
 
 export interface SupplyBackup {
   content: SupplyContent;
-  /** `updated_at` of the stored draft this was edited from; null = there was none. */
+  /** The stored draft it was edited from, and that draft's `updated_at`; null = there was none. */
+  saved: SupplyContent;
   base: number | null;
 }
 
-/** The unsaved lists by channel id, as kept in sessionStorage; anything malformed is dropped. */
-export function readBackup(raw: string | null): Record<number, SupplyBackup> {
-  const out: Record<number, SupplyBackup> = {};
-  let stored: unknown;
+function readContent(stored: unknown): SupplyContent | null {
+  const { note, rows: kept } = (stored ?? {}) as { note?: unknown; rows?: Record<string, Partial<SupplyRow> | null> };
+  if (typeof note !== "string" || !kept || typeof kept !== "object") return null;
+  let rows: SupplyRows = {};
+  for (const [id, row] of Object.entries(kept)) {
+    for (const g of SUPPLY_SIZES) rows = withBoxes(rows, Number(id), g, parseBoxes(String(row?.boxes?.[g] ?? "")));
+    rows = withNote(rows, Number(id), typeof row?.note === "string" ? row.note : "");
+  }
+  return { note, rows };
+}
+
+/** The unsaved list as kept in sessionStorage; null when there is none, or it is damaged. */
+export function readBackup(raw: string | null): SupplyBackup | null {
+  let stored: { content?: unknown; saved?: unknown; base?: unknown } | null;
   try {
     stored = JSON.parse(raw ?? "null");
   } catch {
-    return out;
+    return null;
   }
-  if (!stored || typeof stored !== "object") return out;
-  for (const [channel, entry] of Object.entries(stored as Record<string, Partial<SupplyBackup> | null>)) {
-    const { content, base } = entry ?? {};
-    if (!content || typeof content.note !== "string" || !content.rows || typeof content.rows !== "object") continue;
-    let rows: SupplyRows = {};
-    for (const [id, row] of Object.entries(content.rows)) {
-      for (const g of SUPPLY_SIZES) rows = withBoxes(rows, Number(id), g, parseBoxes(String(row?.boxes?.[g] ?? "")));
-      rows = withNote(rows, Number(id), typeof row?.note === "string" ? row.note : "");
-    }
-    out[Number(channel)] = { content: { note: content.note, rows }, base: typeof base === "number" ? base : null };
-  }
-  return out;
+  const content = readContent(stored?.content);
+  return content && { content, saved: readContent(stored?.saved) ?? EMPTY_CONTENT, base: typeof stored?.base === "number" ? stored.base : null };
 }

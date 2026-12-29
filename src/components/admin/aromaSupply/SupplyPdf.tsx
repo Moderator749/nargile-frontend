@@ -17,33 +17,24 @@ function Header({ doc, first }: { doc: SupplyDoc; first: boolean }) {
   if (!first) {
     return (
       <div className="flex items-baseline justify-between gap-6 border-b border-zinc-300 pb-2 text-[15px]">
-        <p className="min-w-0 font-semibold text-zinc-950">Tedarik Listesi · <span style={{ color: CARMINE }}>{doc.channel}</span></p>
-        <p className="shrink-0 whitespace-nowrap pe-[2.5mm] font-mono font-bold text-zinc-950">{doc.docNo}</p>
+        <p className="font-semibold text-zinc-950">Tedarik Listesi</p>
+        <p className="flex-1 whitespace-nowrap text-end font-bold text-zinc-950">{doc.docNo}</p>
       </div>
     );
   }
   return (
-    <div className="border-b border-zinc-300 pb-3">
-      <div className="flex items-end justify-between gap-6">
-        <div className="flex min-w-0 items-center gap-5">
-          {/* mt: level with the title and the channel, not with the red bar above them (14px). */}
-          {/* eslint-disable-next-line @next/next/no-img-element -- the PDF engine photographs the original file, not a resized copy */}
-          <img src={sultanLogo.src} alt="Sultan Nargile" width={sultanLogo.width} height={sultanLogo.height} className="mt-3.5 h-auto w-[208px] shrink-0" />
-          <div className="min-w-0">
-            <span className="mb-2.5 block h-[4px] w-9" style={{ background: CARMINE }} />
-            <p className="whitespace-nowrap text-[34px] font-bold leading-none tracking-[-0.025em] text-zinc-950">Tedarik Listesi</p>
-            <p className="mt-2 text-[24px] font-semibold leading-tight [overflow-wrap:anywhere]" style={{ color: CARMINE }}>{doc.channel}</p>
-          </div>
-        </div>
-        <div className="shrink-0 whitespace-nowrap pe-[2.5mm] text-end">
-          <p className="text-[13px] font-medium text-zinc-600">Belge No</p>
-          <p className="font-mono text-[19px] font-bold leading-tight text-zinc-950">{doc.docNo}</p>
-          <p className="mt-1.5 text-[13px] font-medium text-zinc-600">Tarih / Saat</p>
-          <p className="text-[17px] font-semibold leading-tight tabular-nums text-zinc-950">{supplyDateTime(doc.at)} (TSİ)</p>
-        </div>
+    <div>
+      {/* Two columns, two lines: the logo over the title, the number over the date. The right one is as wide as there
+          is room: the snapshot can set a line slightly wider, and a box that fits the text would cut it. */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-5 whitespace-nowrap border-b border-zinc-300 pb-4 leading-none text-zinc-950">
+        {/* eslint-disable-next-line @next/next/no-img-element -- the PDF engine photographs the original file, not a resized copy */}
+        <img src={sultanLogo.src} alt="Sultan Nargile" width={sultanLogo.width} height={sultanLogo.height} className="h-auto w-[262px]" />
+        <p className="self-center text-end text-[17px] font-medium text-zinc-600">Belge No: <b className="font-bold text-zinc-950">{doc.docNo}</b></p>
+        <p className="self-baseline text-[34px] font-bold tracking-[-0.025em]">Tedarik Listesi</p>
+        <p className="self-baseline text-end text-[17px] font-medium tabular-nums text-zinc-600">Tarih: <b className="font-bold text-zinc-950">{supplyDateTime(doc.at)} (TSİ)</b></p>
       </div>
       {doc.note && (
-        <p className="mt-3 rounded-lg border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-[18px] leading-snug text-zinc-950 [overflow-wrap:anywhere]">
+        <p className="mt-4 rounded-lg border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-[18px] leading-snug text-zinc-950 [overflow-wrap:anywhere]">
           <b>Not:</b> {doc.note}
         </p>
       )}
@@ -53,15 +44,15 @@ function Header({ doc, first }: { doc: SupplyDoc; first: boolean }) {
 
 const Footer = ({ doc, page, pages }: { doc: SupplyDoc; page: number; pages: number }) => (
   <div className="flex shrink-0 justify-between pt-2 text-[13px] font-medium text-zinc-600">
-    <span>{doc.docNo} · {doc.channel}</span>
-    <span className="pe-[2.5mm] tabular-nums">Sayfa {page} / {pages}</span>
+    <span>{doc.docNo}</span>
+    <span className="flex-1 text-end tabular-nums">Sayfa {page} / {pages}</span>
   </div>
 );
 
 /** The brand's name and the column heads. */
 const Head = ({ brand, continued, notes }: { brand: string; continued: boolean; notes: boolean }) => (
   <div className="pt-4">
-    <p className="pb-1.5 text-[22px] font-extrabold leading-tight" style={{ color: CARMINE }}>
+    <p className="pb-1.5 text-[26px] font-extrabold leading-tight" style={{ color: CARMINE }}>
       {brand}{continued && <span className="ml-2 text-[14px] font-semibold text-zinc-500">(devam)</span>}
     </p>
     <div className={`${ROW} border-y-2 border-zinc-800 bg-zinc-100 py-1.5 text-[14px] font-bold leading-tight text-zinc-900`} style={columns(notes)}>

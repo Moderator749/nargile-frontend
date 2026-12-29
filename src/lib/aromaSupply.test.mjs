@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  addToShort, badBoxes, contentDoc, copyBoxes, docGroups, EMPTY_CONTENT, fromItems, isChanged, isPicked, isShort, isUnsaved, matchesSupplyFilter,
-  moneyWord, orderDoc, paginateSupply, parseBoxes, readBackup, sumBoxes, supplyAromas, supplyDate, supplyDateTime, supplyFileTitle,
-  supplyProblem, toItems, undo, whatsAppText, withBoxes, withNote,
+  addToShort, badBoxes, choiceAfter, contentDoc, copyBoxes, docGroups, draftOf, EMPTY_CONTENT, fromItems, isChanged, isPicked, isShort, isUnsaved,
+  matchesSupplyFilter, mergeLists, moneyWord, orderDoc, paginateSupply, parseBoxes, readBackup, rowsWhere, scopeOf, sentAs, sentBrands, sumBoxes,
+  supplyAromas, supplyDate, supplyDateTime, supplyFileTitle, supplyProblem, toItems, undo, whatsAppText, withBoxes, withNote,
 } from "./aromaSupply.ts";
 
 const grid = (bhs, esn) => ({
@@ -55,7 +55,7 @@ test("only rows with a box are stored; an emptied row is gone", () => {
   assert.deepEqual(withNote(rows, 3, ""), { 2: rows[2] });
 });
 
-test("stored lists come back, without aromas that left the channel", () => {
+test("stored lists come back, without aromas deleted since", () => {
   const items = [
     { aroma_id: 1, boxes_25g: 1, boxes_50g: 0, boxes_250g: 2, row_note: "acele" },
     { aroma_id: null, boxes_25g: 5, boxes_50g: 0, boxes_250g: 0, row_note: "" },
@@ -84,6 +84,76 @@ test("an emptied list is unsaved only while a stored draft still holds something
   assert.equal(isUnsaved({ content: list, saved: EMPTY_CONTENT, base: null }), true);
   assert.equal(isUnsaved({ content: { note: "Cuma", rows: {} }, saved: EMPTY_CONTENT, base: null }), true);
   assert.equal(isUnsaved({ content: list, saved: list, base: null }), false);
+});
+
+// ── the brands of the one list ───────────────────────────────────────────────
+
+// Aromas 1–3 are Adalya's (1), 4–5 Daim Dark's (9), 6 is Falcon's (7).
+const BRAND_OF = new Map([[1, 1], [2, 1], [3, 1], [4, 9], [5, 9], [6, 7]]);
+const [ADALYA, FALCON, DARK] = [1, 7, 9];
+const out = (docNo, rows, note = "") => ({ docNo, rows, note });
+
+test("a brand has gone out while its boxes are the ones in its document, and is then no part of the draft", () => {
+  const all = fill([1, 25, 5], [2, 50, 1], [4, 25, 2], [6, 250, 3]);
+  const sent = { [ADALYA]: out("TDR-1", fill([1, 25, 5], [2, 50, 1])), [DARK]: out("TDR-1", fill([4, 25, 2])) };
+  assert.deepEqual([...sentBrands(all, sent, BRAND_OF)], [ADALYA, DARK]);
+  assert.deepEqual(draftOf({ note: "Cuma", rows: all }, sent, BRAND_OF), { note: "Cuma", rows: fill([6, 250, 3]) });
+  // One box more, a row note, a wrong entry or an emptied brand: it is on the list again (emptied: with nothing).
+  for (const rows of [withBoxes(all, 1, 25, 6), withBoxes(all, 3, 25, 1), withNote(all, 1, "acele"), withBoxes(all, 3, 25, "2,5"), rowsWhere(all, BRAND_OF, (b) => b !== ADALYA)]) {
+    assert.deepEqual([...sentBrands(rows, sent, BRAND_OF)], [DARK]);
+    assert.deepEqual(draftOf({ note: "", rows }, sent, BRAND_OF).rows, rowsWhere(rows, BRAND_OF, (b) => b !== DARK));
+  }
+  assert.deepEqual([...sentBrands(withNote(all, 3, "koli yok"), sent, BRAND_OF)], [ADALYA, DARK]);       // a note without boxes is not printed
+  const content = { note: "", rows: all };
+  assert.equal(draftOf(content, {}, BRAND_OF), content);
+});
+
+test("the document's number stands for exactly its own brands, unchanged", () => {
+  const content = { note: "Cuma ", rows: fill([1, 25, 5], [4, 25, 2], [6, 250, 3]) };
+  const sent = { [ADALYA]: out("TDR-1", fill([1, 25, 5]), "Cuma"), [DARK]: out("TDR-1", fill([4, 25, 2]), "Cuma"), [FALCON]: out("TDR-2", fill([6, 250, 3]), "Salı") };
+  assert.equal(sentAs([ADALYA, DARK], content, sent, BRAND_OF), "TDR-1");
+  assert.equal(sentAs([ADALYA], content, sent, BRAND_OF), null);                     // half of it would be another document
+  assert.equal(sentAs([ADALYA, DARK, FALCON], content, sent, BRAND_OF), null);
+  assert.equal(sentAs([FALCON], content, sent, BRAND_OF), null);                     // its note was another one
+  assert.equal(sentAs([ADALYA, DARK], { ...content, rows: withBoxes(content.rows, 1, 25, 6) }, sent, BRAND_OF), null);
+  assert.equal(sentAs([], content, sent, BRAND_OF), null);
+  assert.equal(sentAs([ADALYA], content, {}, BRAND_OF), null);
+});
+
+test("the PDF takes every brand with boxes that has not gone out, or the ones ticked", () => {
+  const none = new Set();
+  assert.deepEqual(scopeOf([1, 9, 7], none, null), [1, 9, 7]);
+  assert.deepEqual(scopeOf([1, 9, 7], new Set([1]), null), [9, 7]);
+  assert.deepEqual(scopeOf([1, 9], new Set([1, 9]), null), []);                      // nothing new: a second document only by ticking
+  assert.deepEqual(scopeOf([1, 9, 7], none, [7, 1]), [1, 7]);                        // menu order, whatever order they were ticked in
+  assert.deepEqual(scopeOf([1, 9, 7], none, []), []);                                // all ticks taken off
+  assert.deepEqual(scopeOf([1, 9], new Set([1]), [7]), [9]);                         // the ticked one was emptied
+});
+
+test("ticks after an edit", () => {
+  const was = fill([1, 25, 5], [4, 25, 2]);
+  const adalyaSent = { [ADALYA]: out("TDR-1", fill([1, 25, 5])) };
+  assert.equal(choiceAfter(null, was, fill([1, 25, 6]), {}, BRAND_OF), null);
+  assert.deepEqual(choiceAfter([ADALYA], was, withBoxes(was, 1, 25, 6), {}, BRAND_OF), [ADALYA]);
+  assert.deepEqual(choiceAfter([ADALYA], was, withBoxes(was, 6, 25, 1), {}, BRAND_OF), [ADALYA, FALCON]);    // new boxes are never forgotten
+  assert.deepEqual(choiceAfter([ADALYA], was, withBoxes(was, 4, 25, 3), {}, BRAND_OF), [ADALYA]);            // left out on purpose: stays out
+  assert.equal(choiceAfter([ADALYA], was, withBoxes(was, 4, 25, 3), adalyaSent, BRAND_OF), null);            // its document is made: on to the rest
+  assert.deepEqual(choiceAfter([ADALYA], was, withBoxes(was, 1, 25, 6), adalyaSent, BRAND_OF), [ADALYA]);    // that document put right
+  assert.deepEqual(choiceAfter([], was, withBoxes(was, 6, 25, 1), {}, BRAND_OF), [FALCON]);
+});
+
+test("two people, one draft: brands changed here stay, the others come from there", () => {
+  const saved = { note: "Cuma", rows: fill([1, 25, 5], [4, 25, 2]) };
+  const mine = { note: "Cuma", rows: fill([1, 25, 6], [4, 25, 2]) };                  // here: Adalya 5 → 6
+  const theirs = { note: "Salı", rows: fill([1, 25, 9], [5, 25, 1], [6, 250, 3]) };   // there: everything
+  assert.deepEqual(mergeLists(mine, saved, theirs, {}, BRAND_OF), { note: "Salı", rows: fill([1, 25, 6], [5, 25, 1], [6, 250, 3]) });
+  assert.equal(mergeLists({ ...mine, note: "Pazar" }, saved, theirs, {}, BRAND_OF).note, "Pazar");
+  assert.deepEqual(mergeLists({ note: "Cuma", rows: fill([4, 25, 2]) }, saved, theirs, {}, BRAND_OF).rows, fill([5, 25, 1], [6, 250, 3]));      // emptied here
+  // Gone out from here: it stays on screen, unless a new list has been begun for it there.
+  const sent = { [ADALYA]: out("TDR-1", fill([1, 25, 5])) };
+  const after = { note: "", rows: fill([4, 25, 2]) };
+  assert.deepEqual(mergeLists(saved, after, { note: "", rows: fill([4, 25, 7]) }, sent, BRAND_OF).rows, fill([1, 25, 5], [4, 25, 7]));
+  assert.deepEqual(mergeLists(saved, after, { note: "", rows: fill([2, 50, 1]) }, sent, BRAND_OF).rows, fill([2, 50, 1]));
 });
 
 // ── stock: filters and "Eksiklere +1 Koli" ───────────────────────────────────
@@ -133,7 +203,7 @@ test("undo puts back what the action changed and keeps what was typed since", ()
 // ── documents ────────────────────────────────────────────────────────────────
 
 const ORDER = {
-  id: 5, doc_no: "TDR-20261228-01", status: "finalized", channel_id: 2, channel_name: "Daim & Revoshi", note: "Perşembe sabah",
+  id: 5, doc_no: "TDR-20261228-01", status: "finalized", note: "Perşembe sabah",
   created_at: 1, updated_at: Date.UTC(2026, 11, 28, 19, 41, 5) / 1000,
   items: [
     { aroma_id: 7, brand: "Daim", code: "DA 01", name: "Çift elma", boxes_25g: 2, boxes_50g: 0, boxes_250g: 0, row_note: "" },
@@ -141,18 +211,18 @@ const ORDER = {
     { aroma_id: null, brand: "Revoshi", code: "RVS 05", name: "Mango", boxes_25g: 0, boxes_50g: 0, boxes_250g: 4, row_note: "" }],
 };
 
-test("WhatsApp text: channel, date, brands, picked aromas, total", () => {
+test("WhatsApp text: date, brands, picked aromas, total; the brand only over its own aromas", () => {
   const content = { note: "", rows: fill([1, 50, 3], [1, 250, 1], [3, 25, 2]) };
-  const doc = contentDoc("Adalya", content, AROMAS.filter((a) => a.brand_id === 1), brandName, Date.UTC(2026, 11, 28, 21, 30));
+  const doc = contentDoc(content, AROMAS.filter((a) => a.brand_id === 1), brandName, Date.UTC(2026, 11, 28, 21, 30));
   assert.equal(whatsAppText(doc), [
-    "*Adalya — Tedarik Listesi*", "29.12.2026", "",                 // 00:30 on the 29th in Turkey
+    "*Tedarik Listesi*", "29.12.2026", "",                 // 00:30 on the 29th in Turkey
     "*Adalya*", "Love 66 — 50GR: 3 koli, 250GR: 1 koli", "İzmir Romantik — 25GR: 2 koli", "",
     "*Toplam: 6 koli* (25GR: 2 · 50GR: 3 · 250GR: 1)"].join("\n"));
 });
 
 test("WhatsApp text: notes only where there are any", () => {
   assert.equal(whatsAppText(orderDoc(ORDER)), [
-    "*Daim & Revoshi — Tedarik Listesi*", "28.12.2026", "Not: Perşembe sabah", "",
+    "*Tedarik Listesi*", "28.12.2026", "Not: Perşembe sabah", "",
     "*Daim*", "Çift elma — 25GR: 2 koli", "Nane — 50GR: 1 koli, 250GR: 1 koli (kapalı koli)", "",
     "*Revoshi*", "Mango — 250GR: 4 koli", "",
     "*Toplam: 8 koli* (25GR: 2 · 50GR: 1 · 250GR: 5)"].join("\n"));
@@ -165,7 +235,11 @@ test("document: brand groups with totals, Turkish time, file name", () => {
   assert.equal(supplyDateTime(doc.at), "28.12.2026 22:41");
   assert.equal(supplyDate(Date.UTC(2026, 11, 28, 20, 59, 59)), "28.12.2026");
   assert.equal(supplyDate(Date.UTC(2026, 11, 28, 21, 0, 0)), "29.12.2026");
-  assert.equal(supplyFileTitle(doc), "Tedarik Listesi - Daim & Revoshi - TDR-20261228-01");
+  assert.equal(supplyFileTitle(doc), "Tedarik Listesi - Daim, Revoshi - TDR-20261228-01");
+  const of = (...brands) => supplyFileTitle({ ...doc, rows: brands.map((brand) => ({ ...doc.rows[0], brand })) });
+  assert.equal(of("Adalya"), "Tedarik Listesi - Adalya - TDR-20261228-01");
+  assert.equal(of("Adalya", "Daim", "Daim Dark"), "Tedarik Listesi - Adalya, Daim, Daim Dark - TDR-20261228-01");
+  assert.equal(of("Adalya", "Daim", "Daim Dark", "Revoshi"), "Tedarik Listesi - 4 marka - TDR-20261228-01");
 });
 
 // ── no price, anywhere ───────────────────────────────────────────────────────
@@ -176,7 +250,7 @@ test("no price gets past the door: not into an aroma, a document or the WhatsApp
   assert.match(JSON.stringify(CATALOG), LEAK);                      // the catalogue does carry them
   assert.doesNotMatch(JSON.stringify(AROMAS), LEAK);
   const content = { note: "Perşembe", rows: addToShort({}, AROMAS).rows };
-  const doc = contentDoc("Adalya", content, AROMAS, brandName, 0);
+  const doc = contentDoc(content, AROMAS, brandName, 0);
   assert.equal(doc.rows.length, 4);
   assert.doesNotMatch(JSON.stringify(doc), LEAK);
   assert.doesNotMatch(whatsAppText(doc), LEAK);
@@ -242,11 +316,11 @@ test("no page overflows, no row is lost or doubled, no heading is left alone", (
 
 // ── safety copy ──────────────────────────────────────────────────────────────
 
-test("the unsaved lists survive a reload; a damaged copy is ignored", () => {
+test("the unsaved list survives a reload, with the draft it was made from; a damaged copy is ignored", () => {
   const content = { note: "Perşembe", rows: withNote(fill([1, 25, 4], [2, 50, "2,5"]), 1, "acele") };
-  assert.deepEqual(readBackup(JSON.stringify({ 2: { content, base: 17 }, 3: { content: EMPTY_CONTENT, base: null } })),
-    { 2: { content, base: 17 }, 3: { content: EMPTY_CONTENT, base: null } });
-  for (const raw of [null, "", "{", "7", "[]", '{"2":null}', '{"2":{}}', '{"2":{"content":{"note":5,"rows":{}}}}']) assert.deepEqual(readBackup(raw), {});
-  assert.deepEqual(readBackup('{"2":{"content":{"note":"","rows":{"1":null,"4":{"boxes":{"25":-3}}}}}}'),
-    { 2: { content: { note: "", rows: fill([4, 25, "-3"]) }, base: null } });
+  const saved = { note: "", rows: fill([1, 25, 3]) };
+  for (const copy of [{ content, saved, base: 17 }, { content, saved: EMPTY_CONTENT, base: null }]) assert.deepEqual(readBackup(JSON.stringify(copy)), copy);
+  for (const raw of [null, "", "{", "7", "[]", "{}", '{"content":null}', '{"content":{"note":5,"rows":{}}}', '{"2":{"content":{"note":"","rows":{}}}}']) assert.equal(readBackup(raw), null);
+  assert.deepEqual(readBackup('{"content":{"note":"","rows":{"1":null,"4":{"boxes":{"25":-3}}}}}'),
+    { content: { note: "", rows: fill([4, 25, "-3"]) }, saved: EMPTY_CONTENT, base: null });
 });

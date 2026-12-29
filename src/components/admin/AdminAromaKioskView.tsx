@@ -433,7 +433,7 @@ export function AdminAromaKioskView() {
 
       {saved && supplyOpened && (
         <div hidden={view !== "supply"}>
-          <SupplyPanel ref={supply} catalog={saved} logos={logos} onUnsaved={setSupplyUnsaved}
+          <SupplyPanel ref={supply} catalog={saved} onUnsaved={setSupplyUnsaved}
             note={changes > 0 ? (
               <p role="status" className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                 Stok ipuçları kayıtlı stoğu gösterir; “Stok &amp; Fiyat Düzenle” sekmesindeki {changes} kaydedilmemiş değişikliğiniz henüz içinde değil.
@@ -669,7 +669,7 @@ export function AdminAromaKioskView() {
               onClick={() => {
                 const to = leaveTo;
                 discard();
-                supply.current?.discardAll();
+                supply.current?.discard();
                 dirtyRef.current = false;
                 setLeaveTo(null);
                 if (to) router.push(to);
@@ -681,7 +681,7 @@ export function AdminAromaKioskView() {
               onClick={async () => {
                 const to = leaveTo;
                 if (!(await saveDraft())) return;
-                if (supply.current && !(await supply.current.saveAll())) {
+                if (supply.current && !(await supply.current.save())) {
                   setView("supply");                 // it says there what is in the way
                   return setLeaveTo(null);
                 }

@@ -40,7 +40,7 @@ function BoxInput({ value, label, onChange, onNoteKey }: {
             onNoteKey();
           }
         }}
-        className={`w-full min-w-0 scroll-mt-[calc(var(--header-height)+4rem)] scroll-mb-48 bg-transparent text-center text-base font-bold tabular-nums outline-none placeholder:font-normal placeholder:text-slate-400 dark:placeholder:text-zinc-600 ${
+        className={`w-full min-w-0 scroll-mt-[calc(var(--header-height)+4rem)] scroll-mb-72 xl:scroll-mb-48 bg-transparent text-center text-base font-bold tabular-nums outline-none placeholder:font-normal placeholder:text-slate-400 dark:placeholder:text-zinc-600 ${
           bad ? "text-red-700 dark:text-red-300" : "text-slate-900 dark:text-white"}`} />
       <button type="button" tabIndex={-1} aria-label={`${label} bir koli artır`} className={step}
         disabled={bad || value >= MAX_BOXES} onClick={() => !bad && onChange(value + 1)}>
@@ -129,7 +129,7 @@ export const SupplyRow = memo(function SupplyRow({ aroma, row, branches, onBoxes
               e.preventDefault();
               focusNextBox(e.currentTarget);
             }}
-            className={`h-9 w-full scroll-mb-48 rounded-lg border bg-white px-3 text-sm dark:bg-zinc-900 ${money ? "border-red-500" : "border-slate-300 dark:border-white/15"}`} />
+            className={`h-9 w-full scroll-mb-72 xl:scroll-mb-48 rounded-lg border bg-white px-3 text-sm dark:bg-zinc-900 ${money ? "border-red-500" : "border-slate-300 dark:border-white/15"}`} />
           {money && <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">“{money}” yazılamaz: tedarik listesinde fiyat, tutar, KDV ve TL yer almaz.</p>}
           {!money && row.note && !picked && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">Koli girilmediği için bu satır listeye girmez.</p>}
         </div>
