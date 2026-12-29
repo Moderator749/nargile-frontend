@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { badgeText, isInternalLink, savingPercent } from "./notificationDisplay.ts";
+import { badgeText, ctaText, isInternalLink, notificationHref, savingPercent } from "./notificationDisplay.ts";
 
 test("the badge hides at zero and caps at 99+", () => {
   assert.equal(badgeText(0), null);
@@ -26,6 +26,23 @@ test("only site paths are followed in place", () => {
   assert.equal(isInternalLink("//evil.example"), false);
   assert.equal(isInternalLink("https://example.com"), false);
   assert.equal(isInternalLink(null), false);
+});
+
+test("a product's notification leads straight to its page", () => {
+  assert.equal(notificationHref("/product/moon-killer-lule-11.5-cm"), "/moon-killer-lule-11.5-cm");
+  assert.equal(notificationHref("/product/kozluk?renk=2#yorumlar"), "/kozluk?renk=2#yorumlar");
+  // An id is looked up by the server; everything else is where it says.
+  const byId = "/product/0b7f3a52-9d1c-4e55-8a37-5f0c2d9e1b64";
+  assert.equal(notificationHref(byId), byId);
+  for (const url of ["/product", "/product/", "/products/x", "/kozlukler", "/bilgi/product/x"]) assert.equal(notificationHref(url), url);
+});
+
+test("the button speaks the reader's language, unless the shop typed its own words", () => {
+  const en = { productCta: "Go to product", defaultCta: "View" };
+  assert.equal(ctaText("Ürüne Git", en), "Go to product");
+  assert.equal(ctaText("İncele", en), "View");
+  assert.equal(ctaText(null, en), "View");
+  assert.equal(ctaText("Fırsatı İncele", en), "Fırsatı İncele");
 });
 
 test("a typed lira amount reads the Turkish way", async () => {

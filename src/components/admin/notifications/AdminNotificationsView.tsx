@@ -8,6 +8,7 @@ import { CATEGORY_LABEL, CATEGORY_TONE, SOURCE_LABEL, STATUS_LABEL, groupLabel }
 import { NotificationForm } from "@/components/admin/notifications/NotificationForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { Switch } from "@/components/ui/Switch";
 import { getApiErrorMessage } from "@/lib/errors";
 import { formatDateParts, formatMoney } from "@/lib/format";
 import { savingPercent } from "@/lib/notificationDisplay";
@@ -134,7 +135,7 @@ export function AdminNotificationsView() {
     <>
       <AdminPageHeader
         title="Bildirimler"
-        description="Giriş yapmış müşterilere site içi bildirim: elle hedefli gönderim ve fiyat düşüşü / tekrar stok için otomatik taslaklar."
+        description="Giriş yapmış müşterilere site içi bildirim: elle hedefli gönderim ve yeni ürün / fiyat düşüşü / tekrar stok için otomatik taslaklar."
       />
 
       <div role="tablist" aria-label="Bildirim bölümleri" className="mb-5 flex gap-1 overflow-x-auto [scrollbar-width:none]">
@@ -267,7 +268,7 @@ function PendingQueue({
       <div className={`${panelClass} px-6 py-14 text-center`}>
         <Inbox className="mx-auto h-8 w-8 text-slate-300 dark:text-zinc-600" aria-hidden />
         <p className="mt-3 text-sm text-slate-500 dark:text-zinc-400">
-          Onay bekleyen otomatik bildirim yok. Fiyatı eşiğin üzerinde düşen ya da stoğu 0’dan dönen ürünler buraya taslak olarak düşer.
+          Onay bekleyen otomatik bildirim yok. Vitrine ilk kez çıkan, fiyatı eşiğin üzerinde düşen ya da stoğu 0’dan dönen ürünler buraya taslak olarak düşer.
         </p>
       </div>
     );
@@ -597,17 +598,22 @@ function History({
 
 function AutoSettingsPanel({ onError, onDone }: { onError: (m: string | null) => void; onDone: (m: string) => void }) {
   const [settings, setSettings] = useState<NotificationAutoSettings | null>(null);
+  // As the server has them: what differs is not saved yet.
+  const [saved, setSaved] = useState<NotificationAutoSettings | null>(null);
   const [pct, setPct] = useState("");
   const [saving, setSaving] = useState(false);
   const [scanning, setScanning] = useState(false);
 
+  function take(s: NotificationAutoSettings) {
+    setSettings(s);
+    setSaved(s);
+    setPct(String(Number(s.min_drop_pct)));
+  }
+
   useEffect(() => {
     const controller = new AbortController();
     adminNotificationSettings(controller.signal)
-      .then((s) => {
-        setSettings(s);
-        setPct(String(Number(s.min_drop_pct)));
-      })
+      .then(take)
       .catch((err) => !controller.signal.aborted && onError(getApiErrorMessage(err, "Ayarlar yüklenemedi.")));
     return () => controller.abort();
   }, [onError]);
@@ -621,9 +627,7 @@ function AutoSettingsPanel({ onError, onDone }: { onError: (m: string | null) =>
     }
     setSaving(true);
     try {
-      const saved = await adminSaveNotificationSettings({ mode: settings.mode, min_drop_pct: String(value) });
-      setSettings(saved);
-      setPct(String(Number(saved.min_drop_pct)));
+      take(await adminSaveNotificationSettings({ ...settings, min_drop_pct: String(value) }));
       onDone("Otomatik bildirim ayarları kaydedildi.");
     } catch (err) {
       onError(getApiErrorMessage(err, "Ayarlar kaydedilemedi."));
@@ -650,23 +654,50 @@ function AutoSettingsPanel({ onError, onDone }: { onError: (m: string | null) =>
     }
   }
 
+  const unsaved =
+    !!settings &&
+    !!saved &&
+    (settings.mode !== saved.mode ||
+      settings.new_products !== saved.new_products ||
+      Number(pct.replace(",", ".")) !== Number(saved.min_drop_pct));
+
   return (
     <section className={`${panelClass} p-4 sm:p-6`} aria-labelledby="auto-settings">
       <h2 id="auto-settings" className="text-lg font-semibold">Otomatik bildirim ayarları</h2>
       <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">
-        Her 5 dakikada bir: bir grubun fiyatı eşiğin üzerinde düşerse “Fiyat Düştü”, stoğu 0’dan dönerse “Tekrar Stokta”. Zamlar hiçbir zaman bildirilmez; aynı ürün için 24 saatte en fazla bir otomatik bildirim; tek seferde 25’ten fazla değişiklik (toplu fiyat güncellemesi) her zaman onay kuyruğuna düşer.
+        Her 5 dakikada bir bütün kategoriler taranır: vitrine ilk kez çıkan ürün için “Yeni Ürün”, bir grubun fiyatı eşiğin üzerinde düşerse “Fiyat Düştü”, stoğu 0’dan dönerse “Tekrar Stokta”. Zamlar hiçbir zaman bildirilmez; aynı ürün için 24 saatte en fazla bir otomatik bildirim; tek seferde 25’ten fazla değişiklik (toplu fiyat güncellemesi) her zaman onay kuyruğuna düşer.
       </p>
       {!settings ? (
         <div className="mt-4 h-24 animate-pulse rounded-xl bg-slate-100 dark:bg-white/5" aria-busy />
       ) : (
         <div className="mt-5 grid gap-6 md:grid-cols-[minmax(0,1fr)_14rem]">
+          <div className="flex items-start justify-between gap-4 rounded-xl border border-slate-200 p-4 md:col-span-2 dark:border-white/10">
+            <div className="min-w-0">
+              <p id="auto-new" className="text-sm font-semibold">Yeni ürün bildirimi</p>
+              <p id="auto-new-hint" className="mt-1 text-xs leading-5 text-slate-500 dark:text-zinc-400">
+                Vitrine ilk kez çıkan ürün; yayında, fiyatlı ve stokta olunca “Onay Bekleyenler”e tek taslak düşer. Mod ne olursa olsun, siz onaylamadan yayınlanmaz.
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2.5">
+              <span className="w-11 text-end text-xs font-semibold text-slate-600 dark:text-zinc-300" aria-hidden>
+                {settings.new_products ? "Açık" : "Kapalı"}
+              </span>
+              <Switch
+                checked={settings.new_products}
+                onChange={(new_products) => setSettings({ ...settings, new_products })}
+                labelledBy="auto-new"
+                describedBy="auto-new-hint"
+                tone="success"
+              />
+            </div>
+          </div>
           <fieldset>
             <legend className="text-sm font-medium text-slate-700 dark:text-zinc-300">Otomatik bildirim modu</legend>
             <div className="mt-2 space-y-2">
               {(
                 [
                   ["queue", "Onay kuyruğuna düşür (Önerilen)", "Taslak olarak “Onay Bekleyenler”e gelir; siz onaylayınca yayınlanır."],
-                  ["publish", "Anında yayınla", "Müşterilere hemen gösterilir."],
+                  ["publish", "Anında yayınla", "Müşterilere hemen gösterilir. “Yeni Ürün” taslakları yine onayınızı bekler."],
                 ] as const
               ).map(([value, label, hint]) => (
                 <label
@@ -701,13 +732,16 @@ function AutoSettingsPanel({ onError, onDone }: { onError: (m: string | null) =>
             />
             <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">Varsayılan %5.</p>
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row md:col-span-2">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center md:col-span-2">
             <Button type="button" onClick={save} loading={saving} className="sm:w-auto! sm:px-6">
               Ayarları kaydet
             </Button>
             <Button type="button" variant="secondary" onClick={scan} loading={scanning} className="sm:w-auto! sm:px-6">
               <RefreshCw className="h-4 w-4" aria-hidden /> Şimdi tara
             </Button>
+            <p className="min-h-5 text-xs font-medium text-amber-700 dark:text-amber-300" aria-live="polite">
+              {unsaved && "Kaydedilmemiş değişiklik var."}
+            </p>
           </div>
         </div>
       )}

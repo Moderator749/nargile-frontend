@@ -2,10 +2,10 @@ import { api } from "@/lib/api";
 
 /** "Bildirimler": what a signed-in customer reads, and what the panel writes. */
 
-export type NotificationCategory = "price_drop" | "back_in_stock" | "vip_offer" | "announcement";
+export type NotificationCategory = "price_drop" | "back_in_stock" | "new_product" | "vip_offer" | "announcement";
 export type NotificationGroup = "ALL" | "RETAIL" | "CAFE" | "WHOLESALE" | "DEALER";
 export type NotificationStatus = "draft" | "published" | "archived";
-export type NotificationSource = "manual" | "auto_price_drop" | "auto_back_in_stock";
+export type NotificationSource = "manual" | "auto_price_drop" | "auto_back_in_stock" | "auto_new_product";
 
 export interface CustomerNotification {
   id: number;
@@ -54,6 +54,8 @@ export interface NotificationWrite {
 export interface NotificationAutoSettings {
   mode: "queue" | "publish";
   min_drop_pct: string;
+  /** "Yeni ürün bildirimi" on or off; its drafts wait for approval in either mode. */
+  new_products: boolean;
 }
 
 export type AdminNotificationView = "pending" | "published" | "drafts" | "archived" | "all";

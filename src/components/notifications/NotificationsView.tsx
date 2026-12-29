@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import axios from "axios";
-import { ArrowRight, Bell, BellRing, CheckCheck, ChevronLeft, Megaphone, PackageCheck, Sparkles, TrendingDown, type LucideIcon } from "lucide-react";
+import { ArrowRight, Bell, BellRing, CheckCheck, ChevronLeft, Megaphone, PackageCheck, PackagePlus, Sparkles, TrendingDown, type LucideIcon } from "lucide-react";
 
 import Link from "@/components/i18n/Link";
 import { useLocale, useMessages } from "@/components/i18n/LocaleProvider";
@@ -11,7 +11,7 @@ import { getApiErrorMessage } from "@/lib/errors";
 import { formatDate, formatMoney } from "@/lib/format";
 import { INTL_LOCALE } from "@/lib/i18n/messages";
 import { notificationsMessages } from "@/lib/i18n/messages/notifications";
-import { isInternalLink, savingPercent } from "@/lib/notificationDisplay";
+import { ctaText, isInternalLink, notificationHref, savingPercent } from "@/lib/notificationDisplay";
 import {
   fetchMyNotifications,
   markAllNotificationsRead,
@@ -33,6 +33,9 @@ const KIND: Record<NotificationCategory, { icon: LucideIcon; tone: string }> = {
     icon: PackageCheck,
     tone: "bg-sky-50 text-sky-700 ring-sky-600/20 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-400/30",
   },
+  // The one filled badge, and not in red: the card's button, stripe and
+  // "Okunmadı" already are, and a new arrival has to stand out from them.
+  new_product: { icon: PackagePlus, tone: "bg-violet-600 text-white ring-violet-600" },
   vip_offer: {
     icon: Sparkles,
     tone: "bg-amber-50 text-amber-800 ring-amber-600/25 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/30",
@@ -208,7 +211,7 @@ export function NotificationCard({
   const kind = KIND[n.category] ?? KIND.announcement;
   const Icon = kind.icon;
   const pct = savingPercent(n.old_price, n.new_price);
-  const cta = n.cta_url ? n.cta_label || m.defaultCta : null;
+  const cta = n.cta_url ? ctaText(n.cta_label, m) : null;
 
   const body = (
     <article
@@ -238,10 +241,11 @@ export function NotificationCard({
         )}
       </div>
 
+      {/* The shop's own words: <bdi> keeps their full stop at the end on the Arabic page. */}
       <h2 className={`mt-3 ps-1 text-base leading-snug sm:text-lg ${unread ? "font-bold text-slate-900 dark:text-white" : "font-semibold text-slate-700 dark:text-zinc-200"}`}>
-        {n.title}
+        <bdi>{n.title}</bdi>
       </h2>
-      {n.body && <p className="mt-1.5 ps-1 text-sm leading-relaxed text-slate-600 dark:text-zinc-400">{n.body}</p>}
+      {n.body && <p className="mt-1.5 ps-1 text-sm leading-relaxed text-slate-600 dark:text-zinc-400"><bdi>{n.body}</bdi></p>}
 
       {(pct !== null || cta) && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 ps-1">
@@ -272,7 +276,7 @@ export function NotificationCard({
   let wrapped: ReactNode;
   if (isInternalLink(n.cta_url)) {
     wrapped = (
-      <Link href={n.cta_url} onClick={onOpen} className={focus}>
+      <Link href={notificationHref(n.cta_url)} onClick={onOpen} className={focus}>
         {body}
       </Link>
     );
