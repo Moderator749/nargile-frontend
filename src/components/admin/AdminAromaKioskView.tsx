@@ -42,6 +42,7 @@ import { downloadLookbookPdf } from "@/lib/lookbookPdf";
 import { AromaPriceCatalog } from "@/components/admin/aromaCatalog/AromaPriceCatalog";
 import { TobaccoPriceRules } from "@/components/admin/aromaCatalog/TobaccoPriceRules";
 import type { RuleFigures } from "@/components/admin/aromaCatalog/tobaccoPricing";
+import { PriceListPanel } from "@/components/admin/aromaPriceList/PriceListPanel";
 import { type SupplyHandle, SupplyPanel } from "@/components/admin/aromaSupply/SupplyPanel";
 
 const MENU_URL = "https://menu.sultannargile.com/";
@@ -124,7 +125,7 @@ export function AdminAromaKioskView() {
   const [bulkSize, setBulkSize] = useState<number | null>(null);
   const [priceScope, setPriceScope] = useState<PriceScope>("both");
   const [bpBrand, setBpBrand] = useState<number | "">("");
-  const [view, setView] = useState<"stock" | "catalog" | "supply">("stock");
+  const [view, setView] = useState<"stock" | "catalog" | "prices" | "supply">("stock");
   const [logos, setLogos] = useState<Record<number, string>>({});
   const [bpVals, setBpVals] = useState<Record<string, string>>({});
 
@@ -144,6 +145,16 @@ export function AdminAromaKioskView() {
     load(controller.signal);
     return () => controller.abort();
   }, [load]);
+
+  /** The saved catalogue read again, for the Fiyat Listesi. */
+  const saves = useRef(0);
+  const refresh = useCallback(async () => {
+    const before = saves.current;
+    const next = await adminKioskCatalog();
+    // Not over a save that went through meanwhile: this may have been read before it. Unchanged brands stay the same object, or their logos would load again.
+    if (before === saves.current) setData((now) => (now && JSON.stringify(now.brands) === JSON.stringify(next.brands) ? { ...next, brands: now.brands } : next));
+    return next;
+  }, []);
 
   // Closing / reloading the tab: the browser's own prompt.
   useEffect(() => {
@@ -304,6 +315,7 @@ export function AdminAromaKioskView() {
     setError(null);
     try {
       const r = await adminKioskBatch(toBatch(draft));
+      saves.current += 1;
       setData((d) => d && { ...d, rules: r.rule_list ?? d.rules,
         flavors: d.flavors.map((f) => (r.flavors[String(f.id)] ? { ...f, ...r.flavors[String(f.id)] } : f)) });
       setDraft(EMPTY_DRAFT);
@@ -378,8 +390,8 @@ export function AdminAromaKioskView() {
       )}
 
       {data && (
-        <div role="tablist" aria-label="Aroma Kiosk görünümü" className="mb-4 flex rounded-xl bg-slate-100 p-1 sm:inline-flex dark:bg-white/5">
-          {([["stock", "Stok & Fiyat"], ["catalog", "Fiyat Kataloğu"], ["supply", "Tedarik Listesi"]] as const).map(([k, label]) => (
+        <div role="tablist" aria-label="Aroma Kiosk görünümü" className="mb-4 grid grid-cols-2 rounded-xl bg-slate-100 p-1 sm:inline-flex dark:bg-white/5">
+          {([["stock", "Stok & Fiyat Düzenle"], ["catalog", "İçerik Listesi"], ["prices", "Fiyat Listesi"], ["supply", "Tedarik Listesi"]] as const).map(([k, label]) => (
             <button key={k} type="button" role="tab" aria-selected={view === k}
               onClick={() => {
                 setView(k);
@@ -396,6 +408,7 @@ export function AdminAromaKioskView() {
 
       {saved && view === "catalog" && (
         <AromaPriceCatalog
+          title="Aroma İçerik Listesi"
           brands={saved.brands.map((b) => ({ id: b.id, name: b.name, active: b.active, logoUrl: logos[b.id] ?? null }))}
           flavors={saved.flavors}
           branches={saved.branches}
@@ -403,10 +416,19 @@ export function AdminAromaKioskView() {
           downloadPdf={downloadLookbookPdf}
           note={changes > 0 ? (
             <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-              Katalog kayıtlı fiyat ve stoğu gösterir; {changes} kaydedilmemiş değişikliğiniz henüz içinde değil.
+              Liste kayıtlı fiyat ve stoğu gösterir; {changes} kaydedilmemiş değişikliğiniz henüz içinde değil.
             </p>
           ) : null}
         />
+      )}
+
+      {saved && (
+        <PriceListPanel open={view === "prices"} catalog={saved} saving={saving} onRefresh={refresh}
+          note={changes > 0 ? (
+            <p role="status" className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+              Liste kayıtlı fiyatları gösterir; {changes} kaydedilmemiş değişikliğiniz henüz içinde değil.
+            </p>
+          ) : null} />
       )}
 
       {saved && supplyOpened && (
@@ -414,7 +436,7 @@ export function AdminAromaKioskView() {
           <SupplyPanel ref={supply} catalog={saved} logos={logos} onUnsaved={setSupplyUnsaved}
             note={changes > 0 ? (
               <p role="status" className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                Stok ipuçları kayıtlı stoğu gösterir; “Stok &amp; Fiyat” sekmesindeki {changes} kaydedilmemiş değişikliğiniz henüz içinde değil.
+                Stok ipuçları kayıtlı stoğu gösterir; “Stok &amp; Fiyat Düzenle” sekmesindeki {changes} kaydedilmemiş değişikliğiniz henüz içinde değil.
               </p>
             ) : null} />
         </div>

@@ -2,7 +2,7 @@
 
 /*
  * Aroma Fiyat Kataloğu (yalnızca admin) — kiosk /yonetim › Katalog ve nargilemalzemesi.com/admin › Aroma Kiosk ›
- * Fiyat Kataloğu'nda birebir aynı dosya. B2B "Fiyat Kataloğu"nun dili: beyaz kâğıt, ince zinc çizgiler, tek
+ * İçerik Listesi'nde birebir aynı dosya. B2B "Fiyat Kataloğu"nun dili: beyaz kâğıt, ince zinc çizgiler, tek
  * kırmızı (carmine #991b1b) vurgu, A4 sayfalar (186 × 272 mm), "PDF İndir" ile tarayıcıda gerçek .pdf
  * (yazdırma penceresi yok). Marka kartları, şube, müşteri grubu (Perakende / Kafe / Toptan — Tütün Fiyat
  * Cetveli) ve stok anahtarı. Fiyat hücreleri seçili şubedeki stoğu renkle söyler: yeşil = stokta, kırmızı = yok.
@@ -11,8 +11,8 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
-  buildCatalog, CAT_TIERS, catalogBrands, catalogFileTitle, catalogTitle, catPrice, type CatBranch, type CatBrand,
-  type CatFlavor, type CatTier, paginate, tierName,
+  buildCatalog, CAT_TIERS, CATALOG_TITLE, catalogBrands, catalogFileTitle, catalogTitle, catPrice, type CatBranch,
+  type CatBrand, type CatFlavor, type CatTier, paginate, tierName,
 } from "./aromaCatalog";
 
 const CARMINE = "#991b1b";
@@ -40,7 +40,7 @@ const FileDown = ({ spin }: { spin?: boolean }) =>
     </svg>
   );
 
-export function AromaPriceCatalog({ brands, flavors, branches, sizes, downloadPdf, note }: {
+export function AromaPriceCatalog({ brands, flavors, branches, sizes, downloadPdf, note, title = CATALOG_TITLE }: {
   brands: CatBrand[];
   flavors: CatFlavor[];
   branches: CatBranch[];
@@ -48,6 +48,8 @@ export function AromaPriceCatalog({ brands, flavors, branches, sizes, downloadPd
   downloadPdf: DownloadPdf;
   /** Ör. "kaydedilmemiş değişiklik var" uyarısı. */
   note?: ReactNode;
+  /** Sayfa başlığında ve dosya adında. */
+  title?: string;
 }) {
   const choices = useMemo(() => catalogBrands(brands), [brands]);
   const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set(choices.map((b) => b.id)));
@@ -88,7 +90,7 @@ export function AromaPriceCatalog({ brands, flavors, branches, sizes, downloadPd
     setProgress({ done: 0, total: pages.length });
     try {
       await document.fonts?.ready;
-      await downloadPdf(sheet.current, `${catalogFileTitle(br, collection, date)}.pdf`, (done, total) => setProgress({ done, total }));
+      await downloadPdf(sheet.current, `${catalogFileTitle(br, collection, date, title)}.pdf`, (done, total) => setProgress({ done, total }));
     } catch {
       setError("PDF hazırlanamadı. Tekrar deneyin.");
     } finally {
@@ -202,7 +204,7 @@ export function AromaPriceCatalog({ brands, flavors, branches, sizes, downloadPd
 
       {pages.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-zinc-300 bg-white px-4 py-14 text-center text-sm text-zinc-500">
-          {picked.size === 0 ? "Kataloğa eklemek için en az bir marka seçin." : "Bu seçimle listelenecek aroma yok."}
+          {picked.size === 0 ? "Listeye eklemek için en az bir marka seçin." : "Bu seçimle listelenecek aroma yok."}
         </p>
       ) : (
         <div className="overflow-x-auto rounded-2xl bg-zinc-100 p-3 sm:p-6">
@@ -213,7 +215,7 @@ export function AromaPriceCatalog({ brands, flavors, branches, sizes, downloadPd
                 <header className="relative flex shrink-0 items-end justify-between gap-4 border-b border-zinc-200 pb-3">
                   <div className="shrink-0">
                     <span aria-hidden className="mb-2 block h-[3px] w-7" style={{ background: CARMINE }} />
-                    <h1 className="text-[31px] font-bold leading-none tracking-[-0.025em] text-zinc-950">Aroma Fiyat Listesi</h1>
+                    <h1 className="text-[31px] font-bold leading-none tracking-[-0.025em] text-zinc-950">{title}</h1>
                     <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.18em]" style={{ color: CARMINE }}>
                       {tierName(tier)} Fiyatları · KDV Dahil
                     </p>

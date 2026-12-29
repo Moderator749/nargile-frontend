@@ -42,6 +42,7 @@ test("catalogue: prices, title and file name", () => {
   assert.equal(catalogTitle(br, brands, [1, 2]), "Esenyurt (ESN) · Perakende · Tüm Markalar");
   assert.equal(catalogTitle(br, brands, [1], "CAFE"), "Esenyurt (ESN) · Kafe · Adalya");
   assert.equal(catalogFileTitle(br, "Esenyurt (ESN) · Kafe · Adalya", "15.12.2026"), "Aroma Fiyat Listesi - ESN - Kafe - Adalya - 15.12.2026");
+  assert.equal(catalogFileTitle(br, "Esenyurt (ESN) · Kafe · Adalya", "15.12.2026", "Aroma İçerik Listesi"), "Aroma İçerik Listesi - ESN - Kafe - Adalya - 15.12.2026");
 });
 
 test("catalogue: a Kafe / Toptan catalogue reads the tier prices, coloured by the branch's stock", () => {

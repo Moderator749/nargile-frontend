@@ -1,6 +1,6 @@
 /**
  * Aroma Fiyat Kataloğu — saf mantık (kiosk /yonetim › Katalog ve nargilemalzemesi.com/admin › Aroma Kiosk ›
- * Fiyat Kataloğu; iki repoda birebir aynı dosya). Yalnızca admin: müşteri kiosk ekranında yoktur.
+ * İçerik Listesi; iki repoda birebir aynı dosya). Yalnızca admin: müşteri kiosk ekranında yoktur.
  *
  * Seçilen markaların görünür aromaları, seçilen şubenin 25/50/250 GR fiyatlarıyla, marka başlıkları altında
  * A4 sayfalarına dizilir. Fiyatı girilmemiş gramaj "—". Müşteri grubu: Perakende (şubenin kiosk fiyatı) ya da
@@ -155,8 +155,11 @@ export function catalogTitle(branch: CatBranch | undefined, brands: CatBrand[], 
   return `${branch ? `${branch.name} (${branch.code})` : ""} · ${tierName(tier)} · ${which}`;
 }
 
+/** Belgenin adı; panel kendi sekmesine göre değiştirebilir. */
+export const CATALOG_TITLE = "Aroma Fiyat Listesi";
+
 /** "Aroma Fiyat Listesi - BHS - Kafe - Adalya, Daim - 15.12.2026" (uzantısız; dosya adına giremeyenler ayıklanır). */
-export function catalogFileTitle(branch: CatBranch | undefined, collection: string, date: string): string {
+export function catalogFileTitle(branch: CatBranch | undefined, collection: string, date: string, title = CATALOG_TITLE): string {
   const what = collection.split(" · ").slice(1).join(" - ");
-  return `Aroma Fiyat Listesi - ${branch?.code ?? ""} - ${what} - ${date}`.replace(/[\\/:*?"<>|]+/g, "-");
+  return `${title} - ${branch?.code ?? ""} - ${what} - ${date}`.replace(/[\\/:*?"<>|]+/g, "-");
 }
