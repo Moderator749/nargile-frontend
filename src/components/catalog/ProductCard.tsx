@@ -17,7 +17,7 @@ import { useNow } from "@/hooks/useNow";
 import { categoryCopy } from "@/lib/categories";
 import { cartLineFor } from "@/lib/cartLine";
 import { normalizeHex, readableInk } from "@/lib/color";
-import { formatCountdown, saleState } from "@/lib/flashSale";
+import { formatCountdown, saleState, whileStocksLast } from "@/lib/flashSale";
 import { listItem, trackListImpression, trackSelectItem } from "@/lib/gaEvents";
 import { catalogMessages } from "@/lib/i18n/messages/catalog";
 import { productHref, productImageAlt } from "@/lib/seo";
@@ -420,6 +420,14 @@ export function ProductCard({ product, category, isLoggedIn, publicPrices, price
               <span className="font-sans text-sm text-muted-foreground">{t.noPrice}</span>
             )}
           </div>
+          {/* A deal without a clock says how long it lasts. The line is held on
+              every Fırsat product's card, filled or not, so the viewer's own
+              prices (a firm has no deal price) never change the card's height. */}
+          {product.is_opportunity && (
+            <p className="mt-1 h-4 truncate text-[11px] leading-4 text-muted-foreground">
+              {whileStocksLast(sale, soldOut) && t.whileStocksLast}
+            </p>
+          )}
         </div>
       </div>
     </article>

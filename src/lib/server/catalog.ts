@@ -1,6 +1,7 @@
 // Server-only catalog reads for SEO rendering. Uses fetch (not axios) so results
 // participate in Next.js caching. Always anonymous: public RETAIL prices only.
 
+import { fillCompany } from "@/lib/company";
 import { API_TIMEOUT_MS, API_URL, CATALOG_PAGE_SIZE } from "@/lib/config";
 import { DEFAULT_LOCALE } from "@/lib/i18n/config";
 import { getLocale } from "@/lib/i18n/server";
@@ -271,12 +272,16 @@ export async function getFlashSaleProducts(): Promise<CatalogProduct[] | null> {
   }
 }
 
-/** Active brands (menu + marquee); cached with the catalog, refreshed by admin saves. */
-/** The shop's legal texts as edited in "Yasal Metinler" (or as first written), for /sozlesmeler. */
-export function getLegalDocuments(): Promise<LegalDocument[] | null> {
-  return getJson<LegalDocument[]>("/settings/legal");
+/**
+ * The shop's legal texts as edited in "Yasal Metinler" (or as first written),
+ * for /sozlesmeler, their "[…]" marks filled in with the official details.
+ */
+export async function getLegalDocuments(): Promise<LegalDocument[] | null> {
+  const documents = await getJson<LegalDocument[]>("/settings/legal");
+  return documents?.map((doc) => ({ ...doc, body: fillCompany(doc.body) })) ?? null;
 }
 
+/** Active brands (menu + marquee); cached with the catalog, refreshed by admin saves. */
 export function getBrands(): Promise<Brand[] | null> {
   return getJson<Brand[]>("/brands");
 }

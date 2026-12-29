@@ -10,6 +10,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { adminGetLegalDocuments, adminUpdateLegalDocument } from "@/lib/adminApi";
+import { COMPANY_MARKS, fillCompany } from "@/lib/company";
 import { getApiErrorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format";
 import { refreshStorefront } from "@/lib/revalidate";
@@ -22,7 +23,8 @@ const fieldClass =
 const PURPOSE: Record<LegalKey, string> = {
   PRIVACY_NOTICE: "Sepette, ödeme adımının yanındaki çerçeveli bilgilendirme kutusu.",
   PRIVACY: "Gizlilik kuralları: müşterinin verilerine ne olduğunu anlatan tam metin.",
-  DISTANCE_SALES: "Sepette onay kutusundan açılan sözleşme. Onaylanmadan sipariş verilemez.",
+  DISTANCE_SALES:
+    "Sepette onay kutusundan açılan sözleşme; onaylanmadan sipariş verilemez. Aynı metin /bilgi/mesafeli-satis-sozlesmesi sayfasında da vardır (o sayfa buradan değişmez). Ön Bilgilendirme Formu siparişten kendiliğinden hazırlanır.",
   TERMS: "Sepette onay kutusundan açılan şartlar metni. Onaylanmadan sipariş verilemez.",
   COOKIES: "Çerez Politikası: sitenin alt bilgisindeki bağlantıdan açılan sayfa (/sozlesmeler/cerez-politikasi).",
 };
@@ -188,6 +190,13 @@ export function AdminLegalView() {
                   <p className="text-xs text-slate-500 dark:text-zinc-400">
                     Ara başlık için “Başlık” düğmesini kullanın; maddeler için liste, vurgu için kalın yazı.
                   </p>
+                  {/* Where a text has one of them, or would be the poorer without: the box beside the cart says no more than it needs. */}
+                  {key !== "PRIVACY_NOTICE" && (
+                    <p className="text-xs text-slate-500 dark:text-zinc-400">
+                      Köşeli parantezli işaretler müşteriye resmî şirket bilgileriyle dolu görünür; olduğu gibi bırakın:{" "}
+                      {Object.keys(COMPANY_MARKS).join(" ")}
+                    </p>
+                  )}
                 </div>
                 {draft.result && (
                   <Alert variant={draft.result.kind === "success" ? "success" : "error"}>
@@ -212,7 +221,7 @@ export function AdminLegalView() {
       </div>
 
       <Dialog open={preview !== null} onClose={() => setPreview(null)} title={shown?.title ?? "Önizleme"}>
-        {shown && <RichText html={shown.body} nested className="text-sm text-slate-700 dark:text-zinc-300" />}
+        {shown && <RichText html={fillCompany(shown.body)} nested className="text-sm text-slate-700 dark:text-zinc-300" />}
       </Dialog>
     </>
   );

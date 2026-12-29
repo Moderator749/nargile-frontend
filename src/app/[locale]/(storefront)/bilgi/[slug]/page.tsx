@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 
 import { BilgiBody } from "@/components/bilgi/BilgiBody";
 import { BilgiLayout } from "@/components/bilgi/BilgiLayout";
+import { CompanySection } from "@/components/common/CompanyDetails";
 import { BILGI_DOCUMENTS, BILGI_HREF, bilgiDocument, bilgiHref } from "@/lib/bilgi";
+import { COMPANY } from "@/lib/company";
+import { companyMessages } from "@/lib/i18n/messages/company";
 import { bilgiMessages } from "@/lib/i18n/messages/info";
 import { getI18n } from "@/lib/i18n/server";
 import { pageMetadata } from "@/lib/seo";
@@ -30,6 +33,8 @@ export default async function BilgiDocumentPage(props: PageProps<"/[locale]/bilg
   const [{ slug }, { locale, t }] = await Promise.all([props.params, getI18n()]);
   const doc = bilgiDocument(slug, locale);
   if (!doc) notFound();
+  // The agreement and the returns page name the seller in their own articles.
+  const namesSeller = JSON.stringify(doc.blocks).includes(COMPANY.taxNumber);
 
   return (
     <BilgiLayout
@@ -43,6 +48,9 @@ export default async function BilgiDocumentPage(props: PageProps<"/[locale]/bilg
       <article>
         <BilgiBody blocks={doc.blocks} />
       </article>
+      {!namesSeller && (
+        <CompanySection locale={locale} heading={companyMessages[locale].heading} className="mt-10" />
+      )}
     </BilgiLayout>
   );
 }

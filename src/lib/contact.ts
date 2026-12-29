@@ -8,10 +8,14 @@
  * because a number a *customer* writes into a form has to be a mobile to be
  * worth opening a chat with. A business running WhatsApp Business on its
  * switchboard is a different case.
+ *
+ * The number and the address themselves are the shop's official ones (lib/company).
  */
 
-export const PHONE = "0212 553 05 92";
-export const EMAIL = "destek@nargilemalzemesi.com";
+import { COMPANY } from "@/lib/company";
+
+export const PHONE = COMPANY.phone;
+export const EMAIL = COMPANY.email;
 
 /** `tel:` wants no spaces; Turkey's code for a number written the Turkish way. */
 export function telHref(phone: string): string {

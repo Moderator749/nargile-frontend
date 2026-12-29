@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { BilgiLayout } from "@/components/bilgi/BilgiLayout";
+import { CompanySection } from "@/components/common/CompanyDetails";
 import { RichText } from "@/components/ui/RichText";
+import { COMPANY } from "@/lib/company";
+import { companyMessages } from "@/lib/i18n/messages/company";
 import { getI18n } from "@/lib/i18n/server";
 import { LEGAL_PAGES } from "@/lib/legalPages";
 import { getLegalDocuments } from "@/lib/server/catalog";
@@ -33,9 +36,11 @@ export async function generateMetadata(props: PageProps<"/[locale]/sozlesmeler/[
  * A legal text the footer links to (KVKK, çerez politikası, kullanım şartları),
  * as the admin last saved it in "Yasal Metinler" — the same text checkout's
  * modals show. In Turkish on every language's page: it is a Turkish legal text.
+ * It names the seller; one the admin edited that out of has the official
+ * details under it.
  */
 export default async function LegalPage(props: PageProps<"/[locale]/sozlesmeler/[slug]">) {
-  const [{ slug }, { t }] = await Promise.all([props.params, getI18n()]);
+  const [{ slug }, { locale, t }] = await Promise.all([props.params, getI18n()]);
   const doc = await documentFor(slug);
   if (!doc) notFound();
   return (
@@ -49,6 +54,9 @@ export default async function LegalPage(props: PageProps<"/[locale]/sozlesmeler/
       <article lang="tr">
         <RichText html={doc.body} className="text-sm leading-relaxed text-neutral-700 dark:text-neutral-300" />
       </article>
+      {!doc.body.includes(COMPANY.taxNumber) && (
+        <CompanySection locale={locale} heading={companyMessages[locale].heading} className="mt-10" />
+      )}
     </BilgiLayout>
   );
 }

@@ -1,6 +1,6 @@
 // "Fırsat Ürünleri" state for a product/variant at a given moment.
 
-import { countdownParts } from "@/lib/banner";
+import { countdownParts } from "./banner.ts";
 import type { CatalogPrice, CatalogProduct, CatalogVariant } from "@/types";
 
 /** The page listing every live deal; the homepage funnel's "Fırsatları Gör" leads there. */
@@ -35,6 +35,13 @@ export function saleState(
   if (now !== null && now >= endsAt) return { kind: "missed" };
   return { kind: "live", price: sale.price, endsAt };
 }
+
+/**
+ * "Stoklarla sınırlıdır": how long an offer without a deadline lasts, where one
+ * with a deadline shows its clock. Said while there is any stock left to sell.
+ */
+export const whileStocksLast = (sale: SaleState, soldOut: boolean): boolean =>
+  sale.kind === "live" && sale.endsAt === null && !soldOut;
 
 /**
  * A live deal's clock, the same on its card and its product page: "2g

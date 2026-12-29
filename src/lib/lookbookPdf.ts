@@ -45,6 +45,20 @@ async function imagesReady(root: HTMLElement): Promise<void> {
   );
 }
 
+/**
+ * The page's own white under whatever the snapshot left clear. In Safari and on
+ * an iPhone the snapshot of a page with photos is drawn a second time over a
+ * cleared canvas, and the page falls a hair short of its first and last row of
+ * pixels; a JPEG has no transparency, so the PDF showed them as thin black lines.
+ */
+export function paintBehind(canvas: HTMLCanvasElement, color: string): void {
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  context.globalCompositeOperation = "destination-over";
+  context.fillStyle = color;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+}
+
 /** "Fiyat Listesi - Nargile Takımları - 30.10.2026.pdf", without what a file name cannot hold. */
 export function pdfFileName(title: string): string {
   const safe = title.replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim();
@@ -76,6 +90,7 @@ export async function downloadLookbookPdf(
   onProgress?.(0, pages.length);
   for (const [n, page] of pages.entries()) {
     const canvas = await domToCanvas(page, options);
+    paintBehind(canvas, options.backgroundColor);
     if (n > 0) pdf.addPage("a4", "portrait");
     pdf.addImage(canvas.toDataURL("image/jpeg", 0.9), "JPEG", MARGIN, MARGIN, PAGE.width, PAGE.height, undefined, "FAST");
     // Let go of the bitmap before the next page: a phone has little memory to spare.

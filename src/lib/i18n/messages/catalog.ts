@@ -134,6 +134,8 @@ export const catalogMessages = defineMessages({
       freeShipping: FREE_SHIPPING_LABEL.tr,
       soldOut: "Tükendi",
       deal: "Fırsat Ürün",
+      /** Under a deal with no end date (lib/flashSale `whileStocksLast`). */
+      whileStocksLast: "Stoklarla sınırlıdır",
       missed: "Fırsat Kaçtı",
       timeLeft: "Kalan süre",
       /** The days in a countdown: "2g 14:03:22". */
@@ -272,6 +274,7 @@ export const catalogMessages = defineMessages({
       freeShipping: FREE_SHIPPING_LABEL.en,
       soldOut: "Sold out",
       deal: "Deal",
+      whileStocksLast: "While stocks last",
       missed: "Deal Ended",
       timeLeft: "Time left",
       days: (n: number) => `${n}d `,
@@ -405,6 +408,7 @@ export const catalogMessages = defineMessages({
       freeShipping: FREE_SHIPPING_LABEL.ar,
       soldOut: "نفدت الكمية",
       deal: "عرض خاص",
+      whileStocksLast: "حتى نفاد الكمية",
       missed: "انتهى العرض",
       timeLeft: "الوقت المتبقي",
       days: (n: number) => `${n} يوم `,

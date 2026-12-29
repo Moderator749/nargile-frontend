@@ -11,7 +11,7 @@ import { useMessages } from "@/components/i18n/LocaleProvider";
 import { useDisplayMoney } from "@/hooks/useDisplayMoney";
 import { useNow } from "@/hooks/useNow";
 import { fetchFlashSaleProducts } from "@/lib/catalogApi";
-import { DEALS_HREF, saleState } from "@/lib/flashSale";
+import { DEALS_HREF, saleState, whileStocksLast } from "@/lib/flashSale";
 import { listItem, trackSelectItem, type GaList } from "@/lib/gaEvents";
 import { homeMessages } from "@/lib/i18n/messages/home";
 import { productHref, productImageAlt } from "@/lib/seo";
@@ -581,21 +581,27 @@ export function DealsFunnel({ initialProducts, categories, title, subtitle, bann
                           text-xs over a deal price of text-lg — so the row is
                           the same height with one line or two, and the switch
                           from public to the visitor's own prices moves nothing. */}
-                      <div className={`flex h-11 flex-col justify-center ${publicPrices ? "public-price" : ""}`}>
-                        {gone ? (
-                          <span className="text-sm font-semibold tracking-tight text-neutral-500">{t.deals.soldOut}</span>
-                        ) : (
-                          <>
-                            {saving > 0 && was && (
-                              <span className="text-xs font-medium text-neutral-400 line-through">
-                                {money.format(was)}
+                      <div>
+                        <div className={`flex h-11 flex-col justify-center ${publicPrices ? "public-price" : ""}`}>
+                          {gone ? (
+                            <span className="text-sm font-semibold tracking-tight text-neutral-500">{t.deals.soldOut}</span>
+                          ) : (
+                            <>
+                              {saving > 0 && was && (
+                                <span className="text-xs font-medium text-neutral-400 line-through">
+                                  {money.format(was)}
+                                </span>
+                              )}
+                              <span className="text-lg font-semibold leading-7 tracking-tight text-red-600">
+                                {price ? money.format(price) : "—"}
                               </span>
-                            )}
-                            <span className="text-lg font-semibold leading-7 tracking-tight text-red-600">
-                              {price ? money.format(price) : "—"}
-                            </span>
-                          </>
-                        )}
+                            </>
+                          )}
+                        </div>
+                        {/* How long a deal without a clock lasts; its line is held either way, as the prices' are. */}
+                        <p className="mt-0.5 h-4 truncate text-[11px] leading-4 text-neutral-500">
+                          {whileStocksLast(sale, gone) && t.deals.whileStocksLast}
+                        </p>
                       </div>
 
                       <span className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-red-600 px-3 py-2.5 text-xs font-semibold text-white shadow-md shadow-red-600/30 transition-all duration-200 group-hover:bg-red-700">

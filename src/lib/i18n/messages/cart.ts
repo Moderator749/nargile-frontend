@@ -74,9 +74,8 @@ export const cartMessages = defineMessages({
       overStock: (name: string, n: number) => `${name} için stokta en fazla ${n} adet var; adedi düşürün.`,
       soldOut: (name: string) => `${name} tükendi; sepetinizden çıkarın.`,
       stockShort: (name: string) => `${name} için stok sınırına ulaştınız; adedi azaltın.`,
-      consentBlocker: "Gönderim ücretinin teslimatta alıcı tarafından ödeneceğini onaylayın.",
       agreementsBlocker: "Siparişi tamamlamak için her iki sözleşmeyi de onaylayın.",
-      distanceSalesBlocker: "Mesafeli Satış Sözleşmesi'ni onaylayın.",
+      distanceSalesBlocker: "Ön Bilgilendirme Formu'nu ve Mesafeli Satış Sözleşmesi'ni onaylayın.",
       termsBlocker: "Şartlar ve Kurallar Sözleşmesi'ni onaylayın.",
       checklistTitle: "Siparişi tamamlamak için:",
       quoteNotReady: "Sepet tutarı hesaplanıyor; birkaç saniye sonra tekrar deneyin.",
@@ -165,16 +164,12 @@ export const cartMessages = defineMessages({
       saveCard: "Kart bilgilerimi sonraki alışverişlerim için güvenle kaydet",
       saveCardNote: "Kart bilgileri tarafımızdan görülmez; ödeme altyapısında saklanır.",
     },
-    consent: {
-      title: "Karşı ödemeli gönderim",
-      text: "Gönderim ücreti teslimat sırasında alıcı tarafından ödenecektir. Okudum, onayladım.",
-    },
     legal: {
-      distanceSales: "Mesafeli Satış Sözleşmesi'ni okudum ve kabul ediyorum",
+      /** One box for the form and the agreement; each opens by its own name under it. */
+      distanceSales: "Ön Bilgilendirme Formu'nu ve Mesafeli Satış Sözleşmesi'ni okudum, onaylıyorum",
       distanceSalesTitle: "Mesafeli Satış Sözleşmesi",
       terms: "Şartlar ve Kurallar Sözleşmesi'ni okudum ve kabul ediyorum",
       termsTitle: "Şartlar ve Kurallar Sözleşmesi",
-      read: "Oku",
       readAria: (title: string) => `${title} metnini Oku`,
       dialogFallback: "Sözleşme",
       marketing: "Kampanya, indirim ve fırsatlardan e-posta ve SMS ile haberdar olmak istiyorum.",
@@ -239,16 +234,12 @@ export const cartMessages = defineMessages({
       secure3d: "3D Secure ile korunan ödeme",
       cardsNotStored: "Kart bilgileriniz bizde saklanmaz; ödeme PayTR güvencesiyle alınır.",
       acceptedCards: "Kabul edilen kartlar",
-      freightNote: "Nakliye ambarı ücreti, malı teslim alırken ambara ödenir.",
       internationalNote: "Uluslararası navlun ve gümrük bedeli sipariş sonrasında belirlenir, ayrıca faturalandırılır.",
-      tierPrice:
-        "Gönderim ücreti sipariş tutarınıza eklenmez; teslimatta kargo görevlisine ödenir. Fiyat listenize kargo dahil değildir.",
-      receiverPaysNote: "Gönderim ücreti sipariş tutarınıza eklenmez; teslimatta kargo görevlisine ödenir.",
       /** The "%50 Kuralı": `min` null when the products have different minimums. */
       cartRule: (min: number | null, have: number) =>
         min === null
-          ? `Sepetinizin yarısından fazlası adet şartlı ürünlerden oluşuyor ve bu şart henüz tamamlanmadı (sepette ${have} adet); gönderim ücreti teslimatta alıcı tarafından ödenir.`
-          : `Sepetinizin yarısından fazlası adet şartlı ürünlerden oluşuyor: ücretsiz kargo için bu ürünlerden en az ${min} adet gerekir, sepetinizde ${have} adet var. Gönderim ücreti teslimatta alıcı tarafından ödenir.`,
+          ? `Sepetinizin yarısından fazlası adet şartlı ürünlerden oluşuyor ve bu şart henüz tamamlanmadı (sepette ${have} adet); bu yüzden ücretsiz kargo uygulanmıyor.`
+          : `Sepetinizin yarısından fazlası adet şartlı ürünlerden oluşuyor: ücretsiz kargo için bu ürünlerden en az ${min} adet gerekir, sepetinizde ${have} adet var.`,
       volumeNudge: (remaining: string, rate: string) =>
         `${remaining} daha ekleyin, ${rate} sepet indirimi otomatik uygulansın.`,
     },
@@ -270,9 +261,8 @@ export const cartMessages = defineMessages({
       overStock: (name: string, n: number) => `Only ${n} of ${name} in stock; please lower the quantity.`,
       soldOut: (name: string) => `${name} is sold out; please remove it from your cart.`,
       stockShort: (name: string) => `Stock limit reached for ${name}; please lower the quantity.`,
-      consentBlocker: "Please confirm that the shipping fee is paid by the recipient on delivery.",
       agreementsBlocker: "Please accept both agreements to place your order.",
-      distanceSalesBlocker: "Please accept the Distance Sales Agreement.",
+      distanceSalesBlocker: "Please accept the Preliminary Information Form and the Distance Sales Agreement.",
       termsBlocker: "Please accept the Terms and Conditions.",
       checklistTitle: "To place your order:",
       quoteNotReady: "Your cart total is being calculated; please try again in a few seconds.",
@@ -359,16 +349,11 @@ export const cartMessages = defineMessages({
       saveCard: "Save my card securely for future purchases",
       saveCardNote: "We never see your card details; they are kept by the payment provider.",
     },
-    consent: {
-      title: "Shipping paid on delivery",
-      text: "The shipping fee will be paid by the recipient on delivery. I have read and agree.",
-    },
     legal: {
-      distanceSales: "I have read and accept the Distance Sales Agreement",
+      distanceSales: "I have read and accept the Preliminary Information Form and the Distance Sales Agreement",
       distanceSalesTitle: "Distance Sales Agreement",
       terms: "I have read and accept the Terms and Conditions",
       termsTitle: "Terms and Conditions",
-      read: "Read",
       readAria: (title: string) => `Read the ${title}`,
       dialogFallback: "Agreement",
       marketing: "I would like to hear about campaigns, discounts and offers by email and SMS.",
@@ -428,15 +413,11 @@ export const cartMessages = defineMessages({
       secure3d: "3D Secure protected payment",
       cardsNotStored: "We never store your card details; payment is processed securely by PayTR.",
       acceptedCards: "Accepted cards",
-      freightNote: "The freight depot's fee is paid to the depot when you collect the goods.",
       internationalNote: "International freight and customs charges are set after the order and invoiced separately.",
-      tierPrice:
-        "Shipping is not added to your order total; you pay the courier on delivery. Your price list does not include shipping.",
-      receiverPaysNote: "Shipping is not added to your order total; you pay the courier on delivery.",
       cartRule: (min: number | null, have: number) =>
         min === null
-          ? `Over half of your cart is products with a minimum quantity, and it has not been reached yet (${have} in your cart); the recipient pays for shipping on delivery.`
-          : `Over half of your cart is products with a minimum quantity: free shipping needs at least ${min} of them, and your cart has ${have}. The recipient pays for shipping on delivery.`,
+          ? `Over half of your cart is products with a minimum quantity, and it has not been reached yet (${have} in your cart), so free shipping does not apply.`
+          : `Over half of your cart is products with a minimum quantity: free shipping needs at least ${min} of them, and your cart has ${have}.`,
       volumeNudge: (remaining: string, rate: string) =>
         `Add ${remaining} more and a ${rate} cart discount is applied automatically.`,
     },
@@ -458,9 +439,8 @@ export const cartMessages = defineMessages({
       overStock: (name: string, n: number) => `المتوفر من ${name} في المخزون ${n} قطعة كحد أقصى؛ يُرجى تقليل الكمية.`,
       soldOut: (name: string) => `نفد ${name} من المخزون؛ يُرجى إزالته من السلة.`,
       stockShort: (name: string) => `وصلت إلى حد المخزون لـ ${name}؛ يُرجى تقليل الكمية.`,
-      consentBlocker: "يُرجى تأكيد أن المستلم سيدفع رسوم الشحن عند التسليم.",
       agreementsBlocker: "يُرجى الموافقة على العقدين لإتمام الطلب.",
-      distanceSalesBlocker: "يُرجى الموافقة على عقد البيع عن بُعد.",
+      distanceSalesBlocker: "يُرجى الموافقة على نموذج المعلومات المسبقة وعقد البيع عن بعد.",
       termsBlocker: "يُرجى الموافقة على الشروط والأحكام.",
       checklistTitle: "لإتمام الطلب:",
       quoteNotReady: "يجري حساب إجمالي السلة؛ يُرجى المحاولة بعد بضع ثوانٍ.",
@@ -548,16 +528,11 @@ export const cartMessages = defineMessages({
       saveCard: "احفظ بيانات بطاقتي بأمان لمشترياتي القادمة",
       saveCardNote: "لا نطّلع على بيانات بطاقتك؛ تُحفظ لدى مزوّد خدمة الدفع.",
     },
-    consent: {
-      title: "شحن يدفعه المستلم",
-      text: "سيدفع المستلم رسوم الشحن عند التسليم. قرأت ذلك وأوافق عليه.",
-    },
     legal: {
-      distanceSales: "قرأت عقد البيع عن بعد وأوافق عليه",
+      distanceSales: "قرأت نموذج المعلومات المسبقة وعقد البيع عن بعد وأوافق عليهما",
       distanceSalesTitle: "عقد البيع عن بعد",
       terms: "قرأت الشروط والأحكام وأوافق عليها",
       termsTitle: "الشروط والأحكام",
-      read: "اقرأ",
       readAria: (title: string) => `اقرأ نص ${title}`,
       dialogFallback: "العقد",
       marketing: "أرغب في تلقي الحملات والخصومات والعروض عبر البريد الإلكتروني والرسائل النصية.",
@@ -617,14 +592,11 @@ export const cartMessages = defineMessages({
       secure3d: "دفع محمي بتقنية 3D Secure",
       cardsNotStored: "لا نحتفظ ببيانات بطاقتك؛ تتم معالجة الدفع بأمان عبر PayTR.",
       acceptedCards: "البطاقات المقبولة",
-      freightNote: "تُدفع رسوم مستودع الشحن للمستودع عند استلام البضاعة.",
       internationalNote: "تُحدَّد تكاليف الشحن الدولي والجمارك بعد الطلب وتُفوتَر بشكل منفصل.",
-      tierPrice: "لا تُضاف رسوم الشحن إلى إجمالي طلبك؛ تُدفع لمندوب الشحن عند التسليم. قائمة أسعارك لا تشمل الشحن.",
-      receiverPaysNote: "لا تُضاف رسوم الشحن إلى إجمالي طلبك؛ تُدفع لمندوب الشحن عند التسليم.",
       cartRule: (min: number | null, have: number) =>
         min === null
-          ? `أكثر من نصف سلتك منتجات لها حد أدنى للكمية ولم يكتمل بعد (${have} في سلتك)؛ يدفع المستلم رسوم الشحن عند التسليم.`
-          : `أكثر من نصف سلتك منتجات لها حد أدنى للكمية: الشحن المجاني يتطلب ${min} قطعة منها على الأقل، وفي سلتك ${have}. يدفع المستلم رسوم الشحن عند التسليم.`,
+          ? `أكثر من نصف سلتك منتجات لها حد أدنى للكمية ولم يكتمل بعد (${have} في سلتك)، لذلك لا يُطبَّق الشحن المجاني.`
+          : `أكثر من نصف سلتك منتجات لها حد أدنى للكمية: الشحن المجاني يتطلب ${min} قطعة منها على الأقل، وفي سلتك ${have}.`,
       volumeNudge: (remaining: string, rate: string) =>
         `أضف منتجات بقيمة ${remaining} ليُطبَّق خصم السلة ${rate} تلقائيًا.`,
     },

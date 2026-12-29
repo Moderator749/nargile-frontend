@@ -5,9 +5,11 @@ import { BlogQuestionsButton } from "@/components/blog/BlogQuestionsDialog";
 import Link from "@/components/i18n/Link";
 import { LogoEmblem, LogoWordmark } from "@/components/brand/Logo";
 import { InstagramIcon, YouTubeIcon } from "@/components/icons/SocialIcons";
+import { CompanyDetails } from "@/components/common/CompanyDetails";
 import { CookiePreferencesButton } from "@/components/common/CookiePreferencesButton";
 import { ContactBar } from "@/components/layout/ContactBar";
 import { PaymentBadges } from "@/components/payment/PaymentBadges";
+import { companyMessages } from "@/lib/i18n/messages/company";
 import { footerMessages } from "@/lib/i18n/messages/layout";
 import { WHOLESALE_HREF, wholesaleMessages } from "@/lib/i18n/messages/wholesale";
 import { GUIDE_COPY, GUIDES_HREF } from "@/lib/guides";
@@ -96,14 +98,18 @@ function LinkColumn({
 /**
  * Near-black with a crimson wash, dark in both themes. Every line of it comes
  * from the footer settings in "Ana Sayfa Düzenleme" (`lib/homepage`), but for
- * the few labels of its own (`footerMessages`).
+ * the few labels of its own (`footerMessages`), the shop's official details
+ * (`lib/company`) and the age limit, which the law wants on every page and no
+ * setting can drop.
  */
 export async function SiteFooter({ footer }: { footer: HomeFooter }) {
   const m = await getMessages(footerMessages);
   const wholesale = await getMessages(wholesaleMessages);
+  const company = await getMessages(companyMessages);
+  const locale = await getLocale();
   // The buying guides are written in Turkish only (/en/rehber says noindex): an
   // English or Arabic footer does not send every page's link to them.
-  const guides = (await getLocale()) === DEFAULT_LOCALE;
+  const guides = locale === DEFAULT_LOCALE;
   return (
     <footer data-site-footer="" className="dark relative overflow-hidden bg-[#0b0b0c] text-foreground">
       {/* The ruby glow behind the contact cards; decoration only. */}
@@ -263,7 +269,23 @@ export async function SiteFooter({ footer }: { footer: HomeFooter }) {
           <PaymentBadges label={m.payments} />
         </div>
 
+        <section aria-labelledby="footer-company" className="border-t border-neutral-800 py-8">
+          <h2 id="footer-company" className={headingClass}>
+            {company.heading}
+          </h2>
+          <CompanyDetails locale={locale} tone="footer" />
+        </section>
+
         <div className="border-t border-neutral-800 py-8 text-center">
+          <p className="mx-auto mb-5 flex max-w-4xl items-center justify-center gap-3 text-start text-sm leading-6 text-neutral-200">
+            <span
+              aria-hidden
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-red-600 text-xs font-black text-white"
+            >
+              18+
+            </span>
+            {company.adults}
+          </p>
           <p className="text-xs text-neutral-400">
             © {new Date().getFullYear()} {footer.copyright}
           </p>

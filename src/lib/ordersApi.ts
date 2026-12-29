@@ -25,7 +25,8 @@ export function buildCheckoutRequest(
   shippingMethod: ShippingMethod = "YURTICI_DOOR",
   shippingAddress: ShippingAddress | null = null,
   options: {
-    /** The "karşı ödemeli" box; ignored by price previews, required to order. */
+    /** The buyer pays the carrier, and confirmed so in the "Ön Bilgilendirme
+        Formu"; ignored by price previews, required to order. */
     shippingConsent?: boolean;
     /** "Başka biri teslim alacak": both or neither. */
     receiverName?: string | null;
@@ -55,7 +56,8 @@ export function buildCheckoutRequest(
     /** Road, air or sea: an export request only. The server refuses it from
         anyone else, so it is sent as null rather than omitted by accident. */
     transportMode?: TransportMode | null;
-    /** The two agreements; an order without both is refused by the server. */
+    /** The two approvals; an order without both is refused by the server.
+        `distanceSales` is the box for the "Ön Bilgilendirme Formu" too. */
     agreements?: { distanceSales: boolean; terms: boolean };
     /** "Kampanya ve fırsatlardan … haberdar olmak istiyorum", if ticked. */
     marketingConsent?: boolean;
@@ -80,6 +82,7 @@ export function buildCheckoutRequest(
     transport_mode: options.transportMode ?? null,
     distance_sales_accepted: options.agreements?.distanceSales ?? false,
     terms_accepted: options.agreements?.terms ?? false,
+    preliminary_info_accepted: options.agreements?.distanceSales ?? false,
     marketing_consent: options.marketingConsent ?? false,
   };
 }

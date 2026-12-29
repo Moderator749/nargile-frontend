@@ -12,6 +12,7 @@
  * Law 4207: no product-use wording beyond "water, coal" for the hygiene rule.
  */
 
+import { COMPANY, companySentences } from "../company.ts";
 import type { BilgiDocument } from "@/lib/bilgi";
 
 export const RETURNS_SLUG = "iptal-ve-iade-kosullari";
@@ -42,7 +43,7 @@ export const RETURNS_DOCUMENT: BilgiDocument = {
     { type: "h2", text: "1. Cayma Hakkı (14 Gün İçinde İade)" },
     {
       type: "p",
-      text: "Ürünü teslim aldığınız tarihten itibaren 14 gün içinde, hiçbir gerekçe göstermeden ve cezai şart ödemeden siparişinizden cayabilirsiniz. Bunun için bu süre içinde bize e-posta (destek@nargilemalzemesi.com), telefon (0212 553 05 92 / 0532 787 30 43) veya sitedeki destek talebi üzerinden yazılı olarak bildirimde bulunmanız yeterlidir.",
+      text: `Ürünü teslim aldığınız tarihten itibaren 14 gün içinde, hiçbir gerekçe göstermeden ve cezai şart ödemeden siparişinizden cayabilirsiniz. Bunun için bu süre içinde bize e-posta (${COMPANY.email}), telefon (${COMPANY.phone}) veya sitedeki destek talebi üzerinden yazılı olarak bildirimde bulunmanız yeterlidir.`,
     },
     { type: "h2", text: "2. İade Edilebilecek Ürünlerin Durumu" },
     {
@@ -88,10 +89,7 @@ export const RETURNS_DOCUMENT: BilgiDocument = {
       ],
     },
     { type: "h2", text: "7. İletişim" },
-    {
-      type: "p",
-      text: "Sultan Nargile / Pınar Kuş · Soğanlı Mah. Site Sok. No:5/A Bahçelievler / İstanbul · Telefon: 0212 553 05 92 · 0532 787 30 43 · E-posta: destek@nargilemalzemesi.com",
-    },
+    { type: "ul", items: companySentences("tr") },
   ],
 };
 
@@ -125,7 +123,7 @@ export const RETURNS_DOCUMENT_EN: BilgiDocument = {
     { type: "h2", text: "1. Right of Withdrawal (Returns Within 14 Days)" },
     {
       type: "p",
-      text: "You may withdraw from your order within 14 days of the delivery date, without giving any reason and without paying a penalty. To do so, notify us in writing within this period by email (destek@nargilemalzemesi.com), phone (0212 553 05 92 / 0532 787 30 43) or a support request on the site.",
+      text: `You may withdraw from your order within 14 days of the delivery date, without giving any reason and without paying a penalty. To do so, notify us in writing within this period by email (${COMPANY.email}), phone (${COMPANY.phone}) or a support request on the site.`,
     },
     { type: "h2", text: "2. Condition of Returned Items" },
     {
@@ -171,10 +169,7 @@ export const RETURNS_DOCUMENT_EN: BilgiDocument = {
       ],
     },
     { type: "h2", text: "7. Contact" },
-    {
-      type: "p",
-      text: "Sultan Nargile / Pınar Kuş · Soğanlı Mah. Site Sok. No:5/A Bahçelievler / İstanbul · Phone: 0212 553 05 92 · 0532 787 30 43 · Email: destek@nargilemalzemesi.com",
-    },
+    { type: "ul", items: companySentences("en") },
   ],
 };
 
@@ -205,7 +200,7 @@ export const RETURNS_DOCUMENT_AR: BilgiDocument = {
     { type: "h2", text: "1. حق العدول (الإرجاع خلال 14 يومًا)" },
     {
       type: "p",
-      text: "يمكنك العدول عن طلبك خلال 14 يومًا من تاريخ الاستلام دون ذكر أي سبب ودون دفع أي غرامة. يكفي أن تُبلغنا كتابيًا خلال هذه المدة عبر البريد الإلكتروني (destek@nargilemalzemesi.com) أو الهاتف (0212 553 05 92 / 0532 787 30 43) أو طلب الدعم على الموقع.",
+      text: `يمكنك العدول عن طلبك خلال 14 يومًا من تاريخ الاستلام دون ذكر أي سبب ودون دفع أي غرامة. يكفي أن تُبلغنا كتابيًا خلال هذه المدة عبر البريد الإلكتروني (${COMPANY.email}) أو الهاتف (${COMPANY.phone}) أو طلب الدعم على الموقع.`,
     },
     { type: "h2", text: "2. حالة المنتجات القابلة للإرجاع" },
     {
@@ -251,9 +246,6 @@ export const RETURNS_DOCUMENT_AR: BilgiDocument = {
       ],
     },
     { type: "h2", text: "7. التواصل" },
-    {
-      type: "p",
-      text: "Sultan Nargile / Pınar Kuş · Soğanlı Mah. Site Sok. No:5/A Bahçelievler / İstanbul · الهاتف: 0212 553 05 92 · 0532 787 30 43 · البريد الإلكتروني: destek@nargilemalzemesi.com",
-    },
+    { type: "ul", items: companySentences("ar") },
   ],
 };

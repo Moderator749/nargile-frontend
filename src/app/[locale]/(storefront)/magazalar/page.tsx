@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { ArrowRight, MapPin } from "lucide-react";
 
 import { CatalogHeading } from "@/components/catalog/CatalogHeading";
+import { CompanySection } from "@/components/common/CompanyDetails";
 import Link from "@/components/i18n/Link";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { getI18n } from "@/lib/i18n/server";
+import { companyMessages } from "@/lib/i18n/messages/company";
 import { storeMessages } from "@/lib/i18n/messages/stores";
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 import { STORES, STORES_HREF, fullAddress, publishedStores, storeHref } from "@/lib/stores";
@@ -22,7 +24,10 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-/** Both stores, each a card leading to its own page. */
+/**
+ * Both stores, each a card leading to its own page, then the shop's official
+ * details: /iletisim leads here (next.config), so this is the contact page too.
+ */
 export default async function StoresPage() {
   const { locale, t } = await getI18n();
   const m = storeMessages[locale];
@@ -55,6 +60,7 @@ export default async function StoresPage() {
           </li>
         ))}
       </ul>
+      <CompanySection locale={locale} heading={companyMessages[locale].heading} className="mt-6" />
     </main>
   );
 }

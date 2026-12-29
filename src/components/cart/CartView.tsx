@@ -79,6 +79,7 @@ import {
 } from "@/lib/ordersApi";
 import { checkoutMessages } from "@/lib/i18n/messages/checkout";
 import { deliveryPlace } from "@/lib/deliveryPlace";
+import type { PreInfoOrder } from "@/lib/preInfo";
 import { ISTANBUL } from "@/lib/provinces";
 import { shippingOption } from "@/lib/shipping";
 import { productHref } from "@/lib/seo";
@@ -105,6 +106,7 @@ import type {
   Order,
   PaymentMethod,
   SavedAddress,
+  ShippingBreakdown,
   ShippingMethod,
   TransportMode,
 } from "@/types";
@@ -208,8 +210,11 @@ export function CartView({
   const [orderNote, setOrderNote] = useState("");
   // An export account chooses how the shipment travels; nobody else may.
   const [transportMode, setTransportMode] = useState<TransportMode | null>(null);
-  // The two agreements. The server refuses an order without both.
+  // The two approvals (the pre-contract form with the agreement, and the
+  // terms), and who the form said pays the carrier when it was confirmed. The
+  // server refuses an order without them.
   const [agreements, setAgreements] = useState<Agreements>(NO_AGREEMENTS);
+  const [confirmedFee, setConfirmedFee] = useState<ShippingBreakdown["reason"] | null>(null);
   // Campaign consent: unticked unless the customer ticks it.
   const [marketingConsent, setMarketingConsent] = useState(false);
   // /checkout on a phone: the order's lines behind its total, and the invoice
@@ -221,8 +226,6 @@ export function CartView({
   const [lastAddressRead, setLastAddressRead] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  // "Karşı ödemeli" consent; only asked for (and only sent) when the receiver pays.
-  const [shippingConsent, setShippingConsent] = useState(false);
 
   const legalDocuments = useLegalDocuments();
   // What the İstanbul van asks for; the shop can change it from the panel.
@@ -592,7 +595,16 @@ export function CartView({
     isLoggedIn,
     method,
   );
-  const needsConsent = !!quote?.shipping.receiver_pays;
+  // Who pays the carrier is one of the things the form is confirmed on. When
+  // that turns against the buyer afterwards — a line taken out, and "ücretsiz"
+  // is "alıcı ödemeli" now — it is asked again rather than taken as read.
+  const receiverPays = !!quote?.shipping.receiver_pays;
+  const agreed: Agreements = {
+    ...agreements,
+    distanceSales:
+      agreements.distanceSales &&
+      !(receiverPays && confirmedFee !== null && confirmedFee !== quote?.shipping.reason),
+  };
   // A line above the shop's stock would be refused at checkout: say which,
   // here. A request has no limit. A firm's account is told the count; a
   // bireysel buyer only that the line is short.
@@ -622,10 +634,9 @@ export function CartView({
       : [
           ...(stockProblem ? [{ field: "stock" as const, message: stockProblem }] : []),
           ...deliveryProblems,
-          ...(needsConsent && !shippingConsent ? [{ field: "shippingConsent" as const, message: t.view.consentBlocker }] : []),
-          // An order is a contract: both agreements, or no order.
-          ...(agreements.distanceSales ? [] : [{ field: "distanceSales" as const, message: t.view.distanceSalesBlocker }]),
-          ...(agreements.terms ? [] : [{ field: "terms" as const, message: t.view.termsBlocker }]),
+          // An order is a contract: the form, both agreements, or no order.
+          ...(agreed.distanceSales ? [] : [{ field: "distanceSales" as const, message: t.view.distanceSalesBlocker }]),
+          ...(agreed.terms ? [] : [{ field: "terms" as const, message: t.view.termsBlocker }]),
           ...quoteProblem,
         ];
   // Red fields only once a tap has asked for the order; live from then on.
@@ -686,7 +697,8 @@ export function CartView({
     try {
       const order = await checkout(
         buildCheckoutRequest(items, paymentMethod, points, method, toShippingAddress(draft), {
-          shippingConsent,
+          // Said in the form, in the box that confirms it.
+          shippingConsent: receiverPays && agreed.distanceSales,
           receiverName: otherReceiver ? receiverName : null,
           receiverPhone: otherReceiver ? receiverPhone : null,
           shippingContractNo: details.contractNo,
@@ -697,7 +709,7 @@ export function CartView({
           saveCard: paymentMethod === "CREDIT_CARD" && saveCard,
           orderNote,
           transportMode: quoteOnly ? transportMode : null,
-          agreements,
+          agreements: agreed,
           marketingConsent,
         }),
       );
@@ -837,6 +849,20 @@ export function CartView({
     !quote ? "…" : quote.shipping.free ? t.summary.free : quote.shipping.reason === "international" ? t.summary.afterOrder : t.summary.receiverPays,
   );
 
+  // This very order, for the "Ön Bilgilendirme Formu" and the agreement's dialog.
+  const preInfoOrder: PreInfoOrder = {
+    quote,
+    names: Object.fromEntries(items.map((item) => [item.variant_id, item.product_name])),
+    payment: paymentMethod,
+    methodTitle: shippingOption(method, locale).title,
+    name: draft.full_name,
+    phone: draft.phone,
+    email: user?.email ?? null,
+    address: [draft.line, draft.postal_code, [draft.district, draft.city].filter(Boolean).join(" / ")].filter(Boolean).join(", "),
+    receiver: otherReceiver ? [receiverName, receiverPhone].filter((part) => part.trim()).join(" · ") || null : null,
+    invoice: invoice.toCompany ? invoiceFirmName(invoice) || null : null,
+  };
+
   const stepsTouched =
     invoiceOpen ||
     deliveryOpen ||
@@ -844,7 +870,6 @@ export function CartView({
     agreements.distanceSales ||
     agreements.terms ||
     marketingConsent ||
-    shippingConsent ||
     saveCard ||
     chosenMethod !== "CREDIT_CARD";
 
@@ -1002,7 +1027,6 @@ export function CartView({
                         }
                       : null,
                   );
-                  setShippingConsent(false);
                 }}
                 address={draft}
                 onAddressChange={(next) => {
@@ -1035,7 +1059,6 @@ export function CartView({
                         }
                       : null,
                   );
-                  setShippingConsent(false);
                 }}
                 branchName={branchName}
                 onBranchNameChange={setBranchName}
@@ -1081,12 +1104,14 @@ export function CartView({
           paymentMethod={paymentMethod}
           onPaymentMethodChange={setPaymentMethod}
           onCheckout={handleCheckout}
-          shippingConsent={shippingConsent}
-          onShippingConsentChange={setShippingConsent}
           saveCard={saveCard}
           onSaveCardChange={setSaveCard}
-          agreements={agreements}
-          onAgreementsChange={(patch) => setAgreements((current) => ({ ...current, ...patch }))}
+          agreements={agreed}
+          onAgreementsChange={(patch) => {
+            setAgreements({ ...agreed, ...patch });
+            if (patch.distanceSales) setConfirmedFee(quote?.shipping.reason ?? null);
+          }}
+          preInfo={preInfoOrder}
           showMarketingConsent={!(user?.marketing_email_consent && user?.marketing_sms_consent)}
           marketingConsent={marketingConsent}
           onMarketingConsentChange={setMarketingConsent}

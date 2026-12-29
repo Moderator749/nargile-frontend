@@ -6,6 +6,7 @@
  * the Turkish has them.
  */
 
+import { companySentences } from "../company.ts";
 import type { BilgiDocument } from "@/lib/bilgi";
 
 const NOTICE = { type: "notice", text: "This is a courtesy translation. The Turkish version is the legally binding text." } as const;
@@ -82,8 +83,8 @@ export const BILGI_DOCUMENTS_EN: BilgiDocument[] = [
         type: "ol",
         items: [
           "Your orders are handed over to the cargo company within 2 business days at the latest. Orders placed at the weekend are processed and shipped on Monday.",
-          "Our shop applies a minimum order amount for free shipping. You can see whether your order qualifies for free shipping on the product page or in your cart.",
-          "For orders below the threshold, the shipping fee is paid by the buyer. You must accept the shipping terms to complete your purchase.",
+          "Our shop applies a minimum order amount for free shipping: orders at or above the threshold ship free. You can see the current threshold, and whether your order qualifies, on the product page or in your cart.",
+          "For orders below the threshold, the shipping fee is paid by the buyer: it is collected on delivery by Yurtiçi Kargo from the recipient, according to the product's volumetric weight (desi) and the delivery distance, and is not included in the order total.",
           "When your order is handed over to the cargo company, you will be notified by email or SMS.",
           "If the shipment is returned because the address details were entered incorrectly or the customer did not accept delivery, your order may be cancelled or, at the customer's request, sent a second time with the shipping fee payable by the recipient. For orders cancelled under the statutory right of withdrawal, as consumer legislation requires, the refund is made in full, without any deduction.",
           "Our company packs your products carefully so that they are not damaged, and guarantees that they are delivered intact.",
@@ -103,11 +104,7 @@ export const BILGI_DOCUMENTS_EN: BilgiDocument[] = [
       NOTICE,
       { type: "h2", text: "1. PARTIES" },
       { type: "h3", text: "1.1. SELLER INFORMATION:" },
-      { type: "p", text: "Trade name: Sultan Nargile / Pınar Kuş" },
-      { type: "p", text: "Address: Soğanlı mah. site sok.no:5/A Bahçelievler / İstanbul" },
-      { type: "p", text: "Phone: 0212 553 05 92 0532 787 30 43" },
-      { type: "p", text: "Email: destek@nargilemalzemesi.com" },
-      { type: "p", text: "MERSİS / Tax Number: Tax No: 5980781207" },
+      ...companySentences("en").map((text) => ({ type: "p" as const, text })),
       { type: "h3", text: "1.2. BUYER INFORMATION:" },
       {
         type: "p",
@@ -130,7 +127,7 @@ export const BILGI_DOCUMENTS_EN: BilgiDocument[] = [
       },
       {
         type: "p",
-        text: "4.2. Our shop applies a minimum order amount for free shipping. If the order total is below this threshold, the shipping fee is paid by the Buyer and is shown clearly on the cart/payment screen. By completing the purchase, the Buyer is deemed to have accepted these shipping conditions.",
+        text: "4.2. Our shop applies a minimum order amount for free shipping; the current threshold is shown on the cart and payment screens. For orders that do not ship free, the shipping fee is paid by the Buyer: it is collected on delivery by Yurtiçi Kargo from the recipient, according to the product's volumetric weight (desi) and the delivery distance, and is not included in the order total (for orders sent by freight depot, the depot's fee is paid to the depot when the goods are collected). Which of these applies is shown on the payment screen and in the preliminary information form before the order is placed. By completing the purchase, the Buyer is deemed to have accepted these shipping conditions.",
       },
       {
         type: "p",

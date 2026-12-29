@@ -31,7 +31,7 @@ import { catalogItem, trackViewItem } from "@/lib/gaEvents";
 import { showCartToast } from "@/lib/cartToast";
 import { categoryCopy } from "@/lib/categories";
 import { normalizeHex, readableInk } from "@/lib/color";
-import { formatCountdown, saleState } from "@/lib/flashSale";
+import { formatCountdown, saleState, whileStocksLast } from "@/lib/flashSale";
 import { catalogMessages } from "@/lib/i18n/messages/catalog";
 import { productMessages } from "@/lib/i18n/messages/product";
 import { brandHref, productImageAlt, type Breadcrumb } from "@/lib/seo";
@@ -379,6 +379,7 @@ export function ProductDetail({
                     {now === null ? "--:--:--" : formatCountdown(sale.endsAt - now, card.days)}
                   </span>
                 )}
+                {whileStocksLast(sale, soldOut) && <span>{card.whileStocksLast}</span>}
               </span>
             )}
             {sale.kind === "missed" && (

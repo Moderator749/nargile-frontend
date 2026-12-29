@@ -707,6 +707,8 @@ export interface CartCalculateRequest {
   /** Both are required to place an order; a price preview needs neither. */
   distance_sales_accepted?: boolean;
   terms_accepted?: boolean;
+  /** The "Ön Bilgilendirme Formu", confirmed in the same box as the agreement. */
+  preliminary_info_accepted?: boolean;
   /** The campaign box, ticked by the customer; unticked withdraws nothing. */
   marketing_consent?: boolean;
 }
@@ -880,6 +882,8 @@ export interface Order {
   transport_mode?: TransportMode | null;
   /** When the two agreements were accepted; no order is placed without them. */
   agreements_accepted_at: ISODateTime | null;
+  /** When the "Ön Bilgilendirme Formu" was confirmed; null before the form existed. */
+  preliminary_info_accepted_at?: ISODateTime | null;
   paid_at: ISODateTime | null;
   cancelled_at: ISODateTime | null;
   cancel_reason: string | null;

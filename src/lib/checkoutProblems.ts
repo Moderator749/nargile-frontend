@@ -29,7 +29,6 @@ export type ProblemField =
   | "receiverPhone"
   | "freightPhone"
   | "transport"
-  | "shippingConsent"
   | "distanceSales"
   | "terms";
 
@@ -63,7 +62,6 @@ export const PROBLEM_TARGETS: Record<ProblemField, readonly string[]> = {
   receiverPhone: ["new-receiver-phone", "branch-receiver-phone", "delivery-heading"],
   freightPhone: ["freight-phone", "delivery-heading"],
   transport: ["delivery-heading"],
-  shippingConsent: ["shipping-consent"],
   distanceSales: ["agreement-distanceSales"],
   terms: ["agreement-terms"],
 };

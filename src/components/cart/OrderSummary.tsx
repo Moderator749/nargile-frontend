@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Building2, Check, Lock, Send, Ship, ShieldCheck, TrendingUp, Truck, Zap } from "lucide-react";
+import { Check, Lock, Send, Ship, ShieldCheck, TrendingUp, Truck, Zap } from "lucide-react";
 
 import { LegalConsent, MarketingConsent, type Agreements } from "@/components/cart/LegalConsent";
 import { useLocale, useMessages } from "@/components/i18n/LocaleProvider";
@@ -9,7 +9,7 @@ import { LoyaltyPointsInput } from "@/components/cart/LoyaltyPointsInput";
 import { invoiceView } from "@/lib/cartInvoice";
 import { PaymentMethodPicker } from "@/components/cart/PaymentMethodPicker";
 import { DispatchNote } from "@/components/product/DispatchNote";
-import { ShippingConsent } from "@/components/cart/ShippingConsent";
+import { ShippingFeeNotice } from "@/components/cart/ShippingFeeNotice";
 import { SultanPuanMark } from "@/components/icons/LoyaltyIcons";
 import { TransferDetails } from "@/components/payment/TransferDetails";
 import { PaymentBadges } from "@/components/payment/PaymentBadges";
@@ -25,6 +25,7 @@ import { cartMessages } from "@/lib/i18n/messages/cart";
 import { shippingOption } from "@/lib/shipping";
 import { formatRate, transferDiscountHint } from "@/lib/storeParameters";
 import type { CheckoutProblem } from "@/lib/checkoutProblems";
+import type { PreInfoOrder } from "@/lib/preInfo";
 import type { Cart, LegalDocument, LegalKey, PaymentMethod, ShippingMethod, StoreParameters } from "@/types";
 
 interface OrderSummaryProps {
@@ -63,15 +64,14 @@ interface OrderSummaryProps {
   paymentMethod: PaymentMethod;
   onPaymentMethodChange: (method: PaymentMethod) => void;
   onCheckout: () => void;
-  /** "Karşı ödemeli" consent; required before checkout when the receiver pays. */
-  shippingConsent: boolean;
-  onShippingConsentChange: (checked: boolean) => void;
   /** "Kart bilgilerimi … güvenle kaydet", for the card payment section. */
   saveCard: boolean;
   onSaveCardChange: (checked: boolean) => void;
-  /** The two agreements, and the texts behind them. */
+  /** The two approvals, and the texts behind them. */
   agreements: Agreements;
   onAgreementsChange: (patch: Partial<Agreements>) => void;
+  /** This order as the "Ön Bilgilendirme Formu" puts it. */
+  preInfo: PreInfoOrder;
   legalDocuments: Partial<Record<LegalKey, LegalDocument>> | null;
   /** The optional campaign box: shown while the account lacks either consent. */
   showMarketingConsent: boolean;
@@ -107,23 +107,20 @@ function Row({ label, value, tone }: { label: ReactNode; value: string; tone?: "
 }
 
 /**
- * Explains the shipping line: when the shop pays the carrier, and when the buyer
- * pays it on delivery ("karşı ödemeli") instead — the cart is never charged
- * carriage. Below the free shipping threshold, and once past it, that is the
- * same card the cart shows a visitor (`FreeShippingProgress`), so the cart and
- * the checkout step read alike. Every figure comes from the quote, i.e. from
- * the live parameters.
+ * How the cart stands with free shipping: how far it is from it, that it has
+ * it, or what holds it back — the same card the cart shows a visitor
+ * (`FreeShippingProgress`), so the cart and the checkout step read alike. Who
+ * pays the carrier otherwise is `ShippingFeeNotice`'s to say, by the
+ * approvals. Every figure comes from the quote, i.e. from the live parameters.
  */
 function ShippingNote({ quote }: { quote: Cart }) {
   const t = useMessages(cartMessages).summary;
   const s = quote.shipping;
-  if (s.reason === "freight" || s.reason === "international") {
-    const note = s.reason === "freight" ? t.freightNote : t.internationalNote;
-    const Icon = s.reason === "freight" ? Building2 : Ship;
+  if (s.reason === "international") {
     return (
       <div className="flex gap-2 rounded-xl bg-sky-50 px-3 py-2.5 text-xs leading-5 text-sky-800 ring-1 ring-inset ring-sky-200 dark:bg-sky-500/10 dark:text-sky-200 dark:ring-sky-500/30">
-        <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-        <p>{note}</p>
+        <Ship className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+        <p>{t.internationalNote}</p>
       </div>
     );
   }
@@ -132,31 +129,11 @@ function ShippingNote({ quote }: { quote: Cart }) {
   }
   const threshold = Number(s.free_threshold);
   if ((s.reason === "free" || s.reason === "below_threshold") && threshold > 0) {
-    return (
-      <FreeShippingProgress
-        subtotal={Number(quote.subtotal)}
-        threshold={threshold}
-        done={s.reason === "free"}
-        note={s.reason === "below_threshold" ? t.receiverPaysNote : undefined}
-      />
-    );
+    return <FreeShippingProgress subtotal={Number(quote.subtotal)} threshold={threshold} done={s.reason === "free"} />;
   }
-  const message =
-    s.reason === "free"
-      ? null
-      : s.reason === "tier_price"
-        ? // Free shipping is a retail promotion: a tier price does not include
-          // carriage, so there is no threshold to nudge towards.
-          t.tierPrice
-        : t.receiverPaysNote;
-  if (!message) return null;
-
-  return (
-    <div className="flex gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-xs leading-5 text-slate-600 dark:bg-white/5 dark:text-zinc-300">
-      <Truck className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-      <p>{message}</p>
-    </div>
-  );
+  // Free shipping is a retail promotion: a tier price does not include carriage,
+  // nor does a nakliye ambarı, so there is no threshold to nudge towards.
+  return null;
 }
 
 /**
@@ -276,14 +253,11 @@ function FreeShippingProgress({
   subtotal,
   threshold,
   done = subtotal >= threshold,
-  note,
 }: {
   subtotal: number;
   threshold: number;
   /** Free already, by the quote's word; by the amount where there is no quote. */
   done?: boolean;
-  /** A line under the bar (who pays the carrier meanwhile). */
-  note?: string;
 }) {
   const t = useMessages(cartMessages).summary;
   const locale = useLocale();
@@ -329,7 +303,6 @@ function FreeShippingProgress({
           style={{ width: `${percent}%` }}
         />
       </div>
-      {note && <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-zinc-400">{note}</p>}
     </div>
   );
 }
@@ -365,6 +338,9 @@ function GuestEstimate({ subtotal, params, rules }: { subtotal: number; params: 
           <CartRuleNote minimum={e.cartRuleShort.minimum} quantity={e.cartRuleShort.quantity} />
         ) : (
           <FreeShippingProgress subtotal={e.subtotal} threshold={e.shippingThreshold} done={e.freeShipping} />
+        )}
+        {!e.freeShipping && (
+          <ShippingFeeNotice reason={e.cartRuleShort ? "cart_rule" : "below_threshold"} threshold={e.shippingThreshold} />
         )}
         {nudge && (
           <p className="flex gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs leading-5 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
@@ -605,7 +581,6 @@ export function OrderSummary(props: OrderSummaryProps) {
   const m = useMessages(cartMessages);
   const t = m.summary;
   const rate = (value: string | number) => formatRate(value, locale);
-  const needsConsent = !!quote?.shipping.receiver_pays;
   const { params } = props;
   // The total being worked out is a moment, not a task for the buyer, and a
   // failed one has its own alert above: the list leaves both out.
@@ -703,20 +678,22 @@ export function OrderSummary(props: OrderSummaryProps) {
           </div>
         )}
 
-        {/* A request consents to nothing: no carriage price has been named, and
-            the agreements belong to the sale that may follow it. The server
-            agrees — see `is_quote_account` in the checkout engine. */}
-        {isLoggedIn && needsConsent && !props.quoteOnly && (
-          <ShippingConsent checked={props.shippingConsent} onChange={props.onShippingConsentChange} />
+        {/* Who pays the carrier, when the shop does not. A request is told
+            nothing: no carriage price has been named yet. */}
+        {quote && !props.quoteOnly && (
+          <ShippingFeeNotice reason={quote.shipping.reason} threshold={quote.shipping.free_threshold} />
         )}
 
-        {/* Both agreements, or no order — the server refuses one without them.
-            A request is not an order, and is not asked. */}
+        {/* The pre-contract form and both agreements, or no order — the server
+            refuses one without them. A request is not an order, and is not
+            asked: the agreements belong to the sale that may follow it (see
+            `is_quote_account` in the checkout engine). */}
         {isLoggedIn && !props.quoteOnly && (
           <LegalConsent
             value={props.agreements}
             onChange={props.onAgreementsChange}
             documents={props.legalDocuments}
+            order={props.preInfo}
           />
         )}
 

@@ -41,7 +41,7 @@ export async function ContactBar({ phone, email, whatsappHref }: { phone: string
                 <span className="block text-xs font-bold uppercase tracking-widest text-neutral-400">{label}</span>
                 <span className="block truncate text-sm font-semibold tracking-tight">
                   {/* Kept left to right as one piece: in Arabic the digit groups
-                      of "0212 553 05 92" would otherwise read in reverse order. */}
+                      of "0212 …" would otherwise read in reverse order. */}
                   <span dir="ltr">{value}</span>
                 </span>
               </span>
