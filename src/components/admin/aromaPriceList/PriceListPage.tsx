@@ -9,7 +9,9 @@ import { supplyDate } from "@/lib/aromaSupply";
 const mm = (n: number) => `calc(var(--mm) * ${n})`;
 
 /** The table's room, and its rows: as tall as fit on the one page, up to `tallest`. The bars are a little taller. */
-const TABLE = { height: 234, tallest: 9.6, brandWidth: 76, title: 1.5, bar: 1.2 };
+const TABLE = { height: 217, tallest: 9.6, brandWidth: 76, bar: 1.2 };
+/** Sizes and prices start at the left of their columns, this far in, and so do their headings. */
+const LEFT: CSSProperties = { textAlign: "start", paddingInlineStart: mm(8) };
 
 const COLOURS: Record<PriceGroupKey, { ink: string; title: string; bar: string; head: string; brand: string; cell: string; line: string }> = {
   WHOLESALE: { ink: "#2b0509", title: "#9f1239", bar: "#fb7185", head: "#fda4af", brand: "#fecdd3", cell: "#ffe4e6", line: "#be123c" },
@@ -23,7 +25,7 @@ export function PriceListPage({ list, at, unit }: { list: PriceList; at: number;
   const c = COLOURS[list.group];
   const brands = [...list.normal, ...list.dark];
   const rows = brands.reduce((n, brand) => n + brand.rows.length, 0);
-  const row = Math.min(TABLE.tallest, TABLE.height / (rows + TABLE.title + TABLE.bar * (list.dark.length ? 2 : 1)));
+  const row = Math.min(TABLE.tallest, TABLE.height / (rows + TABLE.bar * (list.dark.length ? 2 : 1)));
   // One size for every name, unless a long one needs a smaller; in a single row the Ş and İ must clear both lines.
   const nameSize = row * (brands.some((brand) => brand.rows.length === 1) ? 0.74 : 1.1);
   const line = `max(1px, ${mm(0.3)}) solid ${c.line}`;
@@ -41,8 +43,8 @@ export function PriceListPage({ list, at, unit }: { list: PriceList; at: number;
               {brand.name}
             </th>
           )}
-          <td className="font-semibold" style={{ border: line, background: c.cell, fontSize: mm(row * 0.72) }}>{size} GR</td>
-          <td className="font-extrabold" style={{ border: line, background: c.cell, fontSize: mm(row * 0.82) }}>{formatPrice(price)}</td>
+          <td className="font-semibold" style={{ ...LEFT, border: line, background: c.cell, fontSize: mm(row * 0.72) }}>{size} GR</td>
+          <td className="font-extrabold" style={{ ...LEFT, border: line, background: c.cell, fontSize: mm(row * 0.82) }}>{formatPrice(price)}</td>
         </tr>
       ))}
     </tbody>
@@ -51,22 +53,19 @@ export function PriceListPage({ list, at, unit }: { list: PriceList; at: number;
   return (
     <section className="catalog-page flex flex-col overflow-hidden bg-white font-sans leading-none tabular-nums"
       style={{ "--mm": unit, width: mm(186), height: mm(272), color: c.ink } as CSSProperties}>
-      <header className="flex shrink-0 items-center justify-between" style={{ height: mm(25), paddingBottom: mm(5) }}>
+      {/* The lines are as wide as the page: the snapshot can set one slightly wider, and a box that fits the text would cut it. */}
+      <header className="shrink-0 whitespace-nowrap text-center" style={{ height: mm(42) }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- the PDF engine photographs the original file, not a resized copy */}
-        <img src={sultanLogo.src} alt="Sultan Nargile" width={sultanLogo.width} height={sultanLogo.height} className="h-auto" style={{ width: mm(70) }} />
-        {/* As wide as there is room: the snapshot can set a line slightly wider, and a box that fits the text would cut it. */}
-        <div className="flex-1 whitespace-nowrap text-end">
-          <h2 className="font-extrabold tracking-[-0.02em]" style={{ color: c.title, fontSize: mm(9.4) }}>{title}</h2>
-          <p className="font-semibold" style={{ marginTop: mm(2.2), fontSize: mm(5) }}>{supplyDate(at)}</p>
-        </div>
+        <img src={sultanLogo.src} alt="Sultan Nargile" width={sultanLogo.width} height={sultanLogo.height} className="mx-auto h-auto" style={{ width: mm(78) }} />
+        <h2 className="font-extrabold tracking-[-0.02em]" style={{ color: c.title, marginTop: mm(6.2), fontSize: mm(10.4) }}>{title}</h2>
+        <p className="font-semibold" style={{ marginTop: mm(2.6), fontSize: mm(5.2) }}>{supplyDate(at)}</p>
       </header>
       <table className="w-full table-fixed border-collapse text-center" style={{ border: thick }}>
         <colgroup><col style={{ width: "44%" }} /><col style={{ width: "24%" }} /><col /></colgroup>
         <thead>
-          <tr><th scope="colgroup" colSpan={3} className="ps-[0.3em] font-extrabold tracking-[0.3em]" style={bar(TABLE.title, c.bar)}>TÜTÜN</th></tr>
           <tr>
-            {["MARKA", "PK/GR", column].map((head) => (
-              <th key={head} scope="col" className="whitespace-nowrap font-bold" style={bar(TABLE.bar, c.head)}>{head}</th>
+            {["MARKA", "PK/GR", column].map((head, i) => (
+              <th key={head} scope="col" className="whitespace-nowrap font-bold" style={{ ...(i ? LEFT : null), ...bar(TABLE.bar, c.head) }}>{head}</th>
             ))}
           </tr>
         </thead>
