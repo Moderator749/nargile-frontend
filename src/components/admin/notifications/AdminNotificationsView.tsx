@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/Switch";
 import { getApiErrorMessage } from "@/lib/errors";
 import { formatDateParts, formatMoney } from "@/lib/format";
-import { savingPercent } from "@/lib/notificationDisplay";
+import { priceMove, savingPercent } from "@/lib/notificationDisplay";
 import {
   PENDING_CHANGED_EVENT,
   adminArchiveNotifications,
@@ -64,6 +64,8 @@ const tabClass = (on: boolean) =>
 export function AdminNotificationsView() {
   const [tab, setTab] = useState<Tab | null>(null);
   const [pending, setPending] = useState<AdminNotification[] | null>(null);
+  // All that wait; the list holds the newest 200.
+  const [waiting, setWaiting] = useState(0);
   const [editing, setEditing] = useState<AdminNotification | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,8 +79,9 @@ export function AdminNotificationsView() {
   useEffect(() => {
     const controller = new AbortController();
     adminListNotifications("pending", controller.signal)
-      .then(({ items, unread: mine }) => {
+      .then(({ items, total, unread: mine }) => {
         setPending(items);
+        setWaiting(total);
         setUnread(mine);
         pendingChanged(mine);
         // The first visit opens on the queue when something waits in it.
@@ -135,7 +138,7 @@ export function AdminNotificationsView() {
     <>
       <AdminPageHeader
         title="Bildirimler"
-        description="Giriş yapmış müşterilere site içi bildirim: elle hedefli gönderim ve yeni ürün / fiyat düşüşü / tekrar stok için otomatik taslaklar."
+        description="Giriş yapmış müşterilere site içi bildirim: elle hedefli gönderim ve yeni ürün / fiyat değişimi / tekrar stok için otomatik taslaklar."
       />
 
       <div role="tablist" aria-label="Bildirim bölümleri" className="mb-5 flex gap-1 overflow-x-auto [scrollbar-width:none]">
@@ -146,7 +149,7 @@ export function AdminNotificationsView() {
           <Inbox className="h-4 w-4" aria-hidden /> Onay Bekleyenler
           {!!pending?.length && (
             <span className={`rounded-full px-1.5 py-0.5 text-[11px] leading-none tabular-nums ${tab === "pending" ? "bg-white text-red-700" : "bg-red-600 text-white"}`}>
-              {pending.length}
+              {waiting}
             </span>
           )}
         </button>
@@ -218,7 +221,7 @@ export function AdminNotificationsView() {
         </section>
       )}
 
-      {tab === "pending" && <PendingQueue items={pending} onEdit={edit} onDone={done} onError={setError} onRead={readChanged} />}
+      {tab === "pending" && <PendingQueue items={pending} total={waiting} onEdit={edit} onDone={done} onError={setError} onRead={readChanged} />}
 
       {tab === "history" && (
         <History refreshKey={reload} onEdit={edit} onDone={done} onError={setError} onRead={readChanged} />
@@ -231,12 +234,14 @@ export function AdminNotificationsView() {
 
 function PendingQueue({
   items,
+  total,
   onEdit,
   onDone,
   onError,
   onRead,
 }: {
   items: AdminNotification[] | null;
+  total: number;
   onEdit: (n: AdminNotification) => void;
   onDone: (message: string) => void;
   onError: (message: string | null) => void;
@@ -268,7 +273,7 @@ function PendingQueue({
       <div className={`${panelClass} px-6 py-14 text-center`}>
         <Inbox className="mx-auto h-8 w-8 text-slate-300 dark:text-zinc-600" aria-hidden />
         <p className="mt-3 text-sm text-slate-500 dark:text-zinc-400">
-          Onay bekleyen otomatik bildirim yok. Vitrine ilk kez çıkan, fiyatı eşiğin üzerinde düşen ya da stoğu 0’dan dönen ürünler buraya taslak olarak düşer.
+          Onay bekleyen otomatik bildirim yok. Vitrine ilk kez çıkan, fiyatı değişen ya da stoğu 0’dan dönen ürünler buraya taslak olarak düşer.
         </p>
       </div>
     );
@@ -287,7 +292,10 @@ function PendingQueue({
           />
           Tümünü seç
         </label>
-        <span className="text-xs text-slate-500 dark:text-zinc-400">{chosen.length} seçili</span>
+        <span className="text-xs text-slate-500 dark:text-zinc-400">
+          {chosen.length} seçili
+          {total > items.length && ` · en yeni ${items.length} taslak listeleniyor, toplam ${total}`}
+        </span>
         <div className="ms-auto flex flex-wrap gap-2">
           <Button
             type="button"
@@ -365,6 +373,7 @@ function PendingQueue({
 
 /** A notification's row: badges, title, text, price anchor, audience, times. */
 function Summary({ n }: { n: AdminNotification }) {
+  const move = priceMove(n.old_price, n.new_price);
   const pct = savingPercent(n.old_price, n.new_price);
   return (
     <>
@@ -382,12 +391,27 @@ function Summary({ n }: { n: AdminNotification }) {
       </div>
       <p className={`mt-2 text-slate-900 dark:text-white ${n.is_read ? "font-semibold" : "font-bold"}`}>{n.title}</p>
       {n.body && <p className="mt-0.5 text-sm text-slate-600 dark:text-zinc-400">{n.body}</p>}
-      {pct !== null && n.old_price && n.new_price && (
+      {n.translations && (
+        <details className="mt-1.5 text-xs text-slate-500 dark:text-zinc-400">
+          <summary className="w-fit cursor-pointer font-semibold hover:text-slate-800 dark:hover:text-zinc-200">İngilizce ve Arapça metin</summary>
+          {(["en", "ar"] as const).map((l) => {
+            const t = n.translations?.[l];
+            return t ? (
+              <p key={l} lang={l} dir={l === "ar" ? "rtl" : "ltr"} className="mt-1.5 leading-5">
+                <strong className="font-semibold">{t.title}</strong>
+                <br />
+                {t.body}
+              </p>
+            ) : null;
+          })}
+        </details>
+      )}
+      {move && n.old_price && n.new_price && (
         <p className="mt-2 flex flex-wrap items-baseline gap-2 text-sm">
-          <span className="text-slate-400 line-through">{formatMoney(n.old_price)}</span>
+          <span className={move === "drop" ? "text-slate-400 line-through" : "text-slate-500 dark:text-zinc-400"}>{formatMoney(n.old_price)}</span>
           <ArrowRight className="h-3.5 w-3.5 self-center text-slate-400" aria-hidden />
           <span className="font-bold text-slate-900 dark:text-white">{formatMoney(n.new_price)}</span>
-          <span className="rounded bg-red-600 px-1.5 py-0.5 text-[11px] font-bold text-white">%{pct}</span>
+          {pct !== null && <span className="rounded bg-red-600 px-1.5 py-0.5 text-[11px] font-bold text-white">%{pct}</span>}
         </p>
       )}
       <p className="mt-2 text-xs text-slate-500 dark:text-zinc-400">
@@ -600,14 +624,12 @@ function AutoSettingsPanel({ onError, onDone }: { onError: (m: string | null) =>
   const [settings, setSettings] = useState<NotificationAutoSettings | null>(null);
   // As the server has them: what differs is not saved yet.
   const [saved, setSaved] = useState<NotificationAutoSettings | null>(null);
-  const [pct, setPct] = useState("");
   const [saving, setSaving] = useState(false);
   const [scanning, setScanning] = useState(false);
 
   function take(s: NotificationAutoSettings) {
     setSettings(s);
     setSaved(s);
-    setPct(String(Number(s.min_drop_pct)));
   }
 
   useEffect(() => {
@@ -620,14 +642,9 @@ function AutoSettingsPanel({ onError, onDone }: { onError: (m: string | null) =>
 
   async function save() {
     if (!settings) return;
-    const value = Number(pct.replace(",", "."));
-    if (!(value >= 0.5 && value <= 90)) {
-      onError("Eşik %0,5 ile %90 arasında olmalı.");
-      return;
-    }
     setSaving(true);
     try {
-      take(await adminSaveNotificationSettings({ ...settings, min_drop_pct: String(value) }));
+      take(await adminSaveNotificationSettings({ mode: settings.mode, new_products: settings.new_products }));
       onDone("Otomatik bildirim ayarları kaydedildi.");
     } catch (err) {
       onError(getApiErrorMessage(err, "Ayarlar kaydedilemedi."));
@@ -657,21 +674,19 @@ function AutoSettingsPanel({ onError, onDone }: { onError: (m: string | null) =>
   const unsaved =
     !!settings &&
     !!saved &&
-    (settings.mode !== saved.mode ||
-      settings.new_products !== saved.new_products ||
-      Number(pct.replace(",", ".")) !== Number(saved.min_drop_pct));
+    (settings.mode !== saved.mode || settings.new_products !== saved.new_products);
 
   return (
     <section className={`${panelClass} p-4 sm:p-6`} aria-labelledby="auto-settings">
       <h2 id="auto-settings" className="text-lg font-semibold">Otomatik bildirim ayarları</h2>
       <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">
-        Her 5 dakikada bir bütün kategoriler taranır: vitrine ilk kez çıkan ürün için “Yeni Ürün”, bir grubun fiyatı eşiğin üzerinde düşerse “Fiyat Düştü”, stoğu 0’dan dönerse “Tekrar Stokta”. Zamlar hiçbir zaman bildirilmez; aynı ürün için 24 saatte en fazla bir otomatik bildirim; tek seferde 25’ten fazla değişiklik (toplu fiyat güncellemesi) her zaman onay kuyruğuna düşer.
+        Her 5 dakikada bir bütün kategoriler taranır: vitrine ilk kez çıkan ürün için “Yeni Ürün”, bir grubun fiyatı ne kadar olursa olsun düşerse “Fiyat Düştü”, artarsa “Fiyat Güncellendi”, stoğu 0’dan dönerse “Tekrar Stokta”. Yalnızca döviz kurunun oynaması fiyat değişimi sayılmaz. Aynı ürün ve grup için 24 saatte her türden en fazla bir bildirim; onay bekleyen fiyat taslağı son fiyata göre güncellenir, fiyat eski hâline dönerse kalkar.
       </p>
       {!settings ? (
         <div className="mt-4 h-24 animate-pulse rounded-xl bg-slate-100 dark:bg-white/5" aria-busy />
       ) : (
-        <div className="mt-5 grid gap-6 md:grid-cols-[minmax(0,1fr)_14rem]">
-          <div className="flex items-start justify-between gap-4 rounded-xl border border-slate-200 p-4 md:col-span-2 dark:border-white/10">
+        <div className="mt-5 grid gap-6">
+          <div className="flex items-start justify-between gap-4 rounded-xl border border-slate-200 p-4 dark:border-white/10">
             <div className="min-w-0">
               <p id="auto-new" className="text-sm font-semibold">Yeni ürün bildirimi</p>
               <p id="auto-new-hint" className="mt-1 text-xs leading-5 text-slate-500 dark:text-zinc-400">
@@ -697,7 +712,7 @@ function AutoSettingsPanel({ onError, onDone }: { onError: (m: string | null) =>
               {(
                 [
                   ["queue", "Onay kuyruğuna düşür (Önerilen)", "Taslak olarak “Onay Bekleyenler”e gelir; siz onaylayınca yayınlanır."],
-                  ["publish", "Anında yayınla", "Müşterilere hemen gösterilir. “Yeni Ürün” taslakları yine onayınızı bekler."],
+                  ["publish", "Anında yayınla", "“Tekrar Stokta” müşterilere hemen gösterilir. Fiyat değişimi ve “Yeni Ürün” taslakları yine onayınızı bekler."],
                 ] as const
               ).map(([value, label, hint]) => (
                 <label
@@ -721,18 +736,7 @@ function AutoSettingsPanel({ onError, onDone }: { onError: (m: string | null) =>
               ))}
             </div>
           </fieldset>
-          <div>
-            <label htmlFor="min-drop" className="text-sm font-medium text-slate-700 dark:text-zinc-300">Minimum fiyat düşüş eşiği (%)</label>
-            <input
-              id="min-drop"
-              inputMode="decimal"
-              value={pct}
-              onChange={(e) => setPct(e.target.value)}
-              className="mt-2 block h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-red-500 focus:outline-none focus:ring-4 focus:ring-red-500/15 dark:border-white/15 dark:bg-zinc-950"
-            />
-            <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">Varsayılan %5.</p>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center md:col-span-2">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <Button type="button" onClick={save} loading={saving} className="sm:w-auto! sm:px-6">
               Ayarları kaydet
             </Button>

@@ -18,6 +18,13 @@ test("every kind of notification has its badge in all three languages", () => {
   assert.deepEqual(notificationsMessages.tr.categories, CATEGORY_LABEL);
 });
 
+test("a price rise is named without a word of discount, in its own neutral badge", () => {
+  const names = ["tr", "en", "ar"].map((l) => notificationsMessages[l].categories.price_rise);
+  assert.deepEqual(names, ["Fiyat Güncellendi", "Price updated", "تم تحديث السعر"]);
+  assert.notEqual(CATEGORY_TONE.price_rise, CATEGORY_TONE.price_drop);
+  assert.ok(SOURCE_LABEL.auto_price_rise);
+});
+
 test("a new product, as the panel and the customers read it", () => {
   assert.equal(CATEGORY_LABEL.new_product, "Yeni Ürün");
   assert.equal(SOURCE_LABEL.auto_new_product, "Otomatik · yeni ürün");

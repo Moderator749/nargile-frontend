@@ -2,15 +2,24 @@ import { api } from "@/lib/api";
 
 /** "Bildirimler": what a signed-in customer reads, and what the panel writes. */
 
-export type NotificationCategory = "price_drop" | "back_in_stock" | "new_product" | "vip_offer" | "announcement";
+export type NotificationCategory = "price_drop" | "price_rise" | "back_in_stock" | "new_product" | "vip_offer" | "announcement";
 export type NotificationGroup = "ALL" | "RETAIL" | "CAFE" | "WHOLESALE" | "DEALER";
 export type NotificationStatus = "draft" | "published" | "archived";
-export type NotificationSource = "manual" | "auto_price_drop" | "auto_back_in_stock" | "auto_new_product";
+export type NotificationSource = "manual" | "auto_price_drop" | "auto_price_rise" | "auto_back_in_stock" | "auto_new_product";
+
+export interface NotificationText {
+  title: string;
+  body: string;
+}
+/** The English and Arabic texts of an automatic price notification. */
+export type NotificationTexts = Partial<Record<"en" | "ar", NotificationText | null>>;
 
 export interface CustomerNotification {
   id: number;
   title: string;
   body: string;
+  /** Null: shown as written, in Turkish, on every page. */
+  translations?: NotificationTexts | null;
   category: NotificationCategory;
   product_id: string | null;
   cta_label: string | null;
@@ -41,6 +50,7 @@ export interface AdminNotification extends CustomerNotification {
 export interface NotificationWrite {
   title: string;
   body: string;
+  translations: NotificationTexts | null;
   category: NotificationCategory;
   target_groups: NotificationGroup[];
   product_id: string | null;
@@ -53,8 +63,7 @@ export interface NotificationWrite {
 
 export interface NotificationAutoSettings {
   mode: "queue" | "publish";
-  min_drop_pct: string;
-  /** "Yeni ürün bildirimi" on or off; its drafts wait for approval in either mode. */
+  /** "Yeni ürün bildirimi" on or off; its drafts, like a price change's, wait for approval in either mode. */
   new_products: boolean;
 }
 
@@ -86,7 +95,8 @@ export async function markAllNotificationsRead(): Promise<number> {
 
 export async function adminListNotifications(view: AdminNotificationView, signal?: AbortSignal) {
   const { data } = await api.get<{ items: AdminNotification[]; total: number; unread: number }>("/admin/notifications", {
-    params: { view },
+    // As many as one "Onayla ve Yayınla" takes.
+    params: { view, limit: view === "pending" ? 200 : 100 },
     signal,
   });
   return data;

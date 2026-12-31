@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import axios from "axios";
-import { ArrowRight, Bell, BellRing, CheckCheck, ChevronLeft, Megaphone, PackageCheck, PackagePlus, Sparkles, TrendingDown, type LucideIcon } from "lucide-react";
+import { ArrowRight, Bell, BellRing, CheckCheck, ChevronLeft, Megaphone, PackageCheck, PackagePlus, Sparkles, Tag, TrendingDown, type LucideIcon } from "lucide-react";
 
 import Link from "@/components/i18n/Link";
 import { useLocale, useMessages } from "@/components/i18n/LocaleProvider";
@@ -11,7 +11,7 @@ import { getApiErrorMessage } from "@/lib/errors";
 import { formatDate, formatMoney } from "@/lib/format";
 import { INTL_LOCALE } from "@/lib/i18n/messages";
 import { notificationsMessages } from "@/lib/i18n/messages/notifications";
-import { ctaText, isInternalLink, notificationHref, savingPercent } from "@/lib/notificationDisplay";
+import { ctaText, isInternalLink, notificationHref, priceMove, savingPercent, textIn } from "@/lib/notificationDisplay";
 import {
   fetchMyNotifications,
   markAllNotificationsRead,
@@ -28,6 +28,11 @@ const KIND: Record<NotificationCategory, { icon: LucideIcon; tone: string }> = {
   price_drop: {
     icon: TrendingDown,
     tone: "bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/30",
+  },
+  // Neutral, and no arrow up: it informs, it does not alarm.
+  price_rise: {
+    icon: Tag,
+    tone: "bg-slate-100 text-slate-700 ring-slate-500/20 dark:bg-white/5 dark:text-zinc-300 dark:ring-white/15",
   },
   back_in_stock: {
     icon: PackageCheck,
@@ -207,9 +212,11 @@ export function NotificationCard({
   preview?: boolean;
 }) {
   const m = useMessages(notificationsMessages);
+  const { title, body: text } = textIn(n, useLocale());
   const unread = !n.read_at;
   const kind = KIND[n.category] ?? KIND.announcement;
   const Icon = kind.icon;
+  const move = priceMove(n.old_price, n.new_price);
   const pct = savingPercent(n.old_price, n.new_price);
   const cta = n.cta_url ? ctaText(n.cta_label, m) : null;
 
@@ -243,18 +250,18 @@ export function NotificationCard({
 
       {/* The shop's own words: <bdi> keeps their full stop at the end on the Arabic page. */}
       <h2 className={`mt-3 ps-1 text-base leading-snug sm:text-lg ${unread ? "font-bold text-slate-900 dark:text-white" : "font-semibold text-slate-700 dark:text-zinc-200"}`}>
-        <bdi>{n.title}</bdi>
+        <bdi>{title}</bdi>
       </h2>
-      {n.body && <p className="mt-1.5 ps-1 text-sm leading-relaxed text-slate-600 dark:text-zinc-400"><bdi>{n.body}</bdi></p>}
+      {text && <p className="mt-1.5 ps-1 text-sm leading-relaxed text-slate-600 dark:text-zinc-400"><bdi>{text}</bdi></p>}
 
-      {(pct !== null || cta) && (
+      {(move || cta) && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 ps-1">
-          {pct !== null && n.old_price && n.new_price ? (
+          {move && n.old_price && n.new_price ? (
             <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-              <span className="text-sm text-slate-400 line-through decoration-slate-400/80 dark:text-zinc-500">{formatMoney(n.old_price)}</span>
+              <span className={`text-sm ${move === "drop" ? "text-slate-400 line-through decoration-slate-400/80 dark:text-zinc-500" : "text-slate-500 dark:text-zinc-400"}`}>{formatMoney(n.old_price)}</span>
               <ArrowRight className="h-3.5 w-3.5 self-center text-slate-400 rtl:-scale-x-100" aria-hidden />
               <span className="text-xl font-extrabold tabular-nums text-slate-900 dark:text-white">{formatMoney(n.new_price)}</span>
-              <span className="rounded-md bg-red-600 px-2 py-0.5 text-xs font-bold text-white">{m.saving(pct)}</span>
+              {pct !== null && <span className="rounded-md bg-red-600 px-2 py-0.5 text-xs font-bold text-white">{m.saving(pct)}</span>}
               <span className="text-[11px] text-slate-400 dark:text-zinc-500">{m.taxNote}</span>
             </p>
           ) : (
@@ -288,7 +295,7 @@ export function NotificationCard({
     );
   } else if (unread) {
     wrapped = (
-      <button type="button" onClick={onOpen} aria-label={`${n.title} — ${m.markRead}`} className={`${focus} w-full text-start`}>
+      <button type="button" onClick={onOpen} aria-label={`${title} — ${m.markRead}`} className={`${focus} w-full text-start`}>
         {body}
       </button>
     );

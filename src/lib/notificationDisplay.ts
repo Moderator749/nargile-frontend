@@ -10,12 +10,33 @@ export function badgeText(count: number): string | null {
   return count > 99 ? "99+" : String(Math.floor(count));
 }
 
-/** "%9 avantaj": the drop from `oldPrice` to `newPrice`, rounded; null when it is not a drop. */
+/** "%9 avantaj": the drop from `oldPrice` to `newPrice`, rounded; null when it is not one, or under half a percent. */
 export function savingPercent(oldPrice: string | null, newPrice: string | null): number | null {
   const before = Number(oldPrice);
   const after = Number(newPrice);
   if (!oldPrice || !newPrice || !(before > 0) || !(after > 0) || after >= before) return null;
-  return Math.round((1 - after / before) * 100);
+  // Under half a percent there is no figure worth a badge.
+  return Math.round((1 - after / before) * 100) || null;
+}
+
+/** Whether the price went down or up between the two; null when there is no pair to show. */
+export function priceMove(oldPrice: string | null, newPrice: string | null): "drop" | "rise" | null {
+  const before = Number(oldPrice);
+  const after = Number(newPrice);
+  if (!oldPrice || !newPrice || !(before > 0) || !(after > 0) || after === before) return null;
+  return after < before ? "drop" : "rise";
+}
+
+interface Texts {
+  title: string;
+  body: string;
+  translations?: Partial<Record<"en" | "ar", { title: string; body: string } | null>> | null;
+}
+
+/** A notification's words on this language's page; the Turkish where it has no others. */
+export function textIn(n: Texts, locale: string): { title: string; body: string } {
+  const own = locale === "en" || locale === "ar" ? n.translations?.[locale] : null;
+  return own ? { title: own.title, body: own.body } : { title: n.title, body: n.body };
 }
 
 /** A path on this site ("/product/…") is followed in place; anything else opens in a new tab. */

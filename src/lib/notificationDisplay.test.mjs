@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { badgeText, ctaText, isInternalLink, notificationHref, savingPercent } from "./notificationDisplay.ts";
+import { badgeText, ctaText, isInternalLink, notificationHref, priceMove, savingPercent, textIn } from "./notificationDisplay.ts";
 
 test("the badge hides at zero and caps at 99+", () => {
   assert.equal(badgeText(0), null);
@@ -19,6 +19,22 @@ test("the saving is the drop in percent, only for a drop", () => {
   assert.equal(savingPercent("100", "120"), null);
   assert.equal(savingPercent(null, "50"), null);
   assert.equal(savingPercent("0", "0"), null);
+  assert.equal(savingPercent("1000", "999"), null); // no "%0 avantaj"
+});
+
+test("a pair of prices is a drop or a rise, however small", () => {
+  assert.equal(priceMove("1000.00", "999.99"), "drop");
+  assert.equal(priceMove("1000.00", "1000.01"), "rise");
+  assert.equal(priceMove("1000.00", "1000"), null);
+  assert.equal(priceMove(null, "10"), null);
+});
+
+test("a notification reads in the page's language, or as the shop wrote it", () => {
+  const n = { title: "Fiyat güncellendi: Lüle", body: "tr", translations: { en: { title: "Price updated: Bowl", body: "" } } };
+  assert.deepEqual(textIn(n, "en"), { title: "Price updated: Bowl", body: "" });
+  assert.equal(textIn(n, "tr").title, n.title);
+  assert.equal(textIn(n, "ar").title, n.title); // none in Arabic
+  assert.equal(textIn({ ...n, translations: null }, "en").title, n.title);
 });
 
 test("only site paths are followed in place", () => {

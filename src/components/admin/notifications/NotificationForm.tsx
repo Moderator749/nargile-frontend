@@ -16,6 +16,7 @@ import {
   type AdminNotification,
   type NotificationCategory,
   type NotificationGroup,
+  type NotificationTexts,
   type NotificationWrite,
 } from "@/lib/notificationsApi";
 
@@ -34,6 +35,8 @@ interface ProductPick {
 interface FormState {
   title: string;
   body: string;
+  /** The English and Arabic words of an automatic price draft; null for any other. */
+  texts: NotificationTexts | null;
   category: NotificationCategory;
   groups: NotificationGroup[];
   product: ProductPick | null;
@@ -47,6 +50,7 @@ interface FormState {
 const EMPTY: FormState = {
   title: "",
   body: "",
+  texts: null,
   category: "announcement",
   groups: ["ALL"],
   product: null,
@@ -63,6 +67,7 @@ function fromNotification(n: AdminNotification): FormState {
   return {
     title: n.title,
     body: n.body,
+    texts: n.translations ?? null,
     category: n.category,
     groups: n.target_groups,
     product: n.product_id ? { id: n.product_id, name: n.product_name ?? "Ürün", code: null, image: null } : null,
@@ -73,6 +78,11 @@ function fromNotification(n: AdminNotification): FormState {
     validDays: String(n.valid_days),
   };
 }
+
+const LANGUAGES = [
+  ["en", "İngilizce"],
+  ["ar", "Arapça"],
+] as const;
 
 /**
  * "Yeni Bildirim Oluştur" — and the same form for editing one (an automatic
@@ -100,12 +110,20 @@ export function NotificationForm({
       ? "Fiyatı rakamla girin (ör. 1850 veya 1.850,00)."
       : (oldP === null) !== (newP === null)
         ? "Eski ve yeni fiyatı birlikte girin."
-        : oldP && newP && Number(newP) >= Number(oldP)
-          ? "Yeni fiyat eski fiyattan düşük olmalı."
-          : null;
+        : oldP && newP && form.category === "price_rise" && Number(newP) <= Number(oldP)
+          ? "“Fiyat Güncellendi” için yeni fiyat eski fiyattan yüksek olmalı."
+          : oldP && newP && form.category !== "price_rise" && Number(newP) >= Number(oldP)
+            ? "Yeni fiyat eski fiyattan düşük olmalı."
+            : null;
   const days = Number(form.validDays);
   const daysError = Number.isInteger(days) && days >= 1 && days <= 365 ? null : "1 ile 365 gün arası.";
-  const titleError = form.title.trim().length < 2 ? "Başlık en az 2 karakter." : null;
+  const texts = form.texts;
+  const titleError =
+    form.title.trim().length < 2
+      ? "Başlık en az 2 karakter."
+      : LANGUAGES.some(([l]) => texts?.[l] && texts[l].title.trim().length < 2)
+        ? "İngilizce ve Arapça başlık en az 2 karakter."
+        : null;
 
   function toggleGroup(g: NotificationGroup) {
     if (g === "ALL") return set({ groups: ["ALL"] });
@@ -122,6 +140,7 @@ export function NotificationForm({
     const body: NotificationWrite = {
       title: form.title.trim(),
       body: form.body.trim(),
+      translations: texts,
       category: form.category,
       target_groups: form.groups,
       product_id: form.product?.id ?? null,
@@ -191,6 +210,41 @@ export function NotificationForm({
             className={`${field} mt-1.5 resize-y py-2.5`}
           />
         </div>
+
+        {texts && (
+          <fieldset className="space-y-4 rounded-xl border border-slate-200 p-4 dark:border-white/10">
+            <legend className="px-1 text-sm font-medium text-slate-700 dark:text-zinc-300">İngilizce ve Arapça metin</legend>
+            <p className="-mt-3 text-xs text-slate-500 dark:text-zinc-400">Türkçe metni ya da fiyatı değiştirirseniz bunları da güncelleyin.</p>
+            {LANGUAGES.map(([l, name]) => {
+              const t = texts[l];
+              if (!t) return null;
+              const write = (patch: Partial<typeof t>) => set({ texts: { ...texts, [l]: { ...t, ...patch } } });
+              return (
+                <div key={l} className="space-y-2">
+                  <input
+                    aria-label={`${name} başlık`}
+                    lang={l}
+                    dir={l === "ar" ? "rtl" : "ltr"}
+                    value={t.title}
+                    maxLength={120}
+                    onChange={(e) => write({ title: e.target.value })}
+                    className={`${field} h-11`}
+                  />
+                  <textarea
+                    aria-label={`${name} açıklama`}
+                    lang={l}
+                    dir={l === "ar" ? "rtl" : "ltr"}
+                    value={t.body}
+                    maxLength={600}
+                    rows={2}
+                    onChange={(e) => write({ body: e.target.value })}
+                    className={`${field} resize-y py-2.5`}
+                  />
+                </div>
+              );
+            })}
+          </fieldset>
+        )}
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div>

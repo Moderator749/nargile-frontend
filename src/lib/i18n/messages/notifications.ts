@@ -1,6 +1,7 @@
 /**
  * "Bildirimler": the customer's notifications page. The notifications' own
- * titles and texts are the shop's, written in Turkish in the panel.
+ * titles and texts are the shop's: Turkish, and for an automatic price change
+ * English and Arabic too.
  */
 
 import { defineMessages } from "../messages.ts";
@@ -13,14 +14,14 @@ export const notificationsMessages = defineMessages({
     backToAccount: "Hesabım",
     unreadSummary: (n: number) => (n === 0 ? "Okunmamış bildiriminiz yok." : `${n} okunmamış bildirim`),
     markAll: "Tümünü okundu işaretle",
-    empty: "Henüz bildiriminiz yok. Yeni gelen, fiyatı düşen ya da yeniden stoğa giren ürünler burada görünür.",
+    empty: "Henüz bildiriminiz yok. Yeni gelen, fiyatı değişen ya da yeniden stoğa giren ürünler burada görünür.",
     loadFailed: "Bildirimler yüklenemedi.",
     signInBefore: "Bildirimlerinizi görmek için ",
     signInLink: "giriş yapın",
     signInAfter: ".",
     unread: "Okunmadı",
     saving: (pct: number) => `%${pct} avantaj`,
-    categories: { price_drop: "Fiyat Düştü", back_in_stock: "Tekrar Stokta", new_product: "Yeni Ürün", vip_offer: "Size Özel", announcement: "Duyuru" },
+    categories: { price_drop: "Fiyat Düştü", price_rise: "Fiyat Güncellendi", back_in_stock: "Tekrar Stokta", new_product: "Yeni Ürün", vip_offer: "Size Özel", announcement: "Duyuru" },
     productCta: "Ürüne Git",
     defaultCta: "İncele",
     markRead: "Okundu işaretle",
@@ -33,14 +34,14 @@ export const notificationsMessages = defineMessages({
     backToAccount: "My account",
     unreadSummary: (n: number) => (n === 0 ? "No unread notifications." : `${n} unread ${n === 1 ? "notification" : "notifications"}`),
     markAll: "Mark all as read",
-    empty: "No notifications yet. New products, price drops and products back in stock will show up here.",
+    empty: "No notifications yet. New products, price changes and products back in stock will show up here.",
     loadFailed: "We couldn't load your notifications.",
     signInBefore: "",
     signInLink: "Sign in",
     signInAfter: " to see your notifications.",
     unread: "Unread",
     saving: (pct: number) => `${pct}% off`,
-    categories: { price_drop: "Price drop", back_in_stock: "Back in stock", new_product: "New product", vip_offer: "Just for you", announcement: "Announcement" },
+    categories: { price_drop: "Price drop", price_rise: "Price updated", back_in_stock: "Back in stock", new_product: "New product", vip_offer: "Just for you", announcement: "Announcement" },
     productCta: "Go to product",
     defaultCta: "View",
     markRead: "Mark as read",
@@ -53,14 +54,14 @@ export const notificationsMessages = defineMessages({
     backToAccount: "حسابي",
     unreadSummary: (n: number) => (n === 0 ? "لا توجد إشعارات غير مقروءة." : `${n} إشعارات غير مقروءة`),
     markAll: "تحديد الكل كمقروء",
-    empty: "لا توجد إشعارات بعد. ستظهر هنا المنتجات الجديدة، والمنتجات التي انخفض سعرها أو عادت إلى المخزون.",
+    empty: "لا توجد إشعارات بعد. ستظهر هنا المنتجات الجديدة، والمنتجات التي تغيّر سعرها أو عادت إلى المخزون.",
     loadFailed: "تعذّر تحميل الإشعارات.",
     signInBefore: "",
     signInLink: "سجّل الدخول",
     signInAfter: " لرؤية إشعاراتك.",
     unread: "غير مقروء",
     saving: (pct: number) => `خصم ${pct}%`,
-    categories: { price_drop: "انخفض السعر", back_in_stock: "عاد إلى المخزون", new_product: "منتج جديد", vip_offer: "خاص بك", announcement: "إعلان" },
+    categories: { price_drop: "انخفض السعر", price_rise: "تم تحديث السعر", back_in_stock: "عاد إلى المخزون", new_product: "منتج جديد", vip_offer: "خاص بك", announcement: "إعلان" },
     productCta: "إلى المنتج",
     defaultCta: "عرض",
     markRead: "تحديد كمقروء",
