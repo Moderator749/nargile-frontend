@@ -663,43 +663,6 @@ export function PricingCalculator({
       </div>
 
       {/* Under the grid: the rates on the left (USD/EUR), the buttons on the right. */}
-      {/* The row "Kaydet" writes over: the one loaded, or the one this sheet last saved. */}
-      {origin && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200">
-          <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          <span>
-            Düzenlenen kayıt: <strong className="font-mono">{origin.code || "kodsuz"}</strong>
-            {origin.name && ` ${origin.name}`}
-            {origin.fileName && (
-              <span className="ml-1.5 rounded bg-sky-100 px-1.5 py-0.5 font-medium dark:bg-sky-500/20">{origin.fileName}</span>
-            )}
-            .{" "}
-            {tied
-              ? "Kaydettiğinizde bu kaydın üstüne yazılır; kayıt bastığınız butonun yerine (Taslaklar ya da seçtiğiniz dosya) geçer."
-              : "Ürün kodunu değiştirdiniz: kaydettiğinizde yeni bir kayıt eklenir (bu kod kayıtlıysa önce sorulur); düzenlenen kayıt olduğu gibi kalır."}
-            {/* What it was last saved at, to read only: the sheet itself is on the day's. */}
-            {foreign && origin.rates && (
-              <span className="mt-0.5 block">
-                Kayıttaki kur ({formatDateParts(origin.rates.savedAt).date}):{" "}
-                {origin.rates.usd && <>Dolar <strong className="font-mono">{rateText(origin.rates.usd)}</strong></>}
-                {origin.rates.usd && origin.rates.eur && " · "}
-                {origin.rates.eur && <>Euro <strong className="font-mono">{rateText(origin.rates.eur)}</strong></>}
-                . Yalnızca bilgi içindir; hesap aşağıdaki kurla yapılır.
-              </span>
-            )}
-          </span>
-          <button
-            type="button"
-            onClick={() => setOrigin(null)}
-            disabled={!!busy}
-            className="ml-auto inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline disabled:opacity-50"
-            title="Bu cetvel kayıttan ayrılır: sonraki kayıt yeni bir satır olur (kod kayıtlıysa sorulur)."
-          >
-            <X className="h-3.5 w-3.5" aria-hidden /> Kayıttan ayır
-          </button>
-        </div>
-      )}
-
       <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           {foreign &&
@@ -761,6 +724,44 @@ export function PricingCalculator({
           </button>
         </div>
       </div>
+
+      {/* The row "Kaydet" writes over: the one loaded, or the one this sheet last saved. */}
+      {origin && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200">
+          <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span>
+            Düzenlenen kayıt: <strong className="font-mono">{origin.code || "kodsuz"}</strong>
+            {origin.name && ` ${origin.name}`}
+            {origin.fileName && (
+              <span className="ml-1.5 rounded bg-sky-100 px-1.5 py-0.5 font-medium dark:bg-sky-500/20">{origin.fileName}</span>
+            )}
+            .{" "}
+            {tied
+              ? "Kaydettiğinizde bu kaydın üstüne yazılır; kayıt bastığınız butonun yerine (Taslaklar ya da seçtiğiniz dosya) geçer."
+              : "Ürün kodunu değiştirdiniz: kaydettiğinizde yeni bir kayıt eklenir (bu kod kayıtlıysa önce sorulur); düzenlenen kayıt olduğu gibi kalır."}
+            {/* What it was last saved at, to read only: the sheet itself is on the day's. */}
+            {foreign && origin.rates && (
+              <span className="mt-0.5 block">
+                Kayıttaki kur ({formatDateParts(origin.rates.savedAt).date}):{" "}
+                {origin.rates.usd && <>Dolar <strong className="font-mono">{rateText(origin.rates.usd)}</strong></>}
+                {origin.rates.usd && origin.rates.eur && " · "}
+                {origin.rates.eur && <>Euro <strong className="font-mono">{rateText(origin.rates.eur)}</strong></>}
+                . Yalnızca bilgi içindir; hesap yukarıdaki kurla yapılır.
+              </span>
+            )}
+          </span>
+          <button
+            type="button"
+            onClick={() => setOrigin(null)}
+            disabled={!!busy}
+            className="ml-auto inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline disabled:opacity-50"
+            title="Bu cetvel kayıttan ayrılır: sonraki kayıt yeni bir satır olur (kod kayıtlıysa sorulur)."
+          >
+            <X className="h-3.5 w-3.5" aria-hidden /> Kayıttan ayır
+          </button>
+        </div>
+      )}
+
       <p className="mt-2 text-[11px] leading-4 text-slate-500 dark:text-zinc-400">
         Turuncu satır kendi formül zinciriyle hesaplanır: bayi → toptan → kafe → mağaza fiyatı → perakende. Mavi satıra
         (ERP fiyatı) isterseniz sütun için bir taban fiyat yazın. Cetvel 1’de bayi, toptan ve kafenin mavi satırı KDV
