@@ -20,6 +20,7 @@ import { AccountTypeEditor } from "@/components/admin/customers/AccountTypeEdito
 import { ApplicationDecision, PendingApplicationBand } from "@/components/admin/customers/B2BApplicationReview";
 import { CustomerDeleteSection } from "@/components/admin/customers/CustomerDeleteSection";
 import { CustomerOrderHistory } from "@/components/admin/customers/CustomerOrderHistory";
+import { NewYearGift } from "@/components/admin/customers/NewYearGift";
 import { SegmentAssign } from "@/components/admin/customers/SegmentAssign";
 import { SystemAdminBadge } from "@/components/admin/SystemAdminBadge";
 import { BranchAccountToggle, BranchBadge } from "@/components/admin/customers/BranchAccount";
@@ -156,6 +157,14 @@ export function CustomerDetailView({ userId, initialGrant = null }: { userId: st
     } catch {
       // The decision stands; the page shows it on the next load.
     }
+  }
+
+  /** The gift is in: the balance above, and the wallet below with its new lot. */
+  function giftGiven(updated: AdminCustomerDetail) {
+    setCustomer(updated);
+    adminCustomerWallet(userId)
+      .then(setWallet)
+      .catch(() => undefined); // the points are in; the list shows them on the next load
   }
 
   async function adjust(event: SubmitEvent<HTMLFormElement>) {
@@ -392,6 +401,9 @@ export function CustomerDetailView({ userId, initialGrant = null }: { userId: st
           </>
         ) : (
           <>
+        {manageable && customer.new_year_gift && (
+          <NewYearGift userId={customer.id} gift={customer.new_year_gift} onGiven={giftGiven} />
+        )}
         {manageable && (
           <form
             onSubmit={adjust}

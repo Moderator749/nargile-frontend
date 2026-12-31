@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Gift } from "lucide-react";
 
 import { AuthCard } from "@/components/auth/AuthCard";
 import { RegisterForm } from "@/components/auth/RegisterForm";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { authPageMessages } from "@/lib/i18n/messages/auth";
 import { getMessages } from "@/lib/i18n/server";
+import { newYearCampaignOpen } from "@/lib/newYearCampaign";
 import { PRIVATE_ROBOTS } from "@/lib/site";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -21,10 +22,24 @@ function safeNext(next: string | string[] | undefined): string | null {
   return next;
 }
 
+/** The Yılbaşı 2027 gift. The page is drawn per request, so the server's clock decides and nothing moves. */
+function NewYearGift({ title, text }: { title: string; text: string }) {
+  return (
+    <aside className="mb-6 flex items-start gap-3 rounded-xl bg-amber-50 px-4 py-3 ring-1 ring-inset ring-amber-200 dark:bg-amber-400/10 dark:ring-amber-400/25">
+      <Gift className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden />
+      <div className="text-amber-950 dark:text-amber-100">
+        <p className="text-sm font-semibold">{title}</p>
+        <p className="mt-0.5 text-xs leading-5 text-amber-900/85 dark:text-amber-100/80">{text}</p>
+      </div>
+    </aside>
+  );
+}
+
 export default async function RegisterPage(props: PageProps<"/[locale]/register">) {
   const { next } = await props.searchParams;
   const back = safeNext(next);
   const { register: m } = await getMessages(authPageMessages);
+  const giftOn = newYearCampaignOpen(new Date().getTime());
   return (
     <AuthCard
       size="lg"
@@ -45,6 +60,7 @@ export default async function RegisterPage(props: PageProps<"/[locale]/register"
         </>
       }
     >
+      {giftOn && <NewYearGift title={m.newYearTitle} text={m.newYearText} />}
       <RegisterForm next={back} />
     </AuthCard>
   );

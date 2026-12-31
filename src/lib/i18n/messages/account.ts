@@ -254,6 +254,13 @@ export const walletMessages = defineMessages<{
   history: string;
   noHistory: string;
   voided: string;
+  /** Points with no least cart, beside a campaign's. */
+  standard: string;
+  standardNote: string;
+  campaign: string;
+  campaignNote: (min: string) => string;
+  campaignUntil: (date: string) => string;
+  newYear: string;
 }>({
   tr: {
     sources: {
@@ -287,6 +294,12 @@ export const walletMessages = defineMessages<{
     history: "Puan geçmişi",
     noHistory: "Henüz puan hareketi yok.",
     voided: "sipariş iptal edildi, puanlar iade edildi",
+    standard: "Limitsiz Puan",
+    standardNote: "Alt sepet limiti yok",
+    campaign: "Kampanya Puanı",
+    campaignNote: (min) => `${min} ve üzeri alışverişlerde`,
+    campaignUntil: (date) => `Son kullanım: ${date}`,
+    newYear: "Yılbaşı 2027 hediyesi",
   },
   en: {
     sources: {
@@ -320,6 +333,12 @@ export const walletMessages = defineMessages<{
     history: "Points history",
     noHistory: "No points activity yet.",
     voided: "order cancelled, points returned",
+    standard: "Unlimited Points",
+    standardNote: "No minimum cart",
+    campaign: "Campaign Points",
+    campaignNote: (min) => `On orders of ${min} and over`,
+    campaignUntil: (date) => `Valid until: ${date}`,
+    newYear: "New Year 2027 gift",
   },
   ar: {
     sources: {
@@ -353,6 +372,12 @@ export const walletMessages = defineMessages<{
     history: "سجل النقاط",
     noHistory: "لا توجد حركة نقاط بعد.",
     voided: "أُلغي الطلب وأُعيدت النقاط",
+    standard: "نقاط بلا حد أدنى",
+    standardNote: "لا يوجد حد أدنى للسلة",
+    campaign: "نقاط الحملة",
+    campaignNote: (min) => `للمشتريات من ${min} فأكثر`,
+    campaignUntil: (date) => `صالحة حتى: ${date}`,
+    newYear: "هدية رأس السنة 2027",
   },
 });
 

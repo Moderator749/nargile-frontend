@@ -817,6 +817,12 @@ export async function adminAdjustPoints(userId: string, amount: number, note: st
   return data;
 }
 
+/** "Yılbaşı 2027 (+200 SP Tanımla)": once per customer, 1–4 January (the server holds both). */
+export async function adminGiveNewYearGift(userId: string): Promise<AdminCustomerDetail> {
+  const { data } = await api.post<AdminCustomerDetail>(`/admin/customers/${userId}/new-year-gift`);
+  return data;
+}
+
 export const adminBankAccounts = contentApi<BankAccount, BankAccountWrite>("/admin/bank-accounts");
 
 /** One page of products plus the total number of matches (X-Total-Count), for page controls. */

@@ -3,10 +3,13 @@
 import { useState } from "react";
 import { Coins } from "lucide-react";
 
+import { CampaignPointsNote } from "@/components/cart/CampaignPointsNote";
+
 import { useLocale, useMessages } from "@/components/i18n/LocaleProvider";
 import { formatMoney } from "@/lib/format";
 import { cartMessages } from "@/lib/i18n/messages/cart";
 import { INTL_LOCALE } from "@/lib/i18n/messages";
+import type { CampaignPoints } from "@/types";
 
 interface LoyaltyPointsInputProps {
   balance: number;
@@ -14,10 +17,14 @@ interface LoyaltyPointsInputProps {
   onChange: (points: number) => void;
   /** TRY per point, from the live loyalty parameters. */
   conversionRate: string;
+  /** The most of the balance this cart may spend, by the server's quote; null until it is in. */
+  usable?: number | null;
+  /** Campaign points in the balance: locked, or open, and why. */
+  campaigns?: CampaignPoints[];
 }
 
-/** "Sultan Puan Kullan": redeem points, clamped to the balance. */
-export function LoyaltyPointsInput({ balance, value, onChange, conversionRate }: LoyaltyPointsInputProps) {
+/** "Sultan Puan Kullan": redeem points, clamped to what the cart may spend. */
+export function LoyaltyPointsInput({ balance, value, onChange, conversionRate, usable, campaigns = [] }: LoyaltyPointsInputProps) {
   const t = useMessages(cartMessages).loyalty;
   const locale = useLocale();
   const [draft, setDraft] = useState<string | null>(null);
@@ -31,13 +38,15 @@ export function LoyaltyPointsInput({ balance, value, onChange, conversionRate }:
     );
   }
 
+  const most = Math.min(balance, usable ?? balance);
+
   function commit(raw: string) {
     const n = raw === "" ? 0 : Number.parseInt(raw, 10);
     if (!Number.isFinite(n) || n < 0) {
       setWarning(t.invalid);
-    } else if (n > balance) {
-      setWarning(t.overBalance(balance));
-      onChange(balance);
+    } else if (n > most) {
+      setWarning(most < balance ? t.overUsable(most.toLocaleString(INTL_LOCALE[locale])) : t.overBalance(balance));
+      onChange(most);
     } else {
       setWarning(null);
       onChange(n);
@@ -57,37 +66,45 @@ export function LoyaltyPointsInput({ balance, value, onChange, conversionRate }:
           {t.points}
         </span>
       </div>
-      <div className="flex gap-2">
-        <input
-          id="loyalty-points"
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          className="h-10 min-w-0 flex-1 rounded-lg bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/15 px-3 text-sm tabular-nums focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/20"
-          value={draft ?? (value ? String(value) : "")}
-          placeholder="0"
-          onChange={(e) => setDraft(e.target.value.replace(/\D/g, ""))}
-          onBlur={(e) => commit(e.currentTarget.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-          }}
-          aria-describedby="loyalty-points-help"
-        />
-        <button
-          type="button"
-          onClick={() => {
-            setDraft(null);
-            setWarning(null);
-            onChange(value === balance ? 0 : balance);
-          }}
-          className="h-10 shrink-0 rounded-lg border border-slate-300 dark:border-white/15 px-3 text-xs font-semibold text-slate-700 dark:text-zinc-300 transition-colors hover:bg-slate-50 dark:hover:bg-white/5"
-        >
-          {value === balance ? t.remove : t.useAll}
-        </button>
-      </div>
-      <p id="loyalty-points-help" className={`text-xs ${warning ? "text-red-600 dark:text-red-400" : "text-slate-500 dark:text-zinc-400"}`}>
-        {warning ?? t.help(formatMoney(conversionRate))}
-      </p>
+      {most > 0 && (
+        <>
+          <div className="flex gap-2">
+            <input
+              id="loyalty-points"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              className="h-10 min-w-0 flex-1 rounded-lg bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/15 px-3 text-sm tabular-nums focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+              value={draft ?? (value ? String(value) : "")}
+              placeholder="0"
+              onChange={(e) => setDraft(e.target.value.replace(/\D/g, ""))}
+              onBlur={(e) => commit(e.currentTarget.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+              }}
+              aria-describedby="loyalty-points-help"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                setDraft(null);
+                setWarning(null);
+                onChange(value === most ? 0 : most);
+              }}
+              className="h-10 shrink-0 rounded-lg border border-slate-300 dark:border-white/15 px-3 text-xs font-semibold text-slate-700 dark:text-zinc-300 transition-colors hover:bg-slate-50 dark:hover:bg-white/5"
+            >
+              {value === most ? t.remove : t.useAll}
+            </button>
+          </div>
+          <p id="loyalty-points-help" className={`text-xs ${warning ? "text-red-600 dark:text-red-400" : "text-slate-500 dark:text-zinc-400"}`}>
+            {warning ??
+              (most < balance ? `${t.usable(most.toLocaleString(INTL_LOCALE[locale]))} · ` : "") + t.help(formatMoney(conversionRate))}
+          </p>
+        </>
+      )}
+      {campaigns.map((c) => (
+        <CampaignPointsNote key={c.code} campaign={c} />
+      ))}
     </div>
   );
 }

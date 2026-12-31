@@ -148,6 +148,15 @@ export const cartMessages = defineMessages({
       useAll: "Tümünü kullan",
       remove: "Kaldır",
       help: (rate: string) => `1 Sultan Puan = ${rate} · kargo hariç tutara uygulanır.`,
+      overUsable: (usable: string) => `Bu sepette en fazla ${usable} puan kullanabilirsiniz.`,
+      usable: (usable: string) => `Bu sepette kullanılabilir: ${usable} puan`,
+      campaign: (points: string) => `${points} kampanya puanı`,
+      campaignLocked: "kilitli",
+      campaignOpen: "kullanıma açık",
+      campaignMissing: (min: string, missing: string) =>
+        `Kampanya puanı ${min} ve üzeri ürün tutarında kullanılır. Sepetinize ${missing} tutarında ürün daha ekleyin, puanınız açılsın.`,
+      campaignUntil: (date: string) => `Harcamada önce süresi en erken dolacak puan düşülür. Kampanya puanı son kullanım: ${date}`,
+      campaignPhoneUsed: "Bu kampanya puanı, telefon numaranızla başka bir hesapta kullanıldığı için bu hesapta kullanılamaz.",
     },
     payment: {
       legend: "Ödeme yöntemi",
@@ -334,6 +343,15 @@ export const cartMessages = defineMessages({
       useAll: "Use all",
       remove: "Remove",
       help: (rate: string) => `1 Sultan Puan = ${rate} · applied to the amount before shipping.`,
+      overUsable: (usable: string) => `You can use up to ${usable} points on this cart.`,
+      usable: (usable: string) => `Usable on this cart: ${usable} points`,
+      campaign: (points: string) => `${points} campaign points`,
+      campaignLocked: "locked",
+      campaignOpen: "ready to use",
+      campaignMissing: (min: string, missing: string) =>
+        `Campaign points can be used on ${min} of products and over. Add ${missing} more to your cart to unlock them.`,
+      campaignUntil: (date: string) => `Points that expire soonest are used first. Campaign points valid until: ${date}`,
+      campaignPhoneUsed: "These campaign points can't be used here: your phone number has already used them on another account.",
     },
     payment: {
       legend: "Payment method",
@@ -513,6 +531,15 @@ export const cartMessages = defineMessages({
       useAll: "استخدم الكل",
       remove: "إزالة",
       help: (rate: string) => `1 Sultan Puan = ${rate} · يُطبَّق على المبلغ دون الشحن.`,
+      overUsable: (usable: string) => `يمكنك استخدام ${usable} نقطة كحد أقصى في هذه السلة.`,
+      usable: (usable: string) => `المتاح لهذه السلة: ${usable} نقطة`,
+      campaign: (points: string) => `${points} نقطة من الحملة`,
+      campaignLocked: "مقفلة",
+      campaignOpen: "جاهزة للاستخدام",
+      campaignMissing: (min: string, missing: string) =>
+        `تُستخدم نقاط الحملة عندما تبلغ قيمة المنتجات ${min} أو أكثر. أضف منتجات بقيمة ${missing} إلى سلتك لفتحها.`,
+      campaignUntil: (date: string) => `تُستخدم أولاً النقاط الأقرب إلى انتهاء الصلاحية. نقاط الحملة صالحة حتى: ${date}`,
+      campaignPhoneUsed: "لا يمكن استخدام نقاط الحملة في هذا الحساب لأن رقم هاتفك استخدمها في حساب آخر.",
     },
     payment: {
       legend: "طريقة الدفع",

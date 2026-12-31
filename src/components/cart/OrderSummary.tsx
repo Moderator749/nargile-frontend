@@ -648,6 +648,8 @@ export function OrderSummary(props: OrderSummaryProps) {
                 value={props.points}
                 onChange={props.onPointsChange}
                 conversionRate={params.loyalty.conversion_rate}
+                usable={quote?.points_usable}
+                campaigns={quote?.campaign_points}
               />
             </div>
           )}

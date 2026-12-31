@@ -6,6 +6,7 @@ import { LiveAnnouncementBar } from "@/components/banner/LiveAnnouncementBar";
 import { AnnouncementBar } from "@/components/home/AnnouncementBar";
 import { useMessages } from "@/components/i18n/LocaleProvider";
 import { useCmsText } from "@/components/i18n/useCmsText";
+import { useNewYearCampaign } from "@/hooks/useNewYearCampaign";
 import { useStoreParameters } from "@/hooks/useStoreParameters";
 import { DEFAULT_BANNER_STYLE } from "@/lib/banner";
 import { API_URL } from "@/lib/config";
@@ -34,10 +35,14 @@ export const WELCOME = chromeMessages.tr.welcome;
  * When the banner on show ends while the visitor is here — a scheduled
  * "Hazır metin" reaching its end — the welcome stands in at once and the strip
  * asks again, so the default banner comes back without a reload.
+ *
+ * On the three days of the Yılbaşı 2027 gift the welcome says that instead. A
+ * banner the admin has put up still comes first.
  */
 export function TopBanner() {
   const m = useMessages(chromeMessages);
   const params = useStoreParameters();
+  const newYear = useNewYearCampaign() && params.loyalty.enabled;
   const [live, setLive] = useState<Announcement | null>(null);
   // The admin writes the banner in Turkish; its English and Arabic come from
   // the homepage translation memory.
@@ -82,7 +87,7 @@ export function TopBanner() {
   // gradient, and no icon to read anything into.
   return (
     <AnnouncementBar
-      message={answered ? m.welcomeOffer(formatMoneyCompact(params.free_shipping_threshold)) : ""}
+      message={!answered ? "" : newYear ? m.newYearGift : m.welcomeOffer(formatMoneyCompact(params.free_shipping_threshold))}
       backgroundStyle={DEFAULT_BANNER_STYLE}
       bgImageUrl={null}
       icon="none"

@@ -6,7 +6,7 @@ import { formatDate, formatDateParts, formatMoney, formatMoneyCompact } from "@/
 import type { Locale } from "@/lib/i18n/config";
 import { INTL_LOCALE } from "@/lib/i18n/messages";
 import { walletMessages } from "@/lib/i18n/messages/account";
-import type { LoyaltyMilestone, Wallet } from "@/types";
+import type { LoyaltyMilestone, Wallet, WalletLot } from "@/types";
 
 /**
  * Points, dates and days in the page's language — Turkish exactly as lib/format
@@ -88,10 +88,40 @@ function MilestoneCard({ m }: { m: LoyaltyMilestone }) {
   );
 }
 
+/** The balance by kind, once a campaign's points are in it: each with its own terms. */
+function BalanceSplit({ standard, campaigns }: { standard: number; campaigns: WalletLot[] }) {
+  const t = useMessages(walletMessages);
+  const fmt = useFormat();
+  const row = "flex items-start justify-between gap-4 py-2.5";
+  return (
+    <dl className="mt-4 divide-y divide-white/10 border-y border-white/10 text-sm">
+      <div className={row}>
+        <dt>
+          {t.standard}
+          <span className="block text-xs text-zinc-400">{t.standardNote}</span>
+        </dt>
+        <dd className="font-mono tabular-nums">{fmt.points(standard)}</dd>
+      </div>
+      {campaigns.map((lot) => (
+        <div key={lot.campaign_code} className={row}>
+          <dt>
+            {t.campaign}
+            <span className="block text-xs text-zinc-400">{t.campaignNote(formatMoneyCompact(lot.min_cart ?? 0))}</span>
+            {lot.expires_at && <span className="block text-xs text-amber-300">{t.campaignUntil(fmt.day(lot.expires_at))}</span>}
+          </dt>
+          <dd className="font-mono tabular-nums">{fmt.points(lot.remaining)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** Balance, annual-bonus progress, live lots and history. Shared by the account page and admin. */
 export function WalletPanel({ wallet }: { wallet: Wallet }) {
   const t = useMessages(walletMessages);
   const fmt = useFormat();
+  const locale = useLocale();
+  const campaigns = wallet.lots.filter((lot) => lot.campaign_code);
   const showMilestone = wallet.enabled && wallet.milestone.bonus_points > 0;
   return (
     <div className="space-y-6">
@@ -105,6 +135,7 @@ export function WalletPanel({ wallet }: { wallet: Wallet }) {
             {t.discount(formatMoney(wallet.balance * Number(wallet.conversion_rate)))} · {t.pointEquals}{" "}
             {formatMoney(wallet.conversion_rate)}
           </p>
+          {campaigns.length > 0 && <BalanceSplit standard={wallet.standard_balance ?? 0} campaigns={campaigns} />}
           {!wallet.enabled && (
             <p className="mt-3 text-xs text-amber-300">{t.disabled}</p>
           )}
@@ -129,7 +160,7 @@ export function WalletPanel({ wallet }: { wallet: Wallet }) {
             {wallet.lots.map((lot, i) => (
               <li key={i} className="flex items-center justify-between gap-4 px-4 py-2.5">
                 <span>
-                  {lot.source ? t.sources[lot.source] : t.point}{" "}
+                  {lot.campaign_code ? t.newYear : lot.source ? t.sources[lot.source] : t.point}{" "}
                   <span className="text-slate-500 dark:text-zinc-400">
                     · {fmt.points(lot.remaining)}
                     {lot.remaining !== lot.amount && ` / ${fmt.points(lot.amount)}`} {t.points}
@@ -156,12 +187,14 @@ export function WalletPanel({ wallet }: { wallet: Wallet }) {
               <li key={e.id} className={`flex items-start justify-between gap-4 px-4 py-2.5 ${e.void ? "opacity-50" : ""}`}>
                 <div className="min-w-0">
                   <p className="font-medium">
-                    {e.source ? t.sources[e.source] : e.kind}
+                    {e.source ? t.sources[e.source] : e.campaign_code ? t.newYear : e.kind}
+                    {e.source && e.campaign_code && ` · ${t.campaign}`}
                     {e.order_number && <span className="ms-1 font-mono text-xs text-slate-500">{e.order_number}</span>}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-zinc-400">
                     {fmt.date(e.created_at)}
-                    {e.note && ` · ${rebrand(e.note, t.bonusName)}`}
+                    {/* A campaign's note is the shop's own, in Turkish; its name above says it in the others. */}
+                    {e.note && (!e.campaign_code || locale === "tr") && ` · ${rebrand(e.note, t.bonusName)}`}
                     {e.void && ` · ${t.voided}`}
                   </p>
                 </div>

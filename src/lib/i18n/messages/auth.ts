@@ -29,6 +29,8 @@ export const authPageMessages = defineMessages({
       metaTitle: "Kayıt Ol",
       metaDescription:
         "Bireysel, şahıs firması veya şirket olarak ücretsiz hesap oluşturun; siparişlerinizi takip edin ve Sultan Puan kazanın.",
+      newYearTitle: "1–3 Ocak yeni üyelere 200 SultanPuan hediye",
+      newYearText: "Üyeliğiniz açılınca hesabınıza tanımlanır. 1.000 TL ve üzeri alışverişlerde, 1 yıl geçerlidir. Her telefon numarası için bir kez kullanılır.",
       title: "Hesap oluşturun",
       subtitle: "Hesap türünüzü seçin; yalnızca size uygun alanlar sorulur.",
       haveAccount: "Zaten hesabınız var mı?",
@@ -61,6 +63,8 @@ export const authPageMessages = defineMessages({
       metaTitle: "Create Account",
       metaDescription:
         "Create a free account as an individual, sole trader or company; track your orders and earn Sultan Puan.",
+      newYearTitle: "200 SultanPuan for new members, 1–3 January",
+      newYearText: "Added to your account when you sign up. Valid for 1 year on orders of 1,000 TL and over. Can be used once per phone number.",
       title: "Create your account",
       subtitle: "Choose your account type; you will only be asked what applies to you.",
       haveAccount: "Already have an account?",
@@ -92,6 +96,8 @@ export const authPageMessages = defineMessages({
     register: {
       metaTitle: "إنشاء حساب",
       metaDescription: "أنشئ حساباً مجانياً كفرد أو مؤسسة فردية أو شركة؛ تابع طلباتك واكسب نقاط Sultan Puan.",
+      newYearTitle: "200 نقطة SultanPuan هدية للأعضاء الجدد من 1 إلى 3 يناير",
+      newYearText: "تُضاف إلى حسابك عند التسجيل، وهي صالحة لمدة سنة للمشتريات من 1.000 ليرة فأكثر، وتُستخدم مرة واحدة لكل رقم هاتف.",
       title: "أنشئ حسابك",
       subtitle: "اختر نوع حسابك؛ لن نسألك إلا عمّا يخصك.",
       haveAccount: "لديك حساب بالفعل؟",

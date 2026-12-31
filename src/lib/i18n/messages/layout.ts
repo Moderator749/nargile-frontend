@@ -33,6 +33,8 @@ export const chromeMessages = defineMessages({
     welcome: "Sultan Nargile'ye Hoş Geldiniz",
     /** The strip when no announcement is live: the offer, with the panel's free-shipping threshold. */
     welcomeOffer: (threshold: string) => `${threshold} Üzeri Siparişlerde Ücretsiz Kargo · Orijinal Ürün Güvencesi`,
+    /** The strip on 1–3 January 2027 (lib/newYearCampaign). */
+    newYearGift: "1–3 Ocak Yeni Üyelere 200 SultanPuan Hediye · 1.000 TL ve üzeri alışverişlerde 1 yıl geçerli",
   },
   en: {
     currencyLabel: "Currency (approximate; payment is in TL)",
@@ -55,6 +57,7 @@ export const chromeMessages = defineMessages({
     withCount: (label: string, n: number) => `${label} (${n} ${n === 1 ? "item" : "items"})`,
     welcome: "Welcome to Sultan Nargile",
     welcomeOffer: (threshold: string) => `Free Shipping on Orders over ${threshold} · Genuine Products`,
+    newYearGift: "1–3 January: 200 SultanPuan for New Members · Valid for 1 year on orders of 1,000 TL and over",
   },
   ar: {
     currencyLabel: "العملة (تقريبية؛ يتم الدفع بـ TL)",
@@ -77,6 +80,7 @@ export const chromeMessages = defineMessages({
     withCount: (label: string, n: number) => `${label} (${n} منتج)`,
     welcome: "أهلاً بكم في SULTAN NARGILE",
     welcomeOffer: (threshold: string) => `شحن مجاني للطلبات فوق ${threshold} · منتجات أصلية مضمونة`,
+    newYearGift: "من 1 إلى 3 يناير: 200 نقطة SultanPuan هدية للأعضاء الجدد · صالحة لمدة سنة للمشتريات من 1.000 ليرة فأكثر",
   },
 });
 

@@ -68,6 +68,7 @@ import { cartMessages } from "@/lib/i18n/messages/cart";
 import { guestMessages } from "@/lib/i18n/messages/guest";
 import { fetchPaytrStatus, openPaytrPage, type PaytrPage, type PaytrStatus } from "@/lib/paytr";
 import { isCorporateAccount } from "@/lib/cartInvoice";
+import { spendablePoints } from "@/lib/newYearCampaign";
 import { loyaltyPerks, retailPerks } from "@/lib/perks";
 import {
   buildCheckoutRequest,
@@ -595,6 +596,9 @@ export function CartView({
     isLoggedIn,
     method,
   );
+  // What of them this cart may spend: campaign points wait for their least cart.
+  // The quote already holds to it; an order that asked for more would be refused.
+  const pointsSpent = spendablePoints(points, quote?.points_usable);
   // Who pays the carrier is one of the things the form is confirmed on. When
   // that turns against the buyer afterwards — a line taken out, and "ücretsiz"
   // is "alıcı ödemeli" now — it is asked again rather than taken as read.
@@ -696,7 +700,7 @@ export function CartView({
     if (!quoteOnly) trackCart("add_payment_info", items, { payment_type: paymentMethod });
     try {
       const order = await checkout(
-        buildCheckoutRequest(items, paymentMethod, points, method, toShippingAddress(draft), {
+        buildCheckoutRequest(items, paymentMethod, pointsSpent, method, toShippingAddress(draft), {
           // Said in the form, in the box that confirms it.
           shippingConsent: receiverPays && agreed.distanceSales,
           receiverName: otherReceiver ? receiverName : null,
@@ -1099,7 +1103,7 @@ export function CartView({
           cardAvailable={cardAvailable}
           quoteError={quoteError}
           balance={balance}
-          points={points}
+          points={pointsSpent}
           onPointsChange={setPoints}
           paymentMethod={paymentMethod}
           onPaymentMethodChange={setPaymentMethod}

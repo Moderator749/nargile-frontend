@@ -762,6 +762,18 @@ export interface ShippingBreakdown {
   cart_rule_quantity?: number | null;
 }
 
+/** Campaign points in the wallet, as the cart stands to them. */
+export interface CampaignPoints {
+  code: string;
+  points: number;
+  min_cart: DecimalString;
+  expires_at: ISODateTime | null;
+  /** Goods still to add before they open; "0.00" = open. */
+  missing: DecimalString;
+  /** Spent already under this phone number, on another account. */
+  phone_used: boolean;
+}
+
 export interface Cart {
   subtotal: DecimalString;
   /**
@@ -786,6 +798,9 @@ export interface Cart {
    */
   points_base?: DecimalString;
   points_spend_cap?: DecimalString;
+  /** How many points this cart may spend: campaign points count from their least cart up. */
+  points_usable?: number | null;
+  campaign_points?: CampaignPoints[];
   /** The next volume tier not yet reached; null at the top tier. */
   volume_next_tier: { threshold: DecimalString; rate: DecimalString } | null;
   /** Bank transfer (havale/EFT) discount, after the volume discount. */
@@ -1603,6 +1618,9 @@ export interface WalletLot {
   remaining: number;
   earned_at: ISODateTime;
   expires_at: ISODateTime | null;
+  /** Campaign points only: the campaign, and the least cart (goods) they are spent on. */
+  campaign_code?: string | null;
+  min_cart?: DecimalString;
 }
 
 export interface WalletEntry {
@@ -1617,10 +1635,13 @@ export interface WalletEntry {
   expires_at: ISODateTime | null;
   /** Spending on an order that was later cancelled: the points came back. */
   void: boolean;
+  campaign_code?: string | null;
 }
 
 export interface Wallet {
   balance: number;
+  /** Of the balance, what has no least cart; the rest is campaign points. Absent on an older API. */
+  standard_balance?: number;
   /** Points expiring within 30 days. */
   expiring_soon: number;
   /** The program's switch: off means nothing is earned or spent (the balance is kept). */
@@ -1745,6 +1766,20 @@ export interface AdminCustomerProfile {
 }
 
 /** One customer in full, for their admin page. */
+/** A points campaign as it stands to one customer. */
+export interface CampaignGift {
+  code: string;
+  name: string;
+  points: number;
+  min_cart: DecimalString;
+  starts_at: ISODateTime;
+  ends_at: ISODateTime;
+  open: boolean;
+  granted_at: ISODateTime | null;
+  /** The admin who gave it; null = it came with the sign-up. */
+  granted_by: string | null;
+}
+
 export interface AdminCustomerDetail {
   id: UUID;
   /** "Şube / Test": out of the stock and the reports (Stok ve Raporlardan Hariç Tut). */
@@ -1769,6 +1804,8 @@ export interface AdminCustomerDetail {
   loyalty_eligible?: boolean;
   /** Points history from before (read-only when not eligible). */
   loyalty_history?: boolean;
+  /** "Yılbaşı 2027 (+200 SP Tanımla)" as it stands to this customer. */
+  new_year_gift?: CampaignGift | null;
   profile: AdminCustomerProfile | null;
   addresses: AdminCustomerAddress[];
   /** Their standing Kafe/Toptan/Bayi request, decided from the queue or from this page. */
