@@ -9,7 +9,8 @@ import { ProductLookup } from "@/components/admin/pricing/ProductLookup";
 import { Alert } from "@/components/ui/Alert";
 
 import { getApiErrorMessage } from "@/lib/errors";
-import { loadExchangeRates } from "@/lib/money";
+import { formatDateParts } from "@/lib/format";
+import { fetchDayRates } from "@/lib/money";
 import {
   SEGMENT_LABELS,
   VAT_RATES,
@@ -25,76 +26,12 @@ import {
   type PricingRecord,
   type PricingSegment,
   type PricingSheetInput,
-  type VatMode,
   wholeLira,
 } from "@/lib/pricing";
+import { type ColumnDraft, type RateField, type SheetDraft, newColumn, rateText, withDayRates, withTypedRate } from "@/lib/pricingDraft";
 import { type PricingOrigin, originOf, savesOver } from "@/lib/pricingOrigin";
 import { refreshStorefront } from "@/lib/revalidate";
 import { stepOnArrowKey } from "@/lib/numberStep";
-
-// ── The worksheet as typed ───────────────────────────────────────────────────
-
-export interface ColumnDraft {
-  key: number;
-  label: string;
-  segment: PricingSegment | "";
-  percent: string;
-  desired: string;
-  /** "ERP fiyatı" (blue): a base price typed in place of the calculated one for the "uygulanacak fiyat". */
-  erpPrice: string;
-}
-
-export interface SheetDraft {
-  code: string;
-  name: string;
-  vatMode: VatMode;
-  currency: PricingCurrency;
-  cost: string;
-  columns: ColumnDraft[];
-  retailPercent: string;
-  vatRate: string;
-  retailDesired: string;
-  retailErpPrice: string;
-  /** "Uygulanacak oran (%)": added to the classes' base (ERP fiyatı, else calculated) for their price; not Mağaza Fiyatı's or retail's. */
-  appliedPercent: string;
-  /** Between the classes and retail, each a branch off the last class as retail is (after VAT); for reference, never sent to the site. */
-  extras: ColumnDraft[];
-  usdRate: string;
-  eurRate: string;
-  finalTry: string;
-}
-
-let nextKey = 0;
-export const newColumn = (label = "", segment: PricingSegment | "" = ""): ColumnDraft => ({
-  key: nextKey++,
-  label,
-  segment,
-  percent: "",
-  desired: "",
-  erpPrice: "",
-});
-
-/** The price before retail every sheet starts with; renamed in its header. */
-export const EXTRA_LABELS = ["Mağaza Fiyatı"];
-export const defaultExtras = () => EXTRA_LABELS.map((label) => newColumn(label));
-
-export const emptySheet = (vatMode: VatMode = "EXCL"): SheetDraft => ({
-  code: "",
-  name: "",
-  vatMode,
-  currency: "TRY",
-  cost: "",
-  columns: [newColumn("Bayi Fiyatı", "DEALER"), newColumn("Toptan Fiyatı", "WHOLESALE"), newColumn("Kafe Fiyatı", "CAFE")],
-  retailPercent: "",
-  vatRate: "20",
-  retailDesired: "",
-  retailErpPrice: "",
-  appliedPercent: "",
-  extras: defaultExtras(),
-  usdRate: "",
-  eurRate: "",
-  finalTry: "",
-});
 
 /** A typed figure as a number (lib/pricingMath `parseAmount`): null when empty or unusable. */
 const num = parseAmount;
@@ -251,19 +188,30 @@ export function PricingCalculator({
     set({ extras: d.extras.map((c) => (c.key === key ? { ...c, ...patch } : c)) });
 
   const foreign = d.currency !== "TRY";
-  // A foreign sheet starts on the day's TCMB rates; the admin can type others.
+  // A USD/EUR sheet opens on the day's TCMB rates, new or loaded from a saved
+  // row. They are filled in once: a rate typed (or cleared) after that, or
+  // while they were on their way, is the admin's.
+  const [bulletin, setBulletin] = useState<string | null>(null);
+  const [ratesFailed, setRatesFailed] = useState(false);
+  const [ratesTry, setRatesTry] = useState(0);
   useEffect(() => {
-    if (!foreign || (d.usdRate && d.eurRate)) return;
+    if (!foreign || bulletin) return;
     let alive = true;
-    void loadExchangeRates().then((r) => {
-      if (!alive || !r) return;
-      const tr = (v: string) => Number(v).toFixed(4).replace(".", ",");
-      setD((s) => ({ ...s, usdRate: s.usdRate || tr(r.rates.USD), eurRate: s.eurRate || tr(r.rates.EUR) }));
+    void fetchDayRates().then((r) => {
+      if (!alive) return;
+      setRatesFailed(!r);
+      if (!r) return;
+      setBulletin(r.bulletin_date);
+      setD((s) => withDayRates(s, { USD: r.rates.USD, EUR: r.rates.EUR }));
     });
     return () => {
       alive = false;
     };
-  }, [foreign, d.usdRate, d.eurRate]);
+  }, [foreign, bulletin, ratesTry]);
+  const setRate = (field: RateField, value: string) => {
+    setD((s) => withTypedRate(s, field, value));
+    setResult(null);
+  };
 
   const calc = computeSheet({
     cost: num(d.cost),
@@ -729,6 +677,16 @@ export function PricingCalculator({
             {tied
               ? "Kaydettiğinizde bu kaydın üstüne yazılır; kayıt bastığınız butonun yerine (Taslaklar ya da seçtiğiniz dosya) geçer."
               : "Ürün kodunu değiştirdiniz: kaydettiğinizde yeni bir kayıt eklenir (bu kod kayıtlıysa önce sorulur); düzenlenen kayıt olduğu gibi kalır."}
+            {/* What it was last saved at, to read only: the sheet itself is on the day's. */}
+            {foreign && origin.rates && (
+              <span className="mt-0.5 block">
+                Kayıttaki kur ({formatDateParts(origin.rates.savedAt).date}):{" "}
+                {origin.rates.usd && <>Dolar <strong className="font-mono">{rateText(origin.rates.usd)}</strong></>}
+                {origin.rates.usd && origin.rates.eur && " · "}
+                {origin.rates.eur && <>Euro <strong className="font-mono">{rateText(origin.rates.eur)}</strong></>}
+                . Yalnızca bilgi içindir; hesap aşağıdaki kurla yapılır.
+              </span>
+            )}
           </span>
           <button
             type="button"
@@ -756,13 +714,33 @@ export function PricingCalculator({
                 <input
                   inputMode="decimal"
                   value={d[k]}
-                  onChange={(e) => set({ [k]: e.target.value })}
-                  onKeyDown={(e) => stepOnArrowKey(e, (v) => set({ [k]: v }))}
+                  onChange={(e) => setRate(k, e.target.value)}
+                  onKeyDown={(e) => stepOnArrowKey(e, (v) => setRate(k, v))}
                   className={`${cellInput} w-24 bg-white dark:bg-zinc-950`}
                 />
               </label>
             ))}
-          {foreign && <span className="text-[11px] text-slate-500 dark:text-zinc-400">TCMB kuru; değiştirebilirsiniz.</span>}
+          {foreign && !ratesFailed && (
+            <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+              Güncel TCMB kuru{bulletin && ` (${formatDateParts(bulletin).date})`}; değiştirebilirsiniz.
+            </span>
+          )}
+          {foreign && ratesFailed && (
+            <span role="alert" className="text-[11px] font-medium text-red-700 dark:text-red-300">
+              Güncel TCMB kuru alınamadı; kuru elle girin ya da{" "}
+              <button type="button" onClick={() => setRatesTry((n) => n + 1)} className="font-semibold underline underline-offset-2">
+                yeniden deneyin
+              </button>
+              .
+            </span>
+          )}
+          {/* A saved "son karar" is a price decided on, at the rate of its day: kept, but not in silence. */}
+          {foreign && loadedFrom && num(d.finalTry) !== null && d.finalTry === initial.finalTry && calc.tryPrice !== null && (
+            <span className="text-[11px] font-medium text-amber-800 dark:text-amber-300">
+              Son karar ({fmt(num(d.finalTry), "TRY")}) kayıttan geldi ve siteye bu fiyat yazılır; güncel kurla hesaplanan{" "}
+              {fmt(calc.tryPrice, "TRY")}.
+            </span>
+          )}
           {problem && <span className="text-[11px] text-slate-500 dark:text-zinc-400">{problem}</span>}
         </div>
         <div className="ml-auto flex flex-wrap justify-end gap-2">

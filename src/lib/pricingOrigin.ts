@@ -11,6 +11,8 @@ export interface PricingOrigin {
   /** Its old folder ("Dosya"), shown as a label; null for none. */
   fileId: number | null;
   fileName: string | null;
+  /** The rates it was last saved at (a USD/EUR row), to be shown, never typed back in; null for none. */
+  rates: { usd: string | null; eur: string | null; savedAt: string } | null;
 }
 
 interface SavedRow {
@@ -19,6 +21,8 @@ interface SavedRow {
   product_name: string;
   file_id: number | null;
   file_name: string | null;
+  updated_at: string;
+  sheet: { usd_rate: string | null; eur_rate: string | null };
 }
 
 export const originOf = (r: SavedRow): PricingOrigin => ({
@@ -27,6 +31,10 @@ export const originOf = (r: SavedRow): PricingOrigin => ({
   name: r.product_name,
   fileId: r.file_id,
   fileName: r.file_name,
+  rates:
+    r.sheet.usd_rate || r.sheet.eur_rate
+      ? { usd: r.sheet.usd_rate, eur: r.sheet.eur_rate, savedAt: r.updated_at }
+      : null,
 });
 
 /**

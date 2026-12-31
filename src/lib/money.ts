@@ -20,6 +20,17 @@ export function loadExchangeRates(): Promise<ExchangeRates | null> {
 }
 
 /**
+ * The rates as of now, for a price worked out from them (the pricing
+ * worksheet): past this page's copy and the browser's, which can be a day old
+ * in a tab left open. Null when TCMB rates are unavailable.
+ */
+export const fetchDayRates = (): Promise<ExchangeRates | null> =>
+  api
+    .get<ExchangeRates>("/exchange-rates", { headers: { "Cache-Control": "no-cache" } })
+    .then((r) => r.data)
+    .catch(() => null);
+
+/**
  * Formats a TRY amount in the display currency: "1.200,00 TL", or "≈ $24,41"
  * when converted. Falls back to TRY when rates are missing.
  */

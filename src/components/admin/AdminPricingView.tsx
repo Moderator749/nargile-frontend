@@ -5,13 +5,7 @@ import { ArrowLeft, Copy, FileText, Folder, FolderInput, Pencil, Trash2 } from "
 
 import { AdminPageHeader } from "@/components/admin/AdminShell";
 import { FileDialog } from "@/components/admin/pricing/FileDialog";
-import {
-  PricingCalculator,
-  defaultExtras,
-  emptySheet,
-  newColumn,
-  type SheetDraft,
-} from "@/components/admin/pricing/PricingCalculator";
+import { PricingCalculator } from "@/components/admin/pricing/PricingCalculator";
 import { PricingRecords } from "@/components/admin/pricing/PricingRecords";
 import { RecordSearch, foldRecord, matchesSearch } from "@/components/admin/pricing/RecordSearch";
 import { codeHitLabel, fileHit } from "@/lib/fileSearch";
@@ -30,8 +24,8 @@ import {
   type FileTarget,
   type PricingFile,
   type PricingRecord,
-  type PricingSegment,
 } from "@/lib/pricing";
+import { type SheetDraft, draftFrom, emptySheet } from "@/lib/pricingDraft";
 import { type PricingOrigin, originOf } from "@/lib/pricingOrigin";
 
 type Tab = "calculator" | "drafts" | "files";
@@ -98,44 +92,6 @@ const stamp = (iso: string) => {
   const { date, time } = formatDateParts(iso);
   return `${date} ${time}`;
 };
-
-/** "1250.50" → "1250,5": a stored number back as the admin would type it. */
-const typed = (v: string | null) => (v === null ? "" : String(Number(v)).replace(".", ","));
-
-function draftFrom(r: PricingRecord): SheetDraft {
-  const s = r.sheet;
-  return {
-    code: r.product_code,
-    name: r.product_name,
-    vatMode: s.vat_mode,
-    currency: s.currency,
-    cost: typed(s.cost),
-    columns: s.columns.map((c) => ({
-      ...newColumn(c.label, (c.segment as PricingSegment | null) ?? ""),
-      percent: typed(c.percent),
-      desired: typed(c.desired),
-      erpPrice: typed(c.erp_price ?? null),
-    })),
-    retailPercent: typed(s.retail.percent),
-    vatRate: typed(s.retail.vat_rate),
-    retailDesired: typed(s.retail.desired),
-    retailErpPrice: typed(s.retail.erp_price ?? null),
-    appliedPercent: typed(s.applied_percent ?? null),
-    // A row keeps its extras; the ones it did not fill (or an older row's) start empty.
-    extras: [
-      ...(s.extras ?? []).map((c) => ({
-        ...newColumn(c.label),
-        percent: typed(c.percent),
-        desired: typed(c.desired),
-        erpPrice: typed(c.erp_price ?? null),
-      })),
-      ...defaultExtras().slice(s.extras?.length ?? 0),
-    ],
-    usdRate: typed(s.usd_rate),
-    eurRate: typed(s.eur_rate),
-    finalTry: typed(s.final_try),
-  };
-}
 
 /**
  * "Fiyat Hesaplama Cetveli": the calculator, the rows in no file

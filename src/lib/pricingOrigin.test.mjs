@@ -14,8 +14,8 @@ test("a row's application: none, as it stands, or its earlier version's", () => 
 });
 
 test("a saved row as the calculator's origin", () => {
-  const row = originOf({ id: "a", product_code: "ABC", product_name: "Gövde", file_id: 3, file_name: "Bayi Ekim 2026" });
-  assert.deepEqual(row, { id: "a", code: "ABC", name: "Gövde", fileId: 3, fileName: "Bayi Ekim 2026" });
+  const row = originOf({ id: "a", product_code: "ABC", product_name: "Gövde", file_id: 3, file_name: "Bayi Ekim 2026", updated_at: "2026-10-12T09:00:00Z", sheet: { usd_rate: null, eur_rate: null } });
+  assert.deepEqual(row, { id: "a", code: "ABC", name: "Gövde", fileId: 3, fileName: "Bayi Ekim 2026", rates: null });
 });
 
 test("Kaydet writes over the loaded row only while its code is unchanged", () => {
