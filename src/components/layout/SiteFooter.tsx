@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
-import { ArrowRight, Clock, Link2, MapPin } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Clock, Link2, MapPin } from "lucide-react";
 
 import { BlogQuestionsButton } from "@/components/blog/BlogQuestionsDialog";
 import Link from "@/components/i18n/Link";
@@ -92,6 +92,39 @@ function LinkColumn({
           </Link>
         ))}
     </nav>
+  );
+}
+
+/** [x, y, diameter, opacity], in pixels: thick at the corner, thinning inwards above the words. */
+const DUST = [
+  [42.6, 1.4, 1.4, 0.8],
+  [43, 8.6, 1, 0.55],
+  [41, 13.4, 0.8, 0.35],
+  [33.4, 1.6, 1.6, 0.85],
+  [31, 5.6, 1, 0.5],
+  [27, 2.6, 1.2, 0.6],
+  [21.6, 1.2, 0.9, 0.45],
+  [16.4, 3.4, 1, 0.35],
+  [10, 1.6, 0.8, 0.28],
+  [3, 2.8, 0.6, 0.2],
+] as const;
+
+/** A pinch of white specks and one small glint in the signature's top end corner; decoration only. */
+function FairyDust() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="44"
+      height="15"
+      viewBox="0 0 44 15"
+      fill="currentColor"
+      className="pointer-events-none absolute end-2 top-1.5 text-white opacity-70 transition-opacity duration-300 group-hover:opacity-100 rtl:-scale-x-100"
+    >
+      {DUST.map(([x, y, size, opacity]) => (
+        <circle key={`${x}:${y}`} cx={x} cy={y} r={size / 2} opacity={opacity} />
+      ))}
+      <path d="M38 1.6 38.5 4.5 41.4 5 38.5 5.5 38 8.4 37.5 5.5 34.6 5 37.5 4.5Z" opacity="0.85" />
+    </svg>
   );
 }
 
@@ -277,7 +310,7 @@ export async function SiteFooter({ footer }: { footer: HomeFooter }) {
         </section>
 
         <div className="border-t border-neutral-800 py-8 text-center">
-          <p className="mx-auto mb-5 flex max-w-4xl items-center justify-center gap-3 text-start text-sm leading-6 text-neutral-200">
+          <p className="mx-auto flex max-w-4xl items-center justify-center gap-3 text-start text-sm leading-6 text-neutral-200">
             <span
               aria-hidden
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-red-600 text-xs font-black text-white"
@@ -286,10 +319,37 @@ export async function SiteFooter({ footer }: { footer: HomeFooter }) {
             </span>
             {company.adults}
           </p>
-          <p className="text-xs text-neutral-400">
-            © {new Date().getFullYear()} {footer.copyright}
-          </p>
-          {footer.price_note && <p className="mt-1 text-xs text-neutral-400">{footer.price_note}</p>}
+        </div>
+
+        {/* The last band: whose shop it is, and who made the site. Its end keeps
+            clear of the floating WhatsApp button, on either side of the page. */}
+        <div className="flex flex-col items-center gap-4 border-t border-white/10 py-6 text-center text-xs leading-5 text-neutral-400 md:flex-row md:justify-between md:gap-8 md:text-start md:max-[90rem]:pe-20 min-[90rem]:pe-16">
+          <div>
+            <p>
+              © {new Date().getFullYear()} {footer.copyright}
+            </p>
+            {footer.price_note && <p className="mt-1">{footer.price_note}</p>}
+          </div>
+          <a
+            href="https://larayazilim.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group relative inline-flex shrink-0 items-center gap-2 overflow-hidden rounded-none border border-white/15 bg-white/[0.03] px-6 py-3 transition-colors duration-200 hover:border-white/30 hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <FairyDust />
+            <span>{m.madeBy}</span>
+            <span aria-hidden className="text-neutral-600">
+              ·
+            </span>
+            <span className="inline-flex items-center gap-1 text-sm font-semibold tracking-tight text-white">
+              <bdi lang="tr">Lara Yazılım</bdi>
+              <ArrowUpRight
+                className="h-3.5 w-3.5 text-neutral-400 transition-[color,transform] duration-200 group-hover:text-white rtl:-scale-x-100 motion-safe:group-hover:-translate-y-0.5"
+                aria-hidden
+              />
+            </span>
+            <span className="sr-only">{m.opensNewTab}</span>
+          </a>
         </div>
       </div>
     </footer>

@@ -100,6 +100,8 @@ export const footerMessages = defineMessages({
     payments: "Ödeme yöntemleri",
     opensMap: "(Google Haritalar'da yeni sekmede açılır)",
     storePage: "Mağaza sayfası",
+    madeBy: "Altyapı & Tasarım",
+    opensNewTab: "(yeni sekmede açılır)",
   },
   en: {
     homeAria: (brand: string) => `${brand} home`,
@@ -115,6 +117,8 @@ export const footerMessages = defineMessages({
     payments: "Payment methods",
     opensMap: "(opens in Google Maps in a new tab)",
     storePage: "Store page",
+    madeBy: "Crafted by",
+    opensNewTab: "(opens in a new tab)",
   },
   ar: {
     homeAria: (brand: string) => `الصفحة الرئيسية لـ ${brand}`,
@@ -130,6 +134,8 @@ export const footerMessages = defineMessages({
     payments: "طرق الدفع",
     opensMap: "(يُفتح في خرائط Google في علامة تبويب جديدة)",
     storePage: "صفحة المتجر",
+    madeBy: "تصميم وتطوير",
+    opensNewTab: "(يُفتح في علامة تبويب جديدة)",
   },
 });
 

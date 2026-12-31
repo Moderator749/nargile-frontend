@@ -39,10 +39,10 @@ export default async function LoginPage(props: PageProps<"/[locale]/login">) {
       title={m.title}
       subtitle={m.subtitle}
       footer={
-        /* The same button the registration page points back with. */
+        /* The way in for somebody new: solid, so it is not missed, but not the crimson of "Giriş yap". */
         <>
-          <span className="block">{m.noAccount}</span>
-          <LinkButton href={back ? `/register?next=${encodeURIComponent(back)}` : "/register"} variant="secondary" className="mt-3">
+          <span className="block font-medium text-neutral-700 dark:text-neutral-200">{m.noAccount}</span>
+          <LinkButton href={back ? `/register?next=${encodeURIComponent(back)}` : "/register"} variant="ink" className="mt-3 w-full max-w-xs">
             {m.signUp}
             <ArrowRight
               className="h-4 w-4 transition-transform duration-200 motion-safe:group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:motion-safe:group-hover:-translate-x-0.5"
